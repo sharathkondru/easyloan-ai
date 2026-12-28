@@ -126,7 +126,28 @@ def _synthetic_extraction_fallback(
     names = [_safe_filename(f[0]) for f in files]
     joined = " ".join(names).lower()
 
-    if any(k in joined for k in ("quickdeals", "mismatch", "hold")):
+    if any(k in joined for k in ("kaveri", "agro")):
+        base = {
+            "business_name": "Kaveri Agro Foods",
+            "sector": "Food & Grain Trading",
+            "location": "Nellore, Andhra Pradesh",
+            "months_analyzed": 6,
+            "positive_cashflow_months": 6,
+            "monthly_inflows": [480000, 520000, 490000, 540000, 470000, 500000],
+            "inflow_volatility_cv": 0.048,
+            "avg_monthly_inflow": 500000,
+            "avg_monthly_outflow": 386667,
+            "existing_monthly_emi": 24000,
+            "top_customer_share_pct": 16,
+            "top_3_customers_share_pct": 36,
+            "cheque_bounces_6m": 0,
+            "avg_monthly_balance": 125000,
+            "gst_sales_annual": 6240000,
+            "bank_deposits_annual": 6000000,
+            "docs_submitted_count": 3,
+            "pdf_tampering_flags": 0,
+        }
+    elif any(k in joined for k in ("quickdeals", "mismatch", "hold")):
         base = get_demo_by_id("quickdeals-wholesale") or {}
     elif "ravi" in joined:
         base = get_demo_by_id("ravi-traders") or {}

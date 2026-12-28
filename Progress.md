@@ -12,6 +12,12 @@
 - Added `auth.py`: Firebase Auth ID token verification (when Firebase Web App env vars are set) + graceful PBKDF2-SHA256 Email sign-in/up & first-login role picker + instant 1-click "Demo as Owner" and "Demo as Bank Manager" sessions.
 - Upgraded `store.py` to 4 Firestore collections (`users`, `applications`, `documents`, `decisions`) with strict per-user data isolation and automatic in-memory fallback.
 - Verified with `pytest -v`: **30/30 passed** (`0.37s`); `risk_engine.py` and `demo_data.py` untouched.
+
+### P3-M2: Downloadable Sample Document Packs & Verification Tests ✅
+- Built `generate_samples.py` generating 6 realistic 3-page Indian MSME sample PDFs in `sample_docs/` (Bank Statement 6m + GSTR-3B Annual Summary + UPI Settlement Export), every page carrying `"SYNTHETIC SAMPLE - EasyLoan AI Demo"`:
+  - `sri_lakshmi_kirana_pack.pdf` (88), `ananya_textiles_pack.pdf` (68), `city_mobile_accessories_pack.pdf` (64), `ravi_traders_pack.pdf` (41), `quickdeals_wholesale_pack.pdf` (62 HELD, 44% mismatch), `kaveri_agro_pack.pdf` (92).
+- Updated `gemini_client.py` fallback to handle all 6 sample packs cleanly.
+- Verified with `tests/test_sample_packs.py` + full suite: **32/32 passed** (`0.29s`).
 ### P2-M1: Persistence Store & Government Document Checklist ✅
 - `store.py`: Firestore (when `FIRESTORE_ENABLED=true` & reachable) with automatic in-memory fallback. Seeds 5 canonical demos + 7 generated SYNTHETIC applications across Indian languages.
 - Timestamped audit trail on every score, submission, and manager decision (`APPROVED` / `HOLD` / `REJECTED` with required reason).
