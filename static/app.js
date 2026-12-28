@@ -1779,7 +1779,25 @@
     requestAnimationFrame(syncDrawerTabThumb);
     document.getElementById('closeDrawerBtn').onclick = () => { state.drawerApp = null; renderDrawer(); };
     const pDr = document.getElementById('printDrawerBtn');
-    if (pDr) pDr.onclick = () => window.print();
+    if (pDr) pDr.onclick = () => {
+      if (window.ELPdfReport) {
+        window.ELPdfReport.openReport({
+          reportId: rec.id,
+          businessName: rec.business_name,
+          ownerName: (rec.extracted_json && rec.extracted_json.owner_name) || (window.ELIdentities && window.ELIdentities[rec.id] && window.ELIdentities[rec.id].owner_name) || 'Verified Applicant',
+          sector: rec.sector,
+          location: rec.location,
+          queueStatus: rec.queue_status,
+          label: rec.label,
+          engineOutput: eo,
+          checklist: rec.checklist,
+          memo: state.drawerMemo,
+          auditTrail: rec.audit_trail || rec.decisions || [],
+        });
+      } else {
+        window.print();
+      }
+    };
     document.getElementById('drawerBackdrop').onclick = (e) => { if (e.target.id === 'drawerBackdrop') { state.drawerApp = null; renderDrawer(); } };
     root.querySelectorAll('[data-dtab]').forEach((b) => {
       b.onclick = async () => {
@@ -2017,7 +2035,28 @@
       };
     });
     const printBtn = document.getElementById('printMemoBtn');
-    if (printBtn) printBtn.onclick = () => window.print();
+    if (printBtn) printBtn.onclick = () => {
+      if (window.ELPdfReport && state.currentResult) {
+        const ident = resolveActiveApplicantIdentity();
+        window.ELPdfReport.openReport({
+          reportId: ident.id || state.activeDemoId || 'EL-DEMO',
+          businessName: state.currentResult.business_name || ident.business_name,
+          ownerName: ident.owner_name,
+          sector: state.currentResult.sector,
+          location: state.currentResult.location,
+          queueStatus: state.currentResult.held ? 'HOLD' : state.currentResult.status,
+          label: state.currentResult.is_synthetic ? 'SYNTHETIC DEMO' : 'VERIFIED REPORT',
+          engineOutput: state.currentResult,
+          checklist: state.currentResult.checklist,
+          memo: state.memo,
+          auditTrail: (state.ownerAnalytics && state.ownerAnalytics.journey_timeline)
+            ? state.ownerAnalytics.journey_timeline.map((s) => ({ action: s.step, actor: 'EasyLoan AI', note: s.note, timestamp: new Date().toISOString() }))
+            : [],
+        });
+      } else {
+        window.print();
+      }
+    };
 
     // Server-side 1L cursor pagination & instant auto-filter handlers (no Apply button!)
     const bindPg = (id, fn) => { const el = document.getElementById(id); if (el) el.onclick = fn; };

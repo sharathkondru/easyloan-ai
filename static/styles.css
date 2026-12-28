@@ -2605,6 +2605,65 @@ html { scrollbar-gutter: stable; }
 @media (prefers-reduced-motion: reduce) {
   .drawer-tab-thumb, .drawer-tabs button { transition: none !important; }
 }
+
+/* ==================== A4 EXECUTIVE PDF PREVIEW MODAL ==================== */
+.pdf-preview-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 140;
+  background: rgba(20, 14, 16, 0.62);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms ease;
+}
+.pdf-preview-backdrop.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+.pdf-preview-shell {
+  width: min(920px, 100%);
+  height: min(92vh, 960px);
+  background: #FFFFFF;
+  border-radius: 18px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 32px 80px rgba(0, 0, 0, 0.35);
+}
+.pdf-preview-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--border);
+  background: #FFFFFF;
+  flex-wrap: wrap;
+}
+.pdf-preview-desk {
+  flex: 1;
+  background: #E9E6E0;
+  padding: 18px;
+  overflow: auto;
+  display: flex;
+  justify-content: center;
+}
+.pdf-preview-desk iframe {
+  width: 210mm;
+  min-height: 297mm;
+  border: 0;
+  background: #FFFFFF;
+  border-radius: 6px;
+  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.16);
+}
+@media (max-width: 820px) {
+  .pdf-preview-desk iframe { width: 100%; }
+}
 .date-range-pill {
   display: inline-flex;
   align-items: center;

@@ -97,6 +97,19 @@ class TestPhase12DateFiltering(unittest.TestCase):
         self.assertIn("@keyframes coinSpin3D", css)
         self.assertIn(".sidebar-role-badge", css)
 
+    def test_a4_pdf_report_module_served_and_wired(self) -> None:
+        rpt_r = self.client.get("/static/pdf_report.js")
+        self.assertEqual(rpt_r.status_code, 200)
+        self.assertIn("ELPdfReport", rpt_r.text)
+        self.assertIn("buildReportHTML", rpt_r.text)
+        self.assertIn("A4 portrait", rpt_r.text)
+        idx = self.client.get("/").text
+        self.assertIn("/static/pdf_report.js", idx)
+        js = self.client.get("/static/app.js").text
+        self.assertIn("ELPdfReport.openReport", js)
+        css = self.client.get("/static/styles.css").text
+        self.assertIn(".pdf-preview-backdrop", css)
+
 
 if __name__ == "__main__":
     unittest.main()
