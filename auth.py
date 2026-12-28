@@ -1,12 +1,12 @@
-"""Authentication and role management for EasyLoan AI.
+"""Authentication, role-specific signup, and seeded verification accounts for EasyLoan AI.
 
-Supports:
-1. Firebase Auth (Google + Email sign-in) when FIREBASE_API_KEY, FIREBASE_AUTH_DOMAIN,
-   and FIREBASE_PROJECT_ID are configured in the environment.
-2. Graceful session-token fallback (Email sign-in/up with PBKDF2-SHA256 hashes +
-   first-login role selection) persisted in Firestore `users` collection.
-3. One-click "Demo as Owner" and "Demo as Bank Manager" instant sessions so judges
-   never hit a sign-up wall.
+Roles:
+  - business_owner : submits & tracks own MSME applications
+  - bank_manager   : reviews queue, analytics, records Approve/Hold/Reject audit decisions
+  - super_admin    : read-only platform oversight across owners, banks/managers, apps & audit logs
+                     (no public signup; every admin view of an application logs an audit entry)
+
+All sensitive IDs (GSTIN, Udyam, PAN) are masked via documents.mask_id() to last 4 chars only.
 """
 
 from __future__ import annotations
@@ -20,13 +20,41 @@ import secrets
 import time
 import uuid
 from datetime import datetime, timezone
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
+from documents import mask_id
 from store import ApplicationStore
 
-VALID_ROLES = {"business_owner", "bank_manager"}
+VALID_ROLES = {"business_owner", "bank_manager", "super_admin"}
+VALID_BUSINESS_TYPES = {"kirana", "retail", "manufacturing", "services", "other"}
+VALID_MANAGER_ROLES = {"loan_officer", "branch_manager"}
+
 _PROCESS_SECRET = secrets.token_hex(32)
 TOKEN_TTL_SECONDS = 60 * 60 * 24 * 7  # 7 days
+
+SEEDED_DEMO_ACCOUNTS_PUBLIC: List[Dict[str, str]] = [
+    {
+        "email": "owner@demo.easyloan.ai",
+        "password_hint": "demo1234",
+        "role": "business_owner",
+        "label": "Sri Lakshmi Kirana (Score 88)",
+        "is_synthetic": "SYNTHETIC DEMO ACCOUNT",
+    },
+    {
+        "email": "manager@demo.easyloan.ai",
+        "password_hint": "demo1234",
+        "role": "bank_manager",
+        "label": "Hyderabad Branch Manager",
+        "is_synthetic": "SYNTHETIC DEMO ACCOUNT",
+    },
+    {
+        "email": "admin@demo.easyloan.ai",
+        "password_hint": "demo1234",
+        "role": "super_admin",
+        "label": "Super Admin Oversight",
+        "is_synthetic": "SYNTHETIC DEMO ACCOUNT",
+    },
+]
 
 
 def _now_iso() -> str:
@@ -64,6 +92,135 @@ def _verify_password(password: str, stored_hash: str) -> bool:
         return False
 
 
+def seed_verification_accounts(app_store: ApplicationStore) -> None:
+    """Idempotently seed the 3 verification accounts plus synthetic bank managers."""
+    now = _now_iso()
+    demo_pw_hash = _hash_password("demo1234", salt="easyloan_seed_v5_salt")
+
+    seeded_users: List[Dict[str, Any]] = [
+        {
+            "uid": "seeded-owner",
+            "email": "owner@demo.easyloan.ai",
+            "mobile": "9848011223",
+            "display_name": "Lakshmi Narayana Rao",
+            "role": "business_owner",
+            "provider": "email",
+            "is_demo": True,
+            "is_synthetic": True,
+            "business_name": "Sri Lakshmi Kirana",
+            "business_type": "kirana",
+            "gstin_masked": mask_id("36AAQPL4829K1Z4"),
+            "udyam_masked": mask_id("UDYAM-TS-02-0048192"),
+            "city": "Hyderabad",
+            "state": "Telangana",
+            "preferred_language": "te",
+            "consent": True,
+            "linked_demo_id": "sri-lakshmi-kirana",
+            "password_hash": demo_pw_hash,
+            "created_at": now,
+            "last_login_at": now,
+        },
+        {
+            "uid": "seeded-manager",
+            "email": "manager@demo.easyloan.ai",
+            "mobile": "9848033445",
+            "display_name": "Anitha Reddy",
+            "role": "bank_manager",
+            "provider": "email",
+            "is_demo": True,
+            "is_synthetic": True,
+            "bank_name": "Deccan MSME Bank",
+            "branch": "Banjara Hills, Hyderabad",
+            "city": "Hyderabad",
+            "employee_id": "DMB-HYD-2041",
+            "manager_role": "branch_manager",
+            "preferred_language": "en",
+            "password_hash": demo_pw_hash,
+            "created_at": now,
+            "last_login_at": now,
+        },
+        {
+            "uid": "seeded-admin",
+            "email": "admin@demo.easyloan.ai",
+            "mobile": "9848099001",
+            "display_name": "Vikramaditya Sharma",
+            "role": "super_admin",
+            "provider": "email",
+            "is_demo": True,
+            "is_synthetic": True,
+            "bank_name": "EasyLoan AI Platform Oversight",
+            "branch": "Central Risk Office",
+            "city": "Hyderabad",
+            "preferred_language": "en",
+            "password_hash": demo_pw_hash,
+            "created_at": now,
+            "last_login_at": now,
+        },
+        # Additional synthetic bank managers for Super Admin Banks & Managers table
+        {
+            "uid": "mgr-vijayawada",
+            "email": "karthik.v@southindiagramin.demo",
+            "mobile": "9849122334",
+            "display_name": "Karthik Varma",
+            "role": "bank_manager",
+            "provider": "email",
+            "is_demo": True,
+            "is_synthetic": True,
+            "bank_name": "South India Gramin Bank",
+            "branch": "MG Road, Vijayawada",
+            "city": "Vijayawada",
+            "employee_id": "SIGB-VJA-1108",
+            "manager_role": "loan_officer",
+            "preferred_language": "te",
+            "password_hash": demo_pw_hash,
+            "created_at": now,
+            "last_login_at": now,
+        },
+        {
+            "uid": "mgr-pune",
+            "email": "sneha.k@sahyadricoop.demo",
+            "mobile": "9822044556",
+            "display_name": "Sneha Kulkarni",
+            "role": "bank_manager",
+            "provider": "email",
+            "is_demo": True,
+            "is_synthetic": True,
+            "bank_name": "Sahyadri Co-op Bank",
+            "branch": "Shivajinagar, Pune",
+            "city": "Pune",
+            "employee_id": "SCB-PUN-0892",
+            "manager_role": "branch_manager",
+            "preferred_language": "mr",
+            "password_hash": demo_pw_hash,
+            "created_at": now,
+            "last_login_at": now,
+        },
+        {
+            "uid": "mgr-chennai",
+            "email": "arjun.m@kavericommercial.demo",
+            "mobile": "9840177889",
+            "display_name": "Arjun Murugan",
+            "role": "bank_manager",
+            "provider": "email",
+            "is_demo": True,
+            "is_synthetic": True,
+            "bank_name": "Kaveri Commercial Bank",
+            "branch": "T. Nagar, Chennai",
+            "city": "Chennai",
+            "employee_id": "KCB-CHN-3310",
+            "manager_role": "loan_officer",
+            "preferred_language": "ta",
+            "password_hash": demo_pw_hash,
+            "created_at": now,
+            "last_login_at": now,
+        },
+    ]
+
+    for u in seeded_users:
+        if app_store.get_user(u["uid"]) is None:
+            app_store.upsert_user(u)
+
+
 def get_auth_config() -> Dict[str, Any]:
     api_key = os.getenv("FIREBASE_API_KEY", "").strip()
     auth_domain = os.getenv("FIREBASE_AUTH_DOMAIN", "").strip()
@@ -79,10 +236,11 @@ def get_auth_config() -> Dict[str, Any]:
             "projectId": project_id,
         } if firebase_ready else None,
         "providers": ["demo", "email", "google"],
+        "seeded_demo_accounts": SEEDED_DEMO_ACCOUNTS_PUBLIC,
         "firebase_setup_note": (
             None
             if firebase_ready
-            else "Firebase Web App not yet registered in Firebase Console; Email sign-in, Google sign-in fallback, and one-click Demo roles are active."
+            else "Firebase Web App not yet registered in Firebase Console; Email/Mobile sign-in, seeded SYNTHETIC demo accounts, and 1-click Demo roles are active."
         ),
     }
 
@@ -138,30 +296,49 @@ def _verify_firebase_id_token(token: str) -> Optional[Dict[str, Any]]:
 
 
 def _public_user(user: Dict[str, Any]) -> Dict[str, Any]:
-    return {
+    out: Dict[str, Any] = {
         "uid": user["uid"],
         "email": user.get("email", ""),
+        "mobile": user.get("mobile", ""),
         "display_name": user.get("display_name", ""),
         "role": user.get("role"),
         "provider": user.get("provider", "session"),
         "is_demo": bool(user.get("is_demo", False)),
+        "is_synthetic": bool(user.get("is_synthetic", False)),
         "needs_role": user.get("role") not in VALID_ROLES,
+        "preferred_language": user.get("preferred_language", "en"),
     }
+    # Include role-specific profile metadata with strict masking
+    for k in (
+        "business_name",
+        "business_type",
+        "gstin_masked",
+        "udyam_masked",
+        "city",
+        "state",
+        "linked_demo_id",
+        "bank_name",
+        "branch",
+        "employee_id",
+        "manager_role",
+    ):
+        if user.get(k):
+            out[k] = user[k]
+    return out
 
 
 def login_demo(role: str, app_store: ApplicationStore) -> Dict[str, Any]:
     norm_role = role.strip().lower()
     if norm_role not in VALID_ROLES:
-        raise ValueError("Role must be 'business_owner' or 'bank_manager'.")
+        raise ValueError("Role must be 'business_owner', 'bank_manager', or 'super_admin'.")
 
+    seed_verification_accounts(app_store)
     if norm_role == "business_owner":
-        uid = "demo-owner"
-        email = "demo.owner@easyloan.ai"
-        display_name = "Demo Business Owner"
+        uid, email, display_name = "demo-owner", "demo.owner@easyloan.ai", "Demo Business Owner"
+    elif norm_role == "bank_manager":
+        uid, email, display_name = "demo-manager", "demo.manager@easyloan.ai", "Demo Bank Manager"
     else:
-        uid = "demo-manager"
-        email = "demo.manager@easyloan.ai"
-        display_name = "Demo Bank Manager"
+        uid, email, display_name = "seeded-admin", "admin@demo.easyloan.ai", "Vikramaditya Sharma"
 
     now = _now_iso()
     user = app_store.get_user(uid) or {
@@ -171,6 +348,7 @@ def login_demo(role: str, app_store: ApplicationStore) -> Dict[str, Any]:
         "role": norm_role,
         "provider": "demo",
         "is_demo": True,
+        "is_synthetic": True,
         "created_at": now,
     }
     user["role"] = norm_role
@@ -182,6 +360,149 @@ def login_demo(role: str, app_store: ApplicationStore) -> Dict[str, Any]:
     }
 
 
+def login_with_identifier(identifier: str, password: str, app_store: ApplicationStore) -> Dict[str, Any]:
+    """Authenticate an existing user by email OR mobile number + password."""
+    seed_verification_accounts(app_store)
+    clean = (identifier or "").strip().lower()
+    if not clean:
+        raise ValueError("Enter your email address or mobile number.")
+    if not password:
+        raise ValueError("Enter your password.")
+
+    user = app_store.get_user_by_email(clean) or app_store.get_user_by_mobile(clean)
+    if not user:
+        raise ValueError("No account found for that email or mobile number.")
+    if not _verify_password(password, user.get("password_hash", "")):
+        raise ValueError("Incorrect email/mobile or password.")
+
+    user["last_login_at"] = _now_iso()
+    app_store.upsert_user(user)
+    return {
+        "token": _issue_session_token(user),
+        "user": _public_user(user),
+        "is_new_user": False,
+    }
+
+
+def register_owner(payload: Dict[str, Any], app_store: ApplicationStore) -> Dict[str, Any]:
+    """Register a Business Owner with full MSME fields and strict ID masking."""
+    seed_verification_accounts(app_store)
+    full_name = str(payload.get("full_name") or payload.get("display_name") or "").strip()
+    mobile = str(payload.get("mobile") or "").strip()
+    email = str(payload.get("email") or "").strip().lower()
+    password = str(payload.get("password") or "")
+    business_name = str(payload.get("business_name") or "").strip()
+    business_type = str(payload.get("business_type") or "kirana").strip().lower()
+    gstin = str(payload.get("gstin") or "").strip()
+    udyam = str(payload.get("udyam") or "").strip()
+    city = str(payload.get("city") or "").strip()
+    state_name = str(payload.get("state") or "").strip()
+    preferred_language = str(payload.get("preferred_language") or "en").strip().lower()
+    consent = bool(payload.get("consent", False))
+
+    if not full_name:
+        raise ValueError("Full name is required.")
+    if not email or "@" not in email:
+        raise ValueError("Enter a valid email address.")
+    if len(password) < 6:
+        raise ValueError("Password must be at least 6 characters.")
+    if not business_name:
+        raise ValueError("Business name is required.")
+    if business_type not in VALID_BUSINESS_TYPES:
+        raise ValueError("Select a valid business type.")
+    if not consent:
+        raise ValueError("Please accept the consent checkbox to continue.")
+    if app_store.get_user_by_email(email):
+        raise ValueError("An account with this email already exists. Please sign in.")
+
+    now = _now_iso()
+    uid = f"own-{uuid.uuid4().hex[:10]}"
+    user = {
+        "uid": uid,
+        "email": email,
+        "mobile": mobile,
+        "display_name": full_name,
+        "role": "business_owner",
+        "provider": "email",
+        "is_demo": False,
+        "is_synthetic": False,
+        "business_name": business_name,
+        "business_type": business_type,
+        "gstin_masked": mask_id(gstin) if gstin else "",
+        "udyam_masked": mask_id(udyam) if udyam else "",
+        "city": city,
+        "state": state_name,
+        "preferred_language": preferred_language,
+        "consent": True,
+        "password_hash": _hash_password(password),
+        "created_at": now,
+        "last_login_at": now,
+    }
+    app_store.upsert_user(user)
+    return {
+        "token": _issue_session_token(user),
+        "user": _public_user(user),
+        "is_new_user": True,
+    }
+
+
+def register_manager(payload: Dict[str, Any], app_store: ApplicationStore) -> Dict[str, Any]:
+    """Register a Bank Manager / Loan Officer with bank & branch metadata."""
+    seed_verification_accounts(app_store)
+    full_name = str(payload.get("full_name") or payload.get("display_name") or "").strip()
+    email = str(payload.get("email") or "").strip().lower()
+    password = str(payload.get("password") or "")
+    bank_name = str(payload.get("bank_name") or "").strip()
+    branch = str(payload.get("branch") or "").strip()
+    city = str(payload.get("city") or "").strip()
+    employee_id = str(payload.get("employee_id") or "").strip()
+    manager_role = str(payload.get("manager_role") or "loan_officer").strip().lower()
+    mobile = str(payload.get("mobile") or "").strip()
+
+    if not full_name:
+        raise ValueError("Full name is required.")
+    if not email or "@" not in email:
+        raise ValueError("Enter a valid work email address.")
+    if len(password) < 6:
+        raise ValueError("Password must be at least 6 characters.")
+    if not bank_name or not branch:
+        raise ValueError("Bank name and branch are required.")
+    if not employee_id:
+        raise ValueError("Employee ID is required.")
+    if manager_role not in VALID_MANAGER_ROLES:
+        raise ValueError("Select Loan Officer or Branch Manager.")
+    if app_store.get_user_by_email(email):
+        raise ValueError("A manager account with this work email already exists.")
+
+    now = _now_iso()
+    uid = f"mgr-{uuid.uuid4().hex[:10]}"
+    user = {
+        "uid": uid,
+        "email": email,
+        "mobile": mobile,
+        "display_name": full_name,
+        "role": "bank_manager",
+        "provider": "email",
+        "is_demo": False,
+        "is_synthetic": False,
+        "bank_name": bank_name,
+        "branch": branch,
+        "city": city,
+        "employee_id": employee_id,
+        "manager_role": manager_role,
+        "preferred_language": str(payload.get("preferred_language") or "en"),
+        "password_hash": _hash_password(password),
+        "created_at": now,
+        "last_login_at": now,
+    }
+    app_store.upsert_user(user)
+    return {
+        "token": _issue_session_token(user),
+        "user": _public_user(user),
+        "is_new_user": True,
+    }
+
+
 def login_or_register_email(
     email: str,
     password: str,
@@ -189,18 +510,23 @@ def login_or_register_email(
     display_name: str = "",
     role: Optional[str] = None,
 ) -> Dict[str, Any]:
+    """Backward-compatible email/mobile sign-in or quick registration.
+
+    Super Admin public signup is strictly forbidden.
+    """
+    seed_verification_accounts(app_store)
     clean_email = email.strip().lower()
-    if not clean_email or "@" not in clean_email:
-        raise ValueError("Enter a valid email address.")
+    if not clean_email:
+        raise ValueError("Enter a valid email address or mobile number.")
     if len(password or "") < 6:
         raise ValueError("Password must be at least 6 characters.")
 
-    existing = app_store.get_user_by_email(clean_email)
+    existing = app_store.get_user_by_email(clean_email) or app_store.get_user_by_mobile(clean_email)
     now = _now_iso()
     if existing:
         if existing.get("provider") == "email" and not _verify_password(password, existing.get("password_hash", "")):
             raise ValueError("Incorrect email or password.")
-        if role in VALID_ROLES and existing.get("role") not in VALID_ROLES:
+        if role in {"business_owner", "bank_manager"} and existing.get("role") not in VALID_ROLES:
             existing["role"] = role
         existing["last_login_at"] = now
         app_store.upsert_user(existing)
@@ -210,7 +536,12 @@ def login_or_register_email(
             "is_new_user": False,
         }
 
-    chosen_role = role if role in VALID_ROLES else None
+    if role == "super_admin":
+        raise PermissionError("Super Admin accounts cannot be created via public signup.")
+    if "@" not in clean_email:
+        raise ValueError("Enter a valid email address to register.")
+
+    chosen_role = role if role in {"business_owner", "bank_manager"} else None
     uid = f"usr-{uuid.uuid4().hex[:12]}"
     user = {
         "uid": uid,
@@ -219,6 +550,7 @@ def login_or_register_email(
         "role": chosen_role,
         "provider": "email",
         "is_demo": False,
+        "is_synthetic": False,
         "password_hash": _hash_password(password),
         "created_at": now,
         "last_login_at": now,
@@ -247,19 +579,23 @@ def exchange_firebase_token(
 
     existing = app_store.get_user(uid)
     if existing:
-        if preferred_role in VALID_ROLES and existing.get("role") not in VALID_ROLES:
+        if preferred_role in {"business_owner", "bank_manager"} and existing.get("role") not in VALID_ROLES:
             existing["role"] = preferred_role
         existing["last_login_at"] = now
         app_store.upsert_user(existing)
         return {"token": id_token_str, "user": _public_user(existing), "is_new_user": False}
 
+    if preferred_role == "super_admin":
+        raise PermissionError("Super Admin role cannot be self-assigned.")
+
     user = {
         "uid": uid,
         "email": email,
         "display_name": name,
-        "role": preferred_role if preferred_role in VALID_ROLES else None,
+        "role": preferred_role if preferred_role in {"business_owner", "bank_manager"} else None,
         "provider": "google",
         "is_demo": False,
+        "is_synthetic": False,
         "created_at": now,
         "last_login_at": now,
     }
@@ -269,7 +605,7 @@ def exchange_firebase_token(
 
 def update_user_role(uid: str, role: str, app_store: ApplicationStore) -> Dict[str, Any]:
     norm = role.strip().lower()
-    if norm not in VALID_ROLES:
+    if norm not in {"business_owner", "bank_manager"}:
         raise ValueError("Role must be 'business_owner' or 'bank_manager'.")
     user = app_store.get_user(uid)
     if user is None:
@@ -299,7 +635,6 @@ def resolve_user_from_header(auth_header: Optional[str], app_store: ApplicationS
         user = app_store.get_user(uid)
         if user:
             return _public_user(user)
-        # Re-hydrate demo users after container restart
         if sess.get("is_demo") and sess.get("role") in VALID_ROLES:
             return login_demo(sess["role"], app_store)["user"]
         return None

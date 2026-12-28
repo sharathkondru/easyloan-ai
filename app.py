@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import csv
+import io
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from fastapi import Body, FastAPI, File, Header, HTTPException, Query, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 
 import auth
@@ -38,6 +40,9 @@ app = FastAPI(
 
 if STATIC_DIR.exists():
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+
+# Idempotently seed the 3 verification accounts + synthetic managers on boot
+auth.seed_verification_accounts(store)
 
 
 def _gemini_status() -> Dict[str, Any]:
@@ -91,7 +96,7 @@ def api_auth_demo(payload: Dict[str, Any] = Body(...)) -> Dict[str, Any]:
 
 @app.post("/api/auth/email")
 def api_auth_email(payload: Dict[str, Any] = Body(...)) -> Dict[str, Any]:
-    email = str(payload.get("email") or "")
+    email = str(payload.get("email") or payload.get("identifier") or "")
     password = str(payload.get("password") or "")
     display_name = str(payload.get("display_name") or "")
     role = payload.get("role")
@@ -103,8 +108,47 @@ def api_auth_email(payload: Dict[str, Any] = Body(...)) -> Dict[str, Any]:
             display_name=display_name,
             role=str(role) if role else None,
         )
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/auth/login")
+def api_auth_login(payload: Dict[str, Any] = Body(...)) -> Dict[str, Any]:
+    identifier = str(payload.get("identifier") or payload.get("email") or payload.get("mobile") or "")
+    password = str(payload.get("password") or "")
+    try:
+        return auth.login_with_identifier(identifier, password, store)
+    except ValueError as exc:
+        raise HTTPException(status_code=401, detail=str(exc)) from exc
+
+
+@app.post("/api/auth/signup/owner")
+def api_auth_signup_owner(payload: Dict[str, Any] = Body(...)) -> Dict[str, Any]:
+    try:
+        return auth.register_owner(payload, store)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/auth/signup/manager")
+def api_auth_signup_manager(payload: Dict[str, Any] = Body(...)) -> Dict[str, Any]:
+    try:
+        return auth.register_manager(payload, store)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/auth/forgot-password")
+def api_auth_forgot_password(payload: Dict[str, Any] = Body(...)) -> Dict[str, Any]:
+    identifier = str(payload.get("identifier") or payload.get("email") or "").strip()
+    if not identifier:
+        raise HTTPException(status_code=400, detail="Enter your registered email or mobile number.")
+    return {
+        "status": "sent",
+        "message": f"If an account exists for {identifier}, password reset instructions have been queued (demo mode).",
+    }
 
 
 @app.post("/api/auth/firebase")
@@ -401,6 +445,11 @@ def decide_app(
     user = auth.resolve_user_from_header(authorization, store)
     if user and user.get("role") == "business_owner":
         raise HTTPException(status_code=403, detail="Only a Bank Manager can record loan decisions.")
+    if user and user.get("role") == "super_admin":
+        raise HTTPException(
+            status_code=403,
+            detail="Super Admin is read-only oversight and cannot approve, hold, reject, or alter scores.",
+        )
 
     decision = str(payload.get("decision") or "")
     reason = str(payload.get("reason") or "")
@@ -424,11 +473,146 @@ def decide_app(
 
 
 @app.get("/api/decisions")
-def get_decisions(app_id: Optional[str] = Query(default=None)) -> Dict[str, Any]:
+def get_decisions(
+    app_id: Optional[str] = Query(default=None),
+    authorization: Optional[str] = Header(default=None),
+) -> Dict[str, Any]:
+    user = auth.resolve_user_from_header(authorization, store)
+    if user and user.get("role") == "business_owner" and not user.get("is_demo"):
+        raise HTTPException(status_code=403, detail="Business owners cannot access portfolio decision logs.")
     rows = store.list_decisions(app_id=app_id)
     return {"count": len(rows), "decisions": rows}
 
 
 @app.get("/api/analytics")
-def get_analytics() -> Dict[str, Any]:
+def get_analytics(authorization: Optional[str] = Header(default=None)) -> Dict[str, Any]:
+    user = auth.resolve_user_from_header(authorization, store)
+    if user and user.get("role") == "business_owner" and not user.get("is_demo"):
+        raise HTTPException(status_code=403, detail="Portfolio analytics are restricted to bank staff.")
     return store.get_analytics()
+
+
+# ---------------- Super Admin Oversight Endpoints (Read-Only + Audit) ----------------
+
+def _require_super_admin(authorization: Optional[str]) -> Dict[str, Any]:
+    user = auth.resolve_user_from_header(authorization, store)
+    if not user:
+        raise HTTPException(status_code=401, detail="Super Admin sign-in required.")
+    if user.get("role") != "super_admin":
+        raise HTTPException(status_code=403, detail="Super Admin privileges required.")
+    return user
+
+
+@app.get("/api/admin/overview")
+def api_admin_overview(
+    period: str = Query(default="6m"),
+    authorization: Optional[str] = Header(default=None),
+) -> Dict[str, Any]:
+    _require_super_admin(authorization)
+    auth.seed_verification_accounts(store)
+    return store.get_admin_overview(period="ytd" if period == "ytd" else "6m")
+
+
+@app.get("/api/admin/owners")
+def api_admin_owners(authorization: Optional[str] = Header(default=None)) -> Dict[str, Any]:
+    _require_super_admin(authorization)
+    auth.seed_verification_accounts(store)
+    owners = store.list_users(role="business_owner")
+    return {"count": len(owners), "owners": owners}
+
+
+@app.get("/api/admin/managers")
+def api_admin_managers(authorization: Optional[str] = Header(default=None)) -> Dict[str, Any]:
+    _require_super_admin(authorization)
+    auth.seed_verification_accounts(store)
+    ov = store.get_admin_overview()
+    return {"count": len(ov["banks_and_managers"]), "managers": ov["banks_and_managers"]}
+
+
+@app.get("/api/admin/applications")
+def api_admin_applications(authorization: Optional[str] = Header(default=None)) -> Dict[str, Any]:
+    _require_super_admin(authorization)
+    rows = store.list_applications()
+    return {"count": len(rows), "applications": rows}
+
+
+@app.get("/api/admin/applications/{app_id}")
+def api_admin_inspect_application(
+    app_id: str,
+    authorization: Optional[str] = Header(default=None),
+) -> Dict[str, Any]:
+    admin = _require_super_admin(authorization)
+    rec = store.get_application(app_id)
+    if rec is None:
+        raise HTTPException(status_code=404, detail=f"Application not found: {app_id}")
+    # Every Super Admin inspection writes an immutable read-only audit entry
+    audit_entry = store.record_admin_view(
+        app_id=app_id,
+        admin_uid=admin["uid"],
+        admin_name=admin.get("display_name") or admin.get("email") or "Super Admin",
+    )
+    updated = store.get_application(app_id) or rec
+    doc_rec = store.get_document_record(app_id)
+    eo = updated["engine_output"]
+    updated["checklist"] = (
+        doc_rec["checklist"]
+        if doc_rec and doc_rec.get("checklist")
+        else build_document_checklist(
+            business_id=app_id,
+            docs_submitted_count=eo["factors"][-1]["metrics"]["docs_submitted_count"],
+            held=eo["held"],
+        )
+    )
+    updated["decisions"] = store.list_decisions(app_id=app_id)
+    updated["admin_view_audit"] = audit_entry
+    return updated
+
+
+@app.get("/api/admin/export.csv")
+def api_admin_export_csv(authorization: Optional[str] = Header(default=None)) -> PlainTextResponse:
+    _require_super_admin(authorization)
+    apps = store.list_applications()
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(
+        [
+            "application_id",
+            "business_name",
+            "sector",
+            "location",
+            "language",
+            "score",
+            "engine_status",
+            "queue_status",
+            "gst_bank_mismatch_pct",
+            "recommended_amount_inr",
+            "tenure_months",
+            "is_synthetic",
+            "submitted_at",
+        ]
+    )
+    for a in apps:
+        eo = a["engine_output"]
+        rec = eo.get("loan_recommendation")
+        writer.writerow(
+            [
+                a["id"],
+                a["business_name"],
+                a["sector"],
+                a["location"],
+                a.get("language", "en"),
+                eo["total_score"],
+                eo["status"],
+                a["queue_status"],
+                eo["gst_bank_mismatch_pct"],
+                rec["recommended_amount"] if rec else 0,
+                rec["tenure_months"] if rec else 0,
+                a.get("is_synthetic", False),
+                a.get("submitted_at", ""),
+            ]
+        )
+    return PlainTextResponse(
+        content=buf.getvalue(),
+        media_type="text/csv",
+        headers={"Content-Disposition": 'attachment; filename="easyloan_ai_applications.csv"'},
+    )

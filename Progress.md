@@ -45,6 +45,12 @@
 - Tightened `@media (max-width: 640px)` rules (`overflow-x: hidden`, `min-width: 0`, full-width mobile CTAs, bottom nav flex truncation, full-viewport drawer) after visual screenshot review.
 - Deployed `phase4` to Cloud Run `asia-south1`: https://easyloan-ai-136069590387.asia-south1.run.app
 - Verified live `/health` (`persistence: firestore`, `gemini_configured: true`, `mode: live`), both demo logins, live sample PDF extraction (`sri_lakshmi_kirana_pack.pdf` -> exact **88 / Rs 14.9 lakh / 36m**), and captured desktop + mobile screenshots across all 7 views.
+
+## Phase 5 (Super Admin, Role Signup & Minimals.cc Addendum — branch `phase5`) — In Progress
+### P5-M1: 3-Role Auth, Seeded Verification Accounts & Super Admin Oversight APIs ✅
+- Upgraded `auth.py`: added `super_admin` role (login-only, no public signup), Owner signup fields (full name, mobile OTP-ready, email, password, business name/type, masked GSTIN/Udyam last-4 only, city/state, preferred language, consent), Manager signup fields (bank, branch, city, employee ID, loan_officer/branch_manager, mobile), email/mobile login, forgot-password endpoint, and idempotent seeding of 3 SYNTHETIC verification accounts (`owner@demo.easyloan.ai`, `manager@demo.easyloan.ai`, `admin@demo.easyloan.ai` / `demo1234`) + 3 synthetic regional bank managers.
+- Upgraded `store.py` & `app.py`: added `/api/admin/{overview,owners,managers,applications,applications/{id},export.csv}` with strict 403 role isolation, read-only admin enforcement (cannot alter scores or approve/reject), and automatic `ADMIN_VIEWED` audit logging on every admin inspection.
+- Verified with `tests/test_phase5_admin_auth.py` + full suite: **38/38 passed** (`0.83s`); `risk_engine.py` and `demo_data.py` untouched.
 ### P2-M1: Persistence Store & Government Document Checklist ✅
 - `store.py`: Firestore (when `FIRESTORE_ENABLED=true` & reachable) with automatic in-memory fallback. Seeds 5 canonical demos + 7 generated SYNTHETIC applications across Indian languages.
 - Timestamped audit trail on every score, submission, and manager decision (`APPROVED` / `HOLD` / `REJECTED` with required reason).
