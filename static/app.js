@@ -174,6 +174,32 @@
       </div>`;
   }
 
+  function syncSegmentedThumb(grp, animate = true) {
+    if (!grp) return;
+    let thumb = grp.querySelector('.seg-thumb');
+    let justCreated = false;
+    if (!thumb) {
+      thumb = document.createElement('span');
+      thumb.className = 'seg-thumb no-anim';
+      thumb.setAttribute('aria-hidden', 'true');
+      grp.insertBefore(thumb, grp.firstChild);
+      justCreated = true;
+    }
+    const active = grp.querySelector('button.active');
+    if (!active) { thumb.style.opacity = '0'; return; }
+    if (!animate || justCreated) thumb.classList.add('no-anim');
+    thumb.style.width = `${active.offsetWidth}px`;
+    thumb.style.transform = `translateX(${active.offsetLeft}px)`;
+    thumb.style.opacity = '1';
+    if (!animate || justCreated) {
+      requestAnimationFrame(() => requestAnimationFrame(() => thumb.classList.remove('no-anim')));
+    }
+  }
+
+  function syncAllSegmentedThumbs() {
+    document.querySelectorAll('.segmented').forEach((grp) => syncSegmentedThumb(grp, true));
+  }
+
   function syncDatePresetThumbs() {
     document.querySelectorAll('.date-presets').forEach((grp) => {
       const thumb = grp.querySelector('.date-preset-thumb');
@@ -187,6 +213,7 @@
         thumb.style.opacity = '0';
       }
     });
+    syncAllSegmentedThumbs();
   }
 
   function fmtMasked(val) {
@@ -1966,13 +1993,61 @@
     });
     document.querySelectorAll('[data-qfilter]').forEach((el) => { el.onclick = () => { state.queueFilter = el.dataset.qfilter; state.queuePage = 1; render(); }; });
     document.querySelectorAll('[data-qpage]').forEach((el) => { el.onclick = () => { state.queuePage = Number(el.dataset.qpage); render(); }; });
-    document.querySelectorAll('[data-admin-period]').forEach((el) => { el.onclick = () => { state.adminPeriod = el.dataset.adminPeriod; loadAdminData(); }; });
+    document.querySelectorAll('[data-admin-period]').forEach((el) => {
+      el.onclick = () => {
+        if (state.adminPeriod === el.dataset.adminPeriod) return;
+        state.adminPeriod = el.dataset.adminPeriod;
+        const grp = el.closest('.segmented');
+        if (grp) {
+          grp.querySelectorAll('button').forEach((x) => x.classList.toggle('active', x === el));
+          syncSegmentedThumb(grp, true);
+        }
+        setTimeout(() => loadAdminData(), 210);
+      };
+    });
     document.querySelectorAll('[data-ap-filter]').forEach((el) => { el.onclick = () => { state.adminPeopleFilter = el.dataset.apFilter; state.adminPeoplePage = 1; render(); }; });
     document.querySelectorAll('[data-ap-page]').forEach((el) => { el.onclick = () => { state.adminPeoplePage = Number(el.dataset.apPage); render(); }; });
     document.querySelectorAll('[data-am-page]').forEach((el) => { el.onclick = () => { state.adminMgrPage = Number(el.dataset.amPage); render(); }; });
-    document.querySelectorAll('[data-memo-tab]').forEach((el) => { el.onclick = () => { state.memoTab = el.dataset.memoTab; render(); }; });
+    document.querySelectorAll('[data-memo-tab]').forEach((el) => {
+      el.onclick = () => {
+        if (state.memoTab === el.dataset.memoTab) return;
+        state.memoTab = el.dataset.memoTab;
+        const grp = el.closest('.segmented');
+        if (grp) {
+          grp.querySelectorAll('button').forEach((x) => x.classList.toggle('active', x === el));
+          syncSegmentedThumb(grp, true);
+        }
+        const mBox = document.querySelector('.memo-box');
+        if (mBox && state.memo) {
+          mBox.classList.add('is-swapping');
+          setTimeout(() => {
+            mBox.dir = (state.memoTab === 'owner' && state.lang === 'ur') ? 'rtl' : 'ltr';
+            const txt = state.memoTab === 'owner'
+              ? (state.memo.owner_explanation || (state.memo.owner_explanations || {})[state.lang] || (state.memo.owner_explanations || {}).en || '')
+              : (state.memo.officer_memo || '');
+            mBox.textContent = txt;
+            mBox.classList.remove('is-swapping');
+          }, 120);
+        } else {
+          renderMountedOrFull();
+        }
+      };
+    });
     document.querySelectorAll('[data-quick-lang]').forEach((el) => {
-      el.onclick = async () => { state.lang = el.dataset.quickLang; render(); if (state.currentResult) await loadMemo(state.currentResult); };
+      el.onclick = async () => {
+        const nextLang = el.dataset.quickLang;
+        if (state.lang === nextLang) return;
+        state.lang = nextLang;
+        const grp = el.closest('.segmented');
+        if (grp) {
+          grp.querySelectorAll('button').forEach((x) => x.classList.toggle('active', x === el));
+          syncSegmentedThumb(grp, true);
+        }
+        const mBox = document.querySelector('.memo-box');
+        if (mBox) mBox.classList.add('is-swapping');
+        if (state.currentResult) await loadMemo(state.currentResult);
+        if (mBox) mBox.classList.remove('is-swapping');
+      };
     });
     document.querySelectorAll('[data-pick-role]').forEach((el) => {
       el.onclick = () => {
@@ -2208,11 +2283,38 @@
       const eEl = document.getElementById('whatIfEmiVal');
       const iEl = document.getElementById('whatIfIntVal');
       const gWrap = document.getElementById('emiGaugeWrap');
-      if (aEl) aEl.textContent = window.ELPhase7.fmtINR(amt);
-      if (tEl) tEl.textContent = `${ten} months`;
-      if (eEl) eEl.textContent = window.ELPhase7.fmtINR(emi);
-      if (iEl) iEl.textContent = window.ELPhase7.fmtINR(totalInt);
-      if (gWrap) gWrap.innerHTML = window.ELPhase7.emiGaugeHTML(emi, surplus);
+      const pulseVal = (el, txt) => {
+        if (!el || el.textContent === txt) return;
+        el.textContent = txt;
+        el.classList.remove('wi-val-fade');
+        requestAnimationFrame(() => el.classList.add('wi-val-fade'));
+      };
+      pulseVal(aEl, window.ELPhase7.fmtINR(amt));
+      pulseVal(tEl, `${ten} months`);
+      pulseVal(eEl, window.ELPhase7.fmtINR(emi));
+      pulseVal(iEl, window.ELPhase7.fmtINR(totalInt));
+      // Update SVG arc IN PLACE so stroke-dasharray sweeps smoothly instead of destroying the SVG!
+      const arc = document.getElementById('emiGaugeArc');
+      if (arc) {
+        const safeCap = surplus * 0.5;
+        const ratio = Math.min(100, Math.round((emi / Math.max(1, surplus)) * 100));
+        const isSafe = emi <= safeCap;
+        const stroke = isSafe ? '#00A76F' : (ratio <= 70 ? '#FFAB00' : '#C7302B');
+        const arcLen = Math.PI * 66;
+        arc.setAttribute('stroke', stroke);
+        arc.setAttribute('stroke-dasharray', `${((ratio / 100) * arcLen).toFixed(1)} ${arcLen.toFixed(1)}`);
+        const pctEl = document.getElementById('emiGaugePct');
+        if (pctEl) pctEl.textContent = `${ratio}%`;
+        const chipEl = document.getElementById('emiGaugeChip');
+        if (chipEl) {
+          chipEl.className = `chip ${isSafe ? 'chip-green' : (ratio <= 70 ? 'chip-amber' : 'chip-red')}`;
+          chipEl.textContent = isSafe ? 'Safe Zone (≤50% surplus)' : (ratio <= 70 ? 'Moderate Load' : 'High EMI Burden');
+        }
+        const subEl = document.getElementById('emiGaugeSub');
+        if (subEl) subEl.innerHTML = `EMI <strong>${esc(window.ELPhase7.fmtINR(emi))}</strong> vs Surplus <strong>${esc(window.ELPhase7.fmtINR(surplus))}</strong> · Safe cap <strong>${esc(window.ELPhase7.fmtINR(safeCap))}</strong>`;
+      } else if (gWrap) {
+        gWrap.innerHTML = window.ELPhase7.emiGaugeHTML(emi, surplus);
+      }
     };
     if (wiSlider) {
       wiSlider.oninput = () => updateWhatIfUI(Number(wiSlider.value), state.whatIfTenure || 36);
@@ -2220,7 +2322,11 @@
     document.querySelectorAll('[data-wi-tenure]').forEach((b) => {
       b.onclick = () => {
         const ten = Number(b.dataset.wiTenure);
-        document.querySelectorAll('[data-wi-tenure]').forEach((x) => x.classList.toggle('active', x === b));
+        const grp = b.closest('.segmented');
+        if (grp) {
+          grp.querySelectorAll('[data-wi-tenure]').forEach((x) => x.classList.toggle('active', x === b));
+          syncSegmentedThumb(grp, true);
+        }
         const curAmt = Number((wiSlider && wiSlider.value) || state.whatIfAmt || 500000);
         updateWhatIfUI(curAmt, ten);
       };
@@ -2228,7 +2334,16 @@
 
     // Phase 7 Manager Analytics period toggle + instant auto-filtered 1L queue handlers (no Filter button!)
     document.querySelectorAll('[data-mgr-period]').forEach((b) => {
-      b.onclick = async () => { state.mgrPeriod = b.dataset.mgrPeriod; await loadManagerData(); };
+      b.onclick = async () => {
+        if (state.mgrPeriod === b.dataset.mgrPeriod) return;
+        state.mgrPeriod = b.dataset.mgrPeriod;
+        const grp = b.closest('.segmented');
+        if (grp) {
+          grp.querySelectorAll('button').forEach((x) => x.classList.toggle('active', x === b));
+          syncSegmentedThumb(grp, true);
+        }
+        setTimeout(() => loadManagerData(), 210);
+      };
     });
     const mqSearch = document.getElementById('mqSearchInp');
     const mqStatus = document.getElementById('mqStatusSel');

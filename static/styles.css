@@ -1966,20 +1966,57 @@ select.input:focus,
 
 /* Period Pill (.segmented) inner radius matches outer pill radius */
 .segmented {
+  position: relative;
   border-radius: 10px;
   padding: 2px;
   gap: 2px;
   background: var(--warm);
   border-color: var(--border-strong);
 }
+.segmented .seg-thumb {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: 0;
+  border-radius: 8px;
+  background: var(--maroon-ink);
+  box-shadow: 0 2px 6px rgba(43, 27, 32, 0.18);
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1), width 300ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms ease;
+  will-change: transform, width;
+}
+.segmented .seg-thumb.no-anim {
+  transition: none !important;
+}
 .segmented button {
+  position: relative;
+  z-index: 1;
   border-radius: 8px;
   border-inline-start: 0 !important;
   padding: 6px 12px;
-  transition: background 150ms ease, color 150ms ease;
+  background: transparent !important;
+  transition: color 240ms ease;
 }
 .segmented button + button { border-inline-start: 0 !important; }
-.segmented button.active { background: var(--maroon-ink); color: #fff; }
+.segmented button.active { background: transparent !important; color: #FFFFFF; }
+@media (prefers-reduced-motion: reduce) {
+  .segmented .seg-thumb, .segmented button { transition: none !important; }
+}
+.memo-box {
+  transition: opacity 200ms ease;
+}
+.memo-box.is-swapping {
+  opacity: 0.45;
+}
+@keyframes wiValuePulse {
+  from { opacity: 0.55; }
+  to   { opacity: 1; }
+}
+.wi-val-fade {
+  animation: wiValuePulse 220ms ease-out;
+}
 
 /* 3. Login 100vh Compression, Aligned Grid, Both-Side Divider Lines & Persistent Labels */
 .login-screen {

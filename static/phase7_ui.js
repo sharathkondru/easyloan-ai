@@ -140,16 +140,16 @@
       <div class="emi-gauge-box">
         <svg width="176" height="104" viewBox="0 0 176 104" aria-label="EMI to Surplus Affordability Gauge">
           <path d="M 22 86 A 66 66 0 0 1 154 86" fill="none" stroke="#ECE9E2" stroke-width="14" stroke-linecap="round"/>
-          <path d="M 22 86 A 66 66 0 0 1 154 86" fill="none" stroke="${stroke}" stroke-width="14" stroke-linecap="round"
-                stroke-dasharray="${dash} ${arcLen.toFixed(1)}" style="transition:stroke-dasharray 320ms cubic-bezier(.22,1,.36,1),stroke 240ms ease;"/>
-          <text x="88" y="68" text-anchor="middle" font-size="22" font-weight="800" fill="#141414">${ratio}%</text>
+          <path id="emiGaugeArc" d="M 22 86 A 66 66 0 0 1 154 86" fill="none" stroke="${stroke}" stroke-width="14" stroke-linecap="round"
+                stroke-dasharray="${dash} ${arcLen.toFixed(1)}" style="transition:stroke-dasharray 380ms cubic-bezier(.22,1,.36,1),stroke 260ms ease;"/>
+          <text id="emiGaugePct" x="88" y="68" text-anchor="middle" font-size="22" font-weight="800" fill="#141414">${ratio}%</text>
           <text x="88" y="84" text-anchor="middle" font-size="10.5" font-weight="600" fill="#5C5954">of monthly surplus</text>
         </svg>
         <div style="text-align:center;margin-top:4px;">
-          <span class="chip ${isSafe ? 'chip-green' : (ratio <= 70 ? 'chip-amber' : 'chip-red')}">
+          <span id="emiGaugeChip" class="chip ${isSafe ? 'chip-green' : (ratio <= 70 ? 'chip-amber' : 'chip-red')}" style="transition:background 240ms ease,color 240ms ease;">
             ${isSafe ? 'Safe Zone (≤50% surplus)' : (ratio <= 70 ? 'Moderate Load' : 'High EMI Burden')}
           </span>
-          <div class="card-sub" style="margin-top:6px;">EMI <strong>${esc(fmtINR(emi))}</strong> vs Surplus <strong>${esc(fmtINR(surplus))}</strong> · Safe cap <strong>${esc(fmtINR(safeCap))}</strong></div>
+          <div id="emiGaugeSub" class="card-sub" style="margin-top:6px;">EMI <strong>${esc(fmtINR(emi))}</strong> vs Surplus <strong>${esc(fmtINR(surplus))}</strong> · Safe cap <strong>${esc(fmtINR(safeCap))}</strong></div>
         </div>
       </div>`;
   }
