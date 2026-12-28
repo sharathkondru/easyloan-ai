@@ -104,14 +104,14 @@
         </div>`;
     }).join('');
     return `
-      <div class="donut-wrap" style="justify-content:center;">
+      <div class="donut-wrap" style="flex-direction:column;justify-content:center;gap:14px;">
         <svg width="144" height="144" viewBox="0 0 144 144" aria-label="${esc(centerLabel)}">
           <circle cx="72" cy="72" r="52" fill="none" stroke="#F1EFEA" stroke-width="22"/>
           ${segs}
           <text x="72" y="69" text-anchor="middle" font-size="18" font-weight="800" fill="#141414">${total.toLocaleString('en-IN')}</text>
           <text x="72" y="85" text-anchor="middle" font-size="10" fill="#5C5954">${esc(centerLabel)}</text>
         </svg>
-        <div class="donut-legend" style="width:100%;margin-top:8px;">${legend}</div>
+        <div class="donut-legend" style="width:100%;">${legend}</div>
       </div>`;
   }
 

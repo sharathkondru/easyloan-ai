@@ -92,3 +92,14 @@
 - Added `static/phase6_ui.js` with 21st.dev landing components (animated gradient-border Hero CTA, dual infinite marquee of 25 banks & 13 languages, Bento grid with spotlight hover cards, glowing score ring, Oreo-avatar testimonials) and **Colorful Minimals.cc Analytics** (Mint/Lavender/Amber/Coral pastel KPI cards with trend arrows & sparklines, 4-slice Donut, grouped vertical monthly bars, horizontal state comparison bars, 5-axis Risk Factor Radar chart, activity feed, decision timeline).
 - Added Production Finish: `⌘K` Command Palette (`GET /api/search`), Notification Centre (`GET /api/notifications`), Print-ready Credit Memo PDF (`@media print`), 404 route, live health/status footer, SEO/OG meta tags, `static/favicon.svg`, `static/manifest.json`, and 13-language upload error messages.
 - Documented Firestore composite indexes and `scripts/seed_10k.py` in `README.md`.
+
+
+### Milestone P6-M3 — Live Cloud Run Deploy, 10K Latency Check & Visual Verification (Completed)
+- Deployed branch `phase6` to Cloud Run `asia-south1`: revision **`easyloan-ai-00008-txv`** (`https://easyloan-ai-136069590387.asia-south1.run.app`).
+- Live `/health`: `200`, `mode: live`, `gemini_configured: true`, `persistence: firestore`, `scale: {users_indexed: 10000, applications_indexed: 12000, partner_banks: 25}`.
+- Security headers verified: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`.
+- All 3 seeded logins (`owner@demo.easyloan.ai`, `manager@demo.easyloan.ai`, `admin@demo.easyloan.ai` / `demo1234`): `200`.
+- Live `/api/admin/overview?period=ytd` (10K users / 12K apps): **`509.3ms`** (`<2s` target).
+- Live `/api/admin/applications?limit=25`: **`total=12013`**, cursor pagination verified (`next_cursor=25`).
+- Live `/api/extract` with `sri_lakshmi_kirana_pack.pdf`: **`extraction_mode: live`**, score **`88`**, `APPROVED`, **`Rs 14.9 lakh / 36 months`**.
+- Captured & visually verified all 6 live screens (Landing, Login, Owner, Manager, Super Admin colorful analytics, Mobile). Polished Donut legend spacing in `static/styles.css` and `static/phase6_ui.js`.
