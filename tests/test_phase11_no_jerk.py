@@ -42,7 +42,7 @@ class TestPhase11NoJerkAndRaceSafety(unittest.TestCase):
         # Avatar/notif dropdowns toggle in place & close on outside click / Escape
         self.assertIn("syncTopbarDropdowns", app_js)
         self.assertIn("avatarDropdown", app_js)
-        self.assertIn("closest('.topbar-right')", app_js)
+        self.assertIn("closest('#notifDropdown')", app_js)
 
     def test_routed_manager_admin_views_no_anchor_scroll(self) -> None:
         js = self.client.get("/static/app.js").text

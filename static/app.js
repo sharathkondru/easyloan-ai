@@ -32,6 +32,7 @@
     currentResult: null,
     memo: null,
     memoTab: 'owner',
+    memoReqSeq: 0,
     selectedFiles: [],
     extractStage: 0,
     ownerApps: [],
@@ -329,10 +330,11 @@
 
   function statusChip(st) {
     const s = String(st || '').toUpperCase();
-    if (s === 'APPROVED' || s === 'VERIFIED') return `<span class="chip chip-green">${ELIcon('check-circle', 13)}${esc(s)}</span>`;
-    if (s === 'HOLD' || s === 'REJECTED' || s === 'DECLINED' || s === 'MISSING') return `<span class="chip chip-red">${ELIcon('alert-triangle', 13)}${esc(s)}</span>`;
-    if (s === 'ADMIN_VIEWED') return `<span class="chip">${ELIcon('eye', 13)}ADMIN_VIEWED</span>`;
-    return `<span class="chip chip-amber">${ELIcon('clock', 13)}${esc(s || 'PENDING')}</span>`;
+    const lbl = s === 'ADMIN_VIEWED' ? 'Admin Viewed' : s.replace(/_/g, ' ');
+    if (s === 'APPROVED' || s === 'VERIFIED') return `<span class="chip chip-green">${ELIcon('check-circle', 13)}${esc(lbl)}</span>`;
+    if (s === 'HOLD' || s === 'REJECTED' || s === 'DECLINED' || s === 'MISSING') return `<span class="chip chip-red">${ELIcon('alert-triangle', 13)}${esc(lbl)}</span>`;
+    if (s === 'ADMIN_VIEWED') return `<span class="chip">${ELIcon('eye', 13)}Admin Viewed</span>`;
+    return `<span class="chip chip-amber">${ELIcon('clock', 13)}${esc(lbl || 'PENDING')}</span>`;
   }
 
   function miniSparkline(values, color = '#141414') {
@@ -686,9 +688,12 @@
 
     const notifHTML = `
       <div class="notif-panel ${state.notifOpen ? '' : 'hidden'}" id="notifDropdown" role="menu">
-        <div class="avatar-menu-head" style="display:flex;justify-content:space-between;align-items:center;">
+        <div class="avatar-menu-head" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
           <div><strong>Notifications</strong><small>${unread} unread alert(s)</small></div>
-          <span class="chip">${heldCount.toLocaleString('en-IN')} held</span>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span class="chip">${heldCount.toLocaleString('en-IN')} held</span>
+            <button type="button" class="btn btn-ghost btn-sm" id="notifCloseBtn" aria-label="Close notifications" style="padding:2px 6px;">${ELIcon('x', 14)}</button>
+          </div>
         </div>
         <div id="notifDropdownBody">${notifRows || `<div class="card-sub" style="padding:10px;">GST vs Bank mismatch &gt;25% flags require verification.</div>`}</div>
       </div>`;
@@ -868,6 +873,7 @@
       { label: 'Conditional', color: '#FFAB00', val: st.CONDITIONAL || 0 },
       { label: 'Pending', color: '#006C9C', val: st.PENDING_REVIEW || 0 },
       { label: 'Held (Verify)', color: '#C7302B', val: st.HOLD || 0 },
+      { label: 'Rejected', color: '#637381', val: st.REJECTED || 0 },
     ], 'Applications');
 
     const activityFeed = (ov.loan_requesting_people || []).slice(0, 5).map((p, i) => `
@@ -1408,22 +1414,48 @@
   }
 
   function renderOwnerApplication() {
+    const ident = resolveActiveApplicantIdentity();
+    const res = state.currentResult;
+    const rec = res && res.loan_recommendation;
+    const chk = res && res.checklist;
+    const activeSummary = res ? `
+      <div class="card" style="border-left:4px solid ${res.held ? 'var(--accent)' : (res.total_score >= 75 ? '#00A76F' : '#B76E00')};">
+        <div class="card-head">
+          <div class="cell-person">${ELAvatar(ident.id, 44, ident.owner_name)}
+            <div>
+              <h2 class="card-title">${esc(res.business_name || ident.business_name)}</h2>
+              <p class="card-sub">${esc(ident.owner_name)} · Score <strong>${res.total_score}/100</strong> (${esc(res.risk_band)} Risk) · ${res.held ? 'Held for verification' : (rec ? `${esc(rec.recommended_amount_display)} / ${rec.tenure_months}m` : 'No offer')}${chk ? ` · Docs ${chk.readiness_pct}%` : ''}</p>
+            </div>
+          </div>
+          ${statusChip(res.held ? 'HOLD' : res.status)}
+        </div>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+          <button type="button" class="btn btn-accent btn-sm" data-subtab="overview">${ELIcon('layout-dashboard', 14)}Back to Overview</button>
+          <button type="button" class="btn btn-outline btn-sm" data-subtab="documents">${ELIcon('file-text', 14)}View Document Checklist</button>
+        </div>
+      </div>` : '';
+
     if (!state.ownerAppsLoaded) {
       return `
         <div class="page-head"><div><h1>${esc(t('timeline_title'))}</h1><p>${esc(t('timeline_sub'))}</p></div><button type="button" class="btn btn-accent btn-sm" data-subtab="overview">${esc(t('nav_overview'))}</button></div>
-        <div class="card"><div class="skeleton" style="width:100%;height:210px;"></div></div>`;
+        ${activeSummary}
+        <div class="card"><div class="skeleton" style="width:100%;height:190px;"></div></div>`;
     }
     const apps = state.ownerApps;
+    const matchName = String((res && res.business_name) || ident.business_name || '').toLowerCase();
+    const matching = apps.filter((a) => String(a.business_name || '').toLowerCase() === matchName);
+    const others = apps.filter((a) => String(a.business_name || '').toLowerCase() !== matchName);
     if (!apps.length) {
       return `
         <div class="page-head"><div><h1>${esc(t('timeline_title'))}</h1><p>${esc(t('timeline_sub'))}</p></div><button type="button" class="btn btn-accent btn-sm" data-subtab="overview">${esc(t('nav_overview'))}</button></div>
+        ${activeSummary}
         <div class="empty-box">${ELIllustrations.emptyState()}<strong>${esc(t('timeline_empty'))}</strong></div>`;
     }
-    const cards = apps.map((a) => {
+    const renderCard = (a) => {
       const eo = a.engine_output;
       const steps = (a.audit_trail || []).map((ev) => {
         const dotCls = ev.action.includes('APPROVED') ? 'green' : (ev.action.includes('HOLD') || ev.action.includes('REJECTED') ? 'accent' : '');
-        return `<li><span class="dot ${dotCls}"></span><strong>${esc(ev.action)}</strong> · <span class="card-sub">${esc(ev.actor)}</span><div>${esc(ev.note)}</div><div class="card-sub" style="font-family:monospace;font-size:11px;">${esc(ev.timestamp)}</div></li>`;
+        return `<li><span class="dot ${dotCls}"></span><strong>${esc(String(ev.action || '').replace(/_/g, ' '))}</strong> · <span class="card-sub">${esc(ev.actor)}</span><div>${esc(ev.note)}</div><div class="card-sub" style="font-size:11px;">${esc(fmtDecisionTime(ev.timestamp))}</div></li>`;
       }).join('');
       return `
         <div class="card">
@@ -1433,8 +1465,11 @@
           </div>
           <ul class="timeline">${steps}</ul>
         </div>`;
-    }).join('');
-    return `<div class="page-head"><div><h1>${esc(t('timeline_title'))}</h1><p>${esc(t('timeline_sub'))}</p></div><button type="button" class="btn btn-outline btn-sm" id="refreshOwnerAppsBtn">${ELIcon('refresh-cw', 14)}Refresh</button></div>${cards}`;
+    };
+    const otherSection = others.length ? `
+      <div style="margin:18px 0 10px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--muted);">Other Demo Account Submissions (${others.length})</div>
+      ${others.map(renderCard).join('')}` : '';
+    return `<div class="page-head"><div><h1>${esc(t('timeline_title'))}</h1><p>${esc(t('timeline_sub'))}</p></div><button type="button" class="btn btn-outline btn-sm" id="refreshOwnerAppsBtn">${ELIcon('refresh-cw', 14)}Refresh</button></div>${activeSummary}${matching.map(renderCard).join('')}${otherSection}`;
   }
 
   function renderOwnerDocuments() {
@@ -2056,13 +2091,19 @@
     document.querySelectorAll('[data-quick-lang]').forEach((el) => {
       el.onclick = async () => {
         const nextLang = el.dataset.quickLang;
-        if (state.lang === nextLang) return;
+        const fromLangsTab = state.subTab === 'languages';
+        if (state.lang === nextLang && !fromLangsTab) return;
         state.lang = nextLang;
-        const meta = (window.EASYLOAN_LANGUAGES || []).find((l) => l.code === state.lang) || { dir: 'ltr' };
+        const meta = (window.EASYLOAN_LANGUAGES || []).find((l) => l.code === state.lang) || { dir: 'ltr', native: state.lang };
         document.documentElement.lang = state.lang;
         document.documentElement.dir = meta.dir || 'ltr';
         const gSel = document.getElementById('globalLangSelect');
         if (gSel) gSel.value = state.lang;
+        if (fromLangsTab) {
+          renderMountedOrFull();
+          toast(`UI language set to ${meta.native}`);
+          return;
+        }
         const grp = el.closest('.segmented');
         if (grp) {
           grp.querySelectorAll('button').forEach((x) => x.classList.toggle('active', x === el));
@@ -2126,6 +2167,12 @@
     if (avBtn) avBtn.onclick = (e) => {
       e.stopPropagation();
       state.avatarMenuOpen = !state.avatarMenuOpen;
+      state.notifOpen = false;
+      syncTopbarDropdowns();
+    };
+    const ncBtn = document.getElementById('notifCloseBtn');
+    if (ncBtn) ncBtn.onclick = (e) => {
+      e.stopPropagation();
       state.notifOpen = false;
       syncTopbarDropdowns();
     };
@@ -2795,22 +2842,52 @@
     }
   }
 
+  function instantLocalOwnerSummary(result, lang) {
+    if (!result) return '';
+    const name = result.business_name || 'Business';
+    const score = result.total_score;
+    const rec = result.loan_recommendation;
+    const gap = Math.round(Number(result.gst_bank_mismatch_pct || 0));
+    if (result.held) {
+      const h = {
+        en: `Hello ${name}, your score is ${score}/100 (HOLD for verification). GST sales and bank deposits differ by ${gap}% (>25%). This is not proof of fraud — please share invoices to continue.`,
+        hi: `नमस्ते ${name}, आपका स्कोर ${score}/100 (सत्यापन हेतु रोका गया) है। GST बिक्री और बैंक जमा में ${gap}% अंतर है। यह धोखाधड़ी का प्रमाण नहीं है — कृपया बिल साझा करें।`,
+        te: `నమస్కారం ${name}, మీ స్కోర్ ${score}/100 (పరిశీలన కోసం ఆపబడింది). GST అమ్మకాలు మరియు బ్యాంక్ డిపాజిట్ల మధ్య ${gap}% తేడా ఉంది. ఇది మోసం కాదు — దయచేసి ఇన్‌వాయిస్‌లు పంచండి.`,
+        ta: `வணக்கம் ${name}, உங்கள் மதிப்பெண் ${score}/100 (சரிபார்ப்பிற்காக நிறுத்தப்பட்டுள்ளது). GST விற்பனை மற்றும் வங்கி வைப்பிற்கு இடையே ${gap}% வேறுபாடு உள்ளது.`,
+        ur: `السلام علیکم ${name}، آپ کا اسکور ${score}/100 (تصدیق کے لیے روکا گیا) ہے۔ GST اور بینک ڈپازٹ میں ${gap}% فرق ہے۔`,
+      };
+      return h[lang] || h.en;
+    }
+    if (rec) {
+      const a = {
+        en: `Hello ${name}, your score is ${score}/100 (${result.status}). You may qualify for up to ${rec.recommended_amount_display} over ${rec.tenure_months} months at illustrative ${rec.annual_interest_rate_pct}% p.a. (est. EMI ${fmtINR(rec.estimated_monthly_emi)}/mo).`,
+        hi: `नमस्ते ${name}, आपका स्कोर ${score}/100 (${result.status}) है। आप ${rec.tenure_months} महीनों के लिए ${rec.recommended_amount_display} तक के योग्य हो सकते हैं (अनुमानित EMI ${fmtINR(rec.estimated_monthly_emi)}/माह)।`,
+        te: `నమస్కారం ${name}, మీ స్కోర్ ${score}/100 (${result.status}). మీరు ${rec.tenure_months} నెలలకు ${rec.recommended_amount_display} వరకు అర్హత పొందవచ్చు (అంచనా EMI ${fmtINR(rec.estimated_monthly_emi)}/నెల).`,
+        ta: `வணக்கம் ${name}, உங்கள் மதிப்பெண் ${score}/100 (${result.status}). ${rec.tenure_months} மாதங்களுக்கு ${rec.recommended_amount_display} வரை தகுதி பெறலாம்.`,
+        ur: `السلام علیکم ${name}، آپ کا اسکور ${score}/100 (${result.status}) ہے۔ آپ ${rec.tenure_months} ماہ کے لیے ${rec.recommended_amount_display} تک اہل ہو سکتے ہیں۔`,
+      };
+      return a[lang] || a.en;
+    }
+    return `Hello ${name}, your score is ${score}/100 (${result.status}).`;
+  }
+
   async function loadMemo(result, callerSeq = null, demoIdOverride = null) {
     if (!result) return;
     const seq = callerSeq !== null ? callerSeq : state.switchSeq;
     if (seq !== state.switchSeq) return;
+    const reqLang = state.lang;
+    const myMemoSeq = ++state.memoReqSeq;
     const memoId = demoIdOverride !== null ? demoIdOverride : (state.activeDemoId || result.business_name || 'custom');
-    const memoKey = `${memoId}::${state.lang}`;
+    const memoKey = `${memoId}::${reqLang}`;
     if (state.ownerMemoCache[memoKey]) {
       state.memo = state.ownerMemoCache[memoKey];
-      // Update memo text in-place when possible (no full page re-render!)
       const box = document.querySelector('.memo-box');
       if (box) {
         const m = state.memo;
         const txt = state.memoTab === 'officer'
           ? m.officer_memo
-          : (m.owner_explanation || (m.owner_explanations || {})[state.lang] || (m.owner_explanations || {}).en || '');
-        box.dir = state.memoTab === 'owner' && state.lang === 'ur' ? 'rtl' : 'ltr';
+          : (m.owner_explanation || (m.owner_explanations || {})[reqLang] || (m.owner_explanations || {}).en || '');
+        box.dir = state.memoTab === 'owner' && reqLang === 'ur' ? 'rtl' : 'ltr';
         box.textContent = txt;
         return;
       }
@@ -2820,6 +2897,12 @@
     if (state.memoAbort) {
       try { state.memoAbort.abort(); } catch (_) {}
     }
+    // Show instant readable local explanation immediately (never sit blank >8s!)
+    const boxNow = document.querySelector('.memo-box');
+    if (boxNow && state.memoTab === 'owner') {
+      boxNow.dir = reqLang === 'ur' ? 'rtl' : 'ltr';
+      boxNow.textContent = instantLocalOwnerSummary(result, reqLang);
+    }
     const ctrl = new AbortController();
     state.memoAbort = ctrl;
     state.memoInFlightKey = memoKey;
@@ -2828,20 +2911,19 @@
         method: 'POST',
         signal: ctrl.signal,
         headers: authHeaders({ 'Content-Type': 'application/json' }),
-        body: JSON.stringify({ engine_output: result, language: state.lang }),
+        body: JSON.stringify({ engine_output: result, language: reqLang }),
       });
-      if (seq !== state.switchSeq) return;
+      if (seq !== state.switchSeq || myMemoSeq !== state.memoReqSeq || reqLang !== state.lang) return;
       const memoJson = await r.json();
-      if (seq !== state.switchSeq) return;
+      if (seq !== state.switchSeq || myMemoSeq !== state.memoReqSeq || reqLang !== state.lang) return;
       state.ownerMemoCache[memoKey] = memoJson;
       state.memo = memoJson;
-      // Update ONLY the memo box DOM node (zero full re-render on async memo arrival!)
       const box = document.querySelector('.memo-box');
       if (box) {
         const txt = state.memoTab === 'officer'
           ? memoJson.officer_memo
-          : (memoJson.owner_explanation || (memoJson.owner_explanations || {})[state.lang] || (memoJson.owner_explanations || {}).en || '');
-        box.dir = state.memoTab === 'owner' && state.lang === 'ur' ? 'rtl' : 'ltr';
+          : (memoJson.owner_explanation || (memoJson.owner_explanations || {})[reqLang] || (memoJson.owner_explanations || {}).en || '');
+        box.dir = state.memoTab === 'owner' && reqLang === 'ur' ? 'rtl' : 'ltr';
         box.textContent = txt;
       } else {
         renderMountedOrFull();
@@ -3063,11 +3145,19 @@
     clearToasts();
     const ident = window.ELIdentityByFilename ? window.ELIdentityByFilename(filename) : null;
     const nextDemoId = ident ? ident.id : null;
+    // Prevent triple-identity bug when launched from Admin or Bank Manager!
+    if (state.user && state.user.role !== 'business_owner') {
+      try {
+        const dr = await fetch('/api/auth/demo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ role: 'business_owner' }) });
+        if (dr.ok) { const dd = await dr.json(); saveSession(dd.token, dd.user); }
+      } catch (_) {}
+    }
     state.route = 'owner';
     state.subTab = 'overview';
     if (window.history && window.history.replaceState) {
       window.history.replaceState(null, '', '#owner/overview');
     }
+    render();
     window.scrollTo(0, 0);
     const cachedScore = nextDemoId ? (state.ownerScoreCache[nextDemoId] || null) : null;
     const cachedAnalytics = nextDemoId ? (state.ownerAnalyticsCache[nextDemoId] || null) : null;
@@ -3508,7 +3598,8 @@
   // Close avatar & notification dropdowns smoothly on any outside click (zero re-render!)
   document.addEventListener('click', (e) => {
     if (!state.avatarMenuOpen && !state.notifOpen) return;
-    if (e.target && e.target.closest && e.target.closest('.topbar-right')) return;
+    const tgt = e.target && e.target.closest ? e.target : null;
+    if (tgt && (tgt.closest('#notifDropdown') || tgt.closest('#avatarDropdown') || tgt.closest('#notifBtn') || tgt.closest('#avatarMenuBtn'))) return;
     state.avatarMenuOpen = false;
     state.notifOpen = false;
     const mEl = document.getElementById('avatarDropdown');

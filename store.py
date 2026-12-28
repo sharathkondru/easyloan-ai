@@ -885,7 +885,7 @@ class ApplicationStore:
             total_managers = len(managers) + agg["managers_count"]
             total_admins = agg["admins_count"] + 1
             total_users = total_owners + total_managers + total_admins
-            active_banks_total = len(active_banks.union(set(agg["partner_banks"])))
+            active_banks_total = len(agg["partner_banks"])
             total_decisions_all = len(decisions) + agg["total_decisions"]
 
             # Keep first page preview in overview while full 12K/10K browse uses cursor endpoints

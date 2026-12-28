@@ -150,6 +150,11 @@ def favicon_svg() -> FileResponse:
 def health() -> Dict[str, Any]:
     info = _gemini_status()
     auth_cfg = auth.get_auth_config()
+    safe_auth = {
+        "mode": auth_cfg.get("mode"),
+        "firebase_configured": auth_cfg.get("firebase_configured"),
+        "providers": auth_cfg.get("providers"),
+    }
     scale_agg = build_scale_dataset()["aggregates"]
     return {
         "status": "ok",
@@ -157,7 +162,7 @@ def health() -> Dict[str, Any]:
         "version": app.version,
         "weights": WEIGHTS,
         "persistence": store.get_info(),
-        "auth": auth_cfg,
+        "auth": safe_auth,
         "firebase_configured": auth_cfg["firebase_configured"],
         "scale": {
             "users_indexed": scale_agg["total_users"],
@@ -500,7 +505,14 @@ def get_app(
 ) -> Dict[str, Any]:
     rec = store.get_application(app_id)
     if rec is None:
-        raise HTTPException(status_code=404, detail=f"Application not found: {app_id}")
+        scale_detail = store.get_scale_application_detail(app_id)
+        if scale_detail is None:
+            raise HTTPException(status_code=404, detail=f"Application not found: {app_id}")
+        user = auth.resolve_user_from_header(authorization, store)
+        if user and user.get("role") == "business_owner" and not user.get("is_demo"):
+            raise HTTPException(status_code=403, detail="You can only view your own applications.")
+        scale_detail["decisions"] = store.list_decisions(app_id=app_id)
+        return scale_detail
 
     user = auth.resolve_user_from_header(authorization, store)
     if user and user.get("role") == "business_owner" and not user.get("is_demo"):

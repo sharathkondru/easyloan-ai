@@ -110,6 +110,23 @@ class TestPhase12DateFiltering(unittest.TestCase):
         css = self.client.get("/static/styles.css").text
         self.assertIn(".pdf-preview-backdrop", css)
 
+    def test_qa_release_blocker_fixes(self) -> None:
+        # 1. Manager Queue Inspect drawer works for synthetic sc-app-* rows
+        hdr = self._login("manager@demo.easyloan.ai")
+        r = self.client.get("/api/applications/sc-app-000001", headers=hdr)
+        self.assertEqual(r.status_code, 200)
+        self.assertIn("engine_output", r.json())
+        # 2. Public /health must not expose password_hint or seeded_demo_accounts
+        h = self.client.get("/health").text
+        self.assertNotIn("password_hint", h)
+        self.assertNotIn("seeded_demo_accounts", h)
+        # 3. Admin overview status_breakdown sums exactly to total_applications & active_banks == 25
+        ahdr = self._login("admin@demo.easyloan.ai")
+        ov = self.client.get("/api/admin/overview?period=ytd", headers=ahdr).json()
+        self.assertEqual(sum(ov["status_breakdown"].values()), ov["kpis"]["total_applications"])
+        self.assertEqual(ov["kpis"]["active_banks_count"], 25)
+        self.assertEqual(len(ov["monthly_stacked"]), 12)
+
 
 if __name__ == "__main__":
     unittest.main()
