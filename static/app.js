@@ -599,6 +599,16 @@
   }
 
   // ==================== SHARED MINIMALS.CC SHELL (GROUPED SIDEBAR + ⌘K TOPBAR) ====================
+  function sidebarRoleBadgeHTML(role) {
+    if (role === 'admin') {
+      return `<span class="sidebar-role-badge role-admin" title="Admin" aria-label="Admin role">${ELIcon('shield-check', 12)}</span>`;
+    }
+    if (role === 'manager') {
+      return `<span class="sidebar-role-badge role-manager" title="Bank Manager" aria-label="Bank Manager role">${ELIcon('landmark', 12)}</span>`;
+    }
+    return `<span class="sidebar-role-badge role-owner" title="Business Applicant" aria-label="Business Applicant role">${ELIcon('store', 12)}</span>`;
+  }
+
   function renderShell(role, navGroups, bodyHTML) {
     const fallbackName = role === 'admin' ? 'Vikramaditya Sharma' : (role === 'manager' ? 'Anitha Reddy' : 'Lakshmi Narayana Rao');
     const appIdent = role === 'owner' ? resolveActiveApplicantIdentity() : null;
@@ -671,6 +681,7 @@
         <aside class="sidebar" aria-label="Sidebar navigation">
           <div style="padding:4px 8px;">${brandMark()}</div>
           <div class="sidebar-profile">
+            ${sidebarRoleBadgeHTML(role)}
             ${ELAvatar(avatarKey, 40, user.display_name)}
             <div style="min-width:0;">
               <strong style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(user.display_name)}</strong>
@@ -2423,7 +2434,7 @@
     const ident = resolveActiveApplicantIdentity();
     const prof = document.querySelector('.sidebar-profile');
     if (prof && window.ELAvatar) {
-      prof.innerHTML = `${ELAvatar(ident.id, 38, ident.owner_name, 'applicant')}<div><strong>${esc(ident.owner_name)}</strong><span>${esc(ident.business_name)}</span></div>`;
+      prof.innerHTML = `${sidebarRoleBadgeHTML('owner')}${ELAvatar(ident.id, 38, ident.owner_name, 'applicant')}<div style="min-width:0;"><strong style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(ident.owner_name)}</strong><span>${esc(ident.business_name)}</span></div>`;
     }
     const avBtn = document.getElementById('avatarMenuBtn');
     if (avBtn && window.ELAvatar) {
@@ -2597,6 +2608,21 @@
 
   let _extractPctTimer = null;
 
+  function buildGoldCoinsHTML() {
+    const specs = [
+      [-118, -96, -240, 0], [-92, -124, 190, 40], [-60, -142, -160, 80], [-24, -152, 220, 20],
+      [18, -148, -210, 60], [54, -138, 175, 100], [88, -120, -180, 30], [116, -92, 250, 70],
+      [-136, -54, -200, 110], [132, -48, 210, 120], [-74, -84, 140, 140], [72, -82, -150, 150],
+      [-34, -110, -195, 170], [32, -106, 205, 160],
+    ];
+    return specs.map(([tx, ty, rot, delay]) => `
+      <svg class="gold-coin" viewBox="0 0 36 36" style="--tx:${tx}px;--ty:${ty}px;--rot:${rot}deg;--coin-delay:${delay}ms;" aria-hidden="true">
+        <circle cx="18" cy="18" r="16" fill="#F6C945" stroke="#B7791F" stroke-width="2.5"/>
+        <circle cx="18" cy="18" r="11.5" fill="#FFE082" stroke="#D69E2E" stroke-width="1.2"/>
+        <text x="18" y="23" text-anchor="middle" font-size="14" font-weight="800" fill="#8A5600">&#8377;</text>
+      </svg>`).join('');
+  }
+
   function ensureExtractOverlay() {
     let el = document.getElementById('extractOverlay');
     if (!el) {
@@ -2608,7 +2634,11 @@
       const logo = window.ELMoneyBagLiquidSVG ? window.ELMoneyBagLiquidSVG(148) : '';
       el.innerHTML = `
         <div class="extract-overlay-card">
-          <div class="mb-liquid-stage" id="mbLiquidStage">${logo}</div>
+          <div class="mb-liquid-stage" id="mbLiquidStage">
+            ${logo}
+            <div class="mb-coins-layer" aria-hidden="true">${buildGoldCoinsHTML()}</div>
+          </div>
+          <span class="extract-celebrate-badge" id="extractCelebrateBadge">&#10003; Analysis Complete</span>
           <h3 class="extract-overlay-title" id="extractOverlayTitle">Analysing your documents…</h3>
           <p class="extract-overlay-sub" id="extractOverlaySub">Reading PDF pages securely</p>
           <div class="extract-progress-track"><div class="extract-progress-fill" id="extractOverlayBar"></div></div>
@@ -2619,6 +2649,9 @@
             <span id="eoStep3">3. Scoring</span>
           </div>
         </div>`;
+      el.addEventListener('click', () => {
+        if (el.classList.contains('coins-burst')) hideExtractOverlay();
+      });
       document.body.appendChild(el);
     }
     return el;
@@ -2655,7 +2688,7 @@
       _extractPctTimer = null;
     }
     const el = document.getElementById('extractOverlay');
-    if (el) el.classList.remove('open');
+    if (el) el.classList.remove('open', 'coins-burst');
   }
 
   async function extractFiles(files, callerSeq = null) {
@@ -2719,8 +2752,19 @@
         if (freshAnalytics) state.ownerAnalyticsCache[resolvedId] = freshAnalytics;
       }
       if (isManualUpload) {
+        const ovEl = ensureExtractOverlay();
+        ovEl.classList.remove('coins-burst');
         setExtractOverlayState(4, 100, `Score ready: ${freshScore.total_score}/100`, freshScore.business_name);
-        await new Promise((res) => setTimeout(res, 380));
+        // Trigger gleaming gold coins burst right after the money-bag fills to 100%!
+        void ovEl.offsetWidth;
+        ovEl.classList.add('coins-burst');
+        const cBadge = document.getElementById('extractCelebrateBadge');
+        if (cBadge) {
+          cBadge.textContent = freshScore.held
+            ? 'Review Ready · Held for Verification'
+            : (freshScore.loan_recommendation ? `Unlocked · ${freshScore.loan_recommendation.recommended_amount_display}` : 'Score Unlocked');
+        }
+        await new Promise((res) => setTimeout(res, 1180));
         hideExtractOverlay();
       }
       commitBusinessState({

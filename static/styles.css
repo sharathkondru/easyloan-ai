@@ -327,16 +327,32 @@ html, body {
 @media (max-width: 960px) { .sidebar { display: none; } }
 
 .sidebar-profile {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 12px;
+  padding: 12px 32px 12px 12px;
   border-radius: var(--r-md);
   background: var(--warm);
   border: 1px solid var(--border);
 }
 .sidebar-profile strong { display: block; font-size: 13px; line-height: 1.25; }
 .sidebar-profile span { display: block; font-size: 11.5px; color: var(--muted); }
+.sidebar-role-badge {
+  position: absolute;
+  top: 7px;
+  inset-inline-end: 7px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  border: 1.5px solid #FFFFFF;
+  box-shadow: 0 2px 6px rgba(43, 27, 32, 0.12);
+}
+.sidebar-role-badge.role-owner   { background: #E3F8EC; color: #007867; }
+.sidebar-role-badge.role-manager { background: #EFE4FD; color: #5B21B6; }
+.sidebar-role-badge.role-admin   { background: #FFF3D4; color: #92400E; }
 
 .side-nav { display: flex; flex-direction: column; gap: 4px; flex: 1; }
 .side-item {
@@ -1101,7 +1117,7 @@ td { border-bottom: 1px dashed var(--border); }
 .pastel-amber  { background: linear-gradient(135deg, #FFF3D4 0%, #FFE4A8 100%); color: #7A4100; }
 .pastel-coral  { background: linear-gradient(135deg, #FFE6DF 0%, #FFD0C2 100%); color: #7A0916; }
 
-.pastel-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; position: relative; z-index: 1; }
+.pastel-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; position: relative; z-index: 1; }
 .pastel-icon {
   width: 42px; height: 42px; border-radius: 13px;
   display: grid; place-items: center;
@@ -2260,7 +2276,14 @@ html { scrollbar-gutter: stable; }
 .pastel-top-right {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
+  margin-top: -3px;
+  margin-inline-end: -3px;
+  flex-shrink: 0;
+}
+.pastel-top-right .pastel-trend {
+  line-height: 1;
+  padding: 4px 8px;
 }
 .card-hint-btn {
   appearance: none;
@@ -2404,6 +2427,59 @@ html { scrollbar-gutter: stable; }
 }
 @media (prefers-reduced-motion: reduce) {
   .hint-modal-backdrop, .hint-modal-card, .card-hint-btn { transition: none !important; }
+}
+
+/* ==================== GOLD COINS CELEBRATION BURST (100% FILL) ==================== */
+.mb-coins-layer {
+  position: absolute;
+  inset: -40px -80px;
+  pointer-events: none;
+  z-index: 5;
+  overflow: visible;
+}
+.gold-coin {
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  width: 26px;
+  height: 26px;
+  margin-left: -13px;
+  margin-top: -13px;
+  opacity: 0;
+  filter: drop-shadow(0 4px 8px rgba(180, 118, 0, 0.34));
+  transform-origin: center;
+}
+.extract-overlay.coins-burst .gold-coin {
+  animation: coinBurstPop 980ms cubic-bezier(0.18, 0.88, 0.32, 1.12) var(--coin-delay, 0ms) forwards;
+}
+@keyframes coinBurstPop {
+  0%   { opacity: 0; transform: translate(0, 0) scale(0.35) rotate(0deg); }
+  16%  { opacity: 1; }
+  62%  { opacity: 1; transform: translate(var(--tx, 0px), var(--ty, -90px)) scale(1.06) rotate(var(--rot, 180deg)); }
+  100% { opacity: 0; transform: translate(calc(var(--tx, 0px) * 1.18), calc(var(--ty, -90px) + 46px)) scale(0.75) rotate(calc(var(--rot, 180deg) * 1.4)); }
+}
+.extract-celebrate-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #FFF3D4, #FFE29E);
+  border: 1px solid #E5B94C;
+  color: #7A4100;
+  font-size: 12px;
+  font-weight: 700;
+  opacity: 0;
+  transform: scale(0.86);
+  transition: opacity 260ms ease, transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.extract-overlay.coins-burst .extract-celebrate-badge {
+  opacity: 1;
+  transform: scale(1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .extract-overlay.coins-burst .gold-coin { animation: none !important; opacity: 1; }
+  .extract-celebrate-badge { transition: none !important; }
 }
 .date-range-pill {
   display: inline-flex;

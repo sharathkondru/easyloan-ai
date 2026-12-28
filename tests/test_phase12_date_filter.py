@@ -85,6 +85,16 @@ class TestPhase12DateFiltering(unittest.TestCase):
         p6 = self.client.get("/static/phase6_ui.js").text
         self.assertIn("ELHints.attachHints()", p6)
 
+    def test_gold_coins_burst_and_sidebar_role_badge(self) -> None:
+        js = self.client.get("/static/app.js").text
+        css = self.client.get("/static/styles.css").text
+        self.assertIn("buildGoldCoinsHTML", js)
+        self.assertIn("coins-burst", js)
+        self.assertIn("sidebarRoleBadgeHTML", js)
+        self.assertIn(".gold-coin", css)
+        self.assertIn("@keyframes coinBurstPop", css)
+        self.assertIn(".sidebar-role-badge", css)
+
 
 if __name__ == "__main__":
     unittest.main()
