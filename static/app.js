@@ -579,17 +579,17 @@
         </div>
       </div>`).join('');
 
-    const notifHTML = state.notifOpen ? `
-      <div class="notif-panel" role="menu">
+    const notifHTML = `
+      <div class="notif-panel ${state.notifOpen ? '' : 'hidden'}" id="notifDropdown" role="menu">
         <div class="avatar-menu-head" style="display:flex;justify-content:space-between;align-items:center;">
           <div><strong>Notifications</strong><small>${unread} unread alert(s)</small></div>
           <span class="chip">${heldCount.toLocaleString('en-IN')} held</span>
         </div>
-        ${notifRows || `<div class="card-sub" style="padding:10px;">GST vs Bank mismatch &gt;25% flags require verification.</div>`}
-      </div>` : '';
+        <div id="notifDropdownBody">${notifRows || `<div class="card-sub" style="padding:10px;">GST vs Bank mismatch &gt;25% flags require verification.</div>`}</div>
+      </div>`;
 
-    const menuHTML = state.avatarMenuOpen ? `
-      <div class="avatar-menu" role="menu">
+    const menuHTML = `
+      <div class="avatar-menu ${state.avatarMenuOpen ? '' : 'hidden'}" id="avatarDropdown" role="menu">
         <div class="avatar-menu-head">
           <strong>${esc(user.display_name || user.email)}</strong>
           <small>${esc(user.email)}</small>
@@ -599,7 +599,7 @@
         <button type="button" class="menu-item" data-seeded-login="admin@demo.easyloan.ai">${ELIcon('shield-check', 15)}Switch: Admin</button>
         <button type="button" class="menu-item" data-subtab="settings">${ELIcon('settings', 15)}${esc(t('nav_settings'))}</button>
         <button type="button" class="menu-item" id="menuSignOut">${ELIcon('log-out', 15)}${esc(t('btn_signout'))}</button>
-      </div>` : '';
+      </div>`;
 
     return `
       <div class="app-shell">
@@ -801,7 +801,7 @@
       <div class="pastel-kpi-4">
         ${P6.pastelKpiCard('pastel-mint', 'clipboard-check', '+14.2%', true, 'Total Applications', (k.total_applications || 0).toLocaleString('en-IN'), k.total_applications, [48, 62, 55, 78, 72, 95, 88], '#007867')}
         ${P6.pastelKpiCard('pastel-lav', 'users', '+8.6%', true, 'Active Users (10K)', (k.total_users || 10000).toLocaleString('en-IN'), k.total_users, [35, 58, 49, 72, 64, 84, 92], '#7635DC')}
-        ${P6.pastelKpiCard('pastel-amber', 'wallet', '+11.4%', true, 'Portfolio Value', k.total_recommended_display, null, [22, 40, 34, 58, 62, 74, 89], '#B76E00')}
+        ${P6.pastelKpiCard('pastel-amber', 'wallet', '+11.4%', true, 'Portfolio Value', k.total_recommended_display, Number((k.total_recommended_value || 0) / 10000000), [22, 40, 34, 58, 62, 74, 89], '#B76E00', { prefix: 'Rs ', suffix: ' Cr', decimals: 1 })}
         ${P6.pastelKpiCard('pastel-coral', 'alert-triangle', '-2.4%', false, 'Held (GST Verify)', (k.held_count || 0).toLocaleString('en-IN'), k.held_count, [70, 56, 68, 48, 60, 42, 46], '#B71D18')}
       </div>
 
@@ -1067,6 +1067,14 @@
     const okpis = (oa && oa.kpis) || null;
     const nxt = (oa && oa.next_action) || { title: 'Keep Clean Cashflow', detail: 'Upload 6 months of bank, GST & UPI statements to score your business.', potential_gain: '+5 pts' };
 
+    const loanAmtNum = rec ? Number(rec.recommended_amount || 0) : 0;
+    const loanRaw = loanAmtNum >= 100000 ? (loanAmtNum / 100000) : loanAmtNum;
+    const loanFmt = loanAmtNum >= 100000 ? { prefix: 'Rs ', suffix: ' lakh', decimals: 1 } : { prefix: 'Rs ', decimals: 0 };
+    const surpAmtNum = okpis ? Number(okpis.monthly_surplus || 0) : (rec ? Number(rec.verified_monthly_surplus || 0) : 0);
+    const surpRaw = surpAmtNum >= 100000 ? (surpAmtNum / 100000) : surpAmtNum;
+    const surpFmt = surpAmtNum >= 100000 ? { prefix: 'Rs ', suffix: ' lakh', decimals: 1 } : { prefix: 'Rs ', decimals: 0 };
+    const docPct = chk ? Number(chk.readiness_pct || 0) : 100;
+
     const kpiRow = res ? `
       <div class="pastel-kpi-4">
         <div class="pastel-kpi pastel-mint stagger-item" style="--stagger-i:0;">
@@ -1075,13 +1083,13 @@
             <span class="pastel-trend">${esc(res.risk_band)} Risk</span>
           </div>
           <div class="pastel-bottom">
-            <div><div class="pastel-lbl">${esc(t('kpi_score'))}</div><div class="pastel-num">${res.total_score}</div></div>
+            <div><div class="pastel-lbl">${esc(t('kpi_score'))}</div><div class="pastel-num countup" data-target="${res.total_score}" data-decimals="0">${res.total_score}</div></div>
             ${P6 ? P6.glowingScoreRing(res.total_score, res.held, 62) : miniScoreRing(res.total_score, res.held)}
           </div>
         </div>
-        ${P6.pastelKpiCard('pastel-lav', 'wallet', rec ? `${rec.tenure_months}m @ 14%` : 'HELD', !res.held, t('kpi_loan'), rec ? rec.recommended_amount_display : 'Held', null, [20, 38, 42, 60, 74, 88], '#7635DC')}
-        ${P6.pastelKpiCard('pastel-amber', 'trending-up', 'Verified', true, 'Monthly Surplus', okpis ? okpis.monthly_surplus_display : (rec ? fmtINR(rec.verified_monthly_surplus) : '—'), null, [40, 48, 52, 68, 62, 82], '#B76E00')}
-        ${P6.pastelKpiCard('pastel-coral', 'shield-check', chk ? `${chk.verified_count}/${chk.total_documents}` : '7/7', true, t('kpi_docs'), `${chk ? chk.readiness_pct : 100}%`, null, [50, 62, 70, 78, 86, chk ? chk.readiness_pct : 100], '#B71D18')}
+        ${P6.pastelKpiCard('pastel-lav', 'wallet', rec ? `${rec.tenure_months}m @ 14%` : 'HELD', !res.held, t('kpi_loan'), rec ? rec.recommended_amount_display : 'Held', rec ? loanRaw : null, [20, 38, 42, 60, 74, 88], '#7635DC', rec ? loanFmt : null)}
+        ${P6.pastelKpiCard('pastel-amber', 'trending-up', 'Verified', true, 'Monthly Surplus', okpis ? okpis.monthly_surplus_display : (rec ? fmtINR(rec.verified_monthly_surplus) : '—'), surpAmtNum > 0 ? surpRaw : null, [40, 48, 52, 68, 62, 82], '#B76E00', surpFmt)}
+        ${P6.pastelKpiCard('pastel-coral', 'shield-check', chk ? `${chk.verified_count}/${chk.total_documents}` : '7/7', true, t('kpi_docs'), `${docPct}%`, docPct, [50, 62, 70, 78, 86, docPct], '#B71D18', { suffix: '%', decimals: 0 })}
       </div>` : `<div class="pastel-kpi-4">${Array(4).fill('<div class="pastel-kpi pastel-mint"><div class="skeleton" style="width:100%;height:78px;"></div></div>').join('')}</div>`;
 
     const ownerDonut = (oa && oa.factor_donut && P6)
@@ -1415,7 +1423,7 @@
         ${P6.pastelKpiCard('pastel-lav', 'clock', '+6.2%', true, 'Pending Review', (k.pending_review || 0).toLocaleString('en-IN'), k.pending_review, [40, 52, 48, 60, 55, 64], '#7635DC')}
         ${P6.pastelKpiCard('pastel-mint', 'check-circle', '+12.8%', true, 'Approved This Month', (k.approved_this_month || 0).toLocaleString('en-IN'), k.approved_this_month, [30, 44, 52, 66, 70, 88], '#007867')}
         ${P6.pastelKpiCard('pastel-coral', 'alert-triangle', '-3.1%', false, 'Held for Verification', (k.held_count || 0).toLocaleString('en-IN'), k.held_count, [72, 60, 68, 54, 58, 44], '#B71D18')}
-        ${P6.pastelKpiCard('pastel-amber', 'gauge', 'Fast SLA', true, 'Avg Decision Time', `${k.avg_decision_time_hrs} hrs`, null, [80, 68, 60, 54, 48, 42], '#B76E00')}
+        ${P6.pastelKpiCard('pastel-amber', 'gauge', 'Fast SLA', true, 'Avg Decision Time', `${k.avg_decision_time_hrs} hrs`, Number(k.avg_decision_time_hrs || 0), [80, 68, 60, 54, 48, 42], '#B76E00', { suffix: ' hrs', decimals: 1 })}
       </div>
 
       <!-- Row 3: Status Donut (4 cols) + Received vs Approved Monthly Bars (8 cols, 6m/YTD pill) -->
@@ -1833,24 +1841,38 @@
     bindKeepFocus('adminPeopleSearch', 'adminPeopleSearch');
     bindKeepFocus('adminMgrSearch', 'adminMgrSearch');
 
+    const syncTopbarDropdowns = () => {
+      const mEl = document.getElementById('avatarDropdown');
+      const nEl = document.getElementById('notifDropdown');
+      const aBtn = document.getElementById('avatarMenuBtn');
+      if (mEl) mEl.classList.toggle('hidden', !state.avatarMenuOpen);
+      if (nEl) nEl.classList.toggle('hidden', !state.notifOpen);
+      if (aBtn) aBtn.setAttribute('aria-expanded', state.avatarMenuOpen ? 'true' : 'false');
+    };
+
     const avBtn = document.getElementById('avatarMenuBtn');
-    if (avBtn) avBtn.onclick = () => { state.avatarMenuOpen = !state.avatarMenuOpen; state.notifOpen = false; render(); };
+    if (avBtn) avBtn.onclick = (e) => {
+      e.stopPropagation();
+      state.avatarMenuOpen = !state.avatarMenuOpen;
+      state.notifOpen = false;
+      syncTopbarDropdowns();
+    };
     const nBtn = document.getElementById('notifBtn');
-    if (nBtn) nBtn.onclick = async () => {
+    if (nBtn) nBtn.onclick = async (e) => {
+      e.stopPropagation();
       state.notifOpen = !state.notifOpen;
       state.avatarMenuOpen = false;
-      render();
+      syncTopbarDropdowns();
       if (state.notifOpen) await loadNotifications();
     };
     document.querySelectorAll('[data-notif-route]').forEach((el) => {
       el.onclick = async () => {
         const target = el.dataset.notifRoute || '';
         state.notifOpen = false;
+        syncTopbarDropdowns();
         if (target.startsWith('#')) {
           const [rt, sub] = target.slice(1).split('/');
           await navigate(rt, sub);
-        } else {
-          render();
         }
       };
     });
@@ -2425,17 +2447,94 @@
     }
   }
 
+  let _extractPctTimer = null;
+
+  function ensureExtractOverlay() {
+    let el = document.getElementById('extractOverlay');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'extractOverlay';
+      el.className = 'extract-overlay';
+      el.setAttribute('role', 'status');
+      el.setAttribute('aria-live', 'polite');
+      const logo = window.ELMoneyBagLiquidSVG ? window.ELMoneyBagLiquidSVG(148) : '';
+      el.innerHTML = `
+        <div class="extract-overlay-card">
+          <div class="mb-liquid-stage" id="mbLiquidStage">${logo}</div>
+          <h3 class="extract-overlay-title" id="extractOverlayTitle">Analysing your documents…</h3>
+          <p class="extract-overlay-sub" id="extractOverlaySub">Reading PDF pages securely</p>
+          <div class="extract-progress-track"><div class="extract-progress-fill" id="extractOverlayBar"></div></div>
+          <div class="extract-overlay-pct" id="extractOverlayPct">0%</div>
+          <div class="extract-steps-mini">
+            <span id="eoStep1">1. Reading</span>
+            <span id="eoStep2">2. Checking</span>
+            <span id="eoStep3">3. Scoring</span>
+          </div>
+        </div>`;
+      document.body.appendChild(el);
+    }
+    return el;
+  }
+
+  function setExtractOverlayState(stage, pct, title, sub) {
+    const el = ensureExtractOverlay();
+    const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+    // translateY: 470px (empty) -> -30px (completely full)
+    const fillY = Math.round(470 - (clamped / 100) * 500);
+    const stageEl = document.getElementById('mbLiquidStage');
+    if (stageEl) stageEl.style.setProperty('--mb-fill-y', `${fillY}px`);
+    const bar = document.getElementById('extractOverlayBar');
+    if (bar) bar.style.width = `${clamped}%`;
+    const pctEl = document.getElementById('extractOverlayPct');
+    if (pctEl) pctEl.textContent = `${clamped}%`;
+    const tEl = document.getElementById('extractOverlayTitle');
+    if (tEl && title) tEl.textContent = title;
+    const sEl = document.getElementById('extractOverlaySub');
+    if (sEl && sub) sEl.textContent = sub;
+    ['eoStep1', 'eoStep2', 'eoStep3'].forEach((id, idx) => {
+      const sp = document.getElementById(id);
+      if (!sp) return;
+      const n = idx + 1;
+      sp.classList.toggle('done', stage > n);
+      sp.classList.toggle('active', stage === n);
+    });
+    el.classList.add('open');
+  }
+
+  function hideExtractOverlay() {
+    if (_extractPctTimer) {
+      clearInterval(_extractPctTimer);
+      _extractPctTimer = null;
+    }
+    const el = document.getElementById('extractOverlay');
+    if (el) el.classList.remove('open');
+  }
+
   async function extractFiles(files, callerSeq = null) {
     const ownSwitch = callerSeq === null ? abortInFlightSwitch() : { seq: callerSeq, signal: state.switchAbort ? state.switchAbort.signal : undefined };
     const { seq, signal } = ownSwitch;
+    const isManualUpload = callerSeq === null;
+    let curPct = 14;
     try {
       if (seq !== state.switchSeq) return;
       state.extractStage = 1;
+      if (isManualUpload) {
+        setExtractOverlayState(1, curPct, 'Analysing your documents…', 'Reading bank statement, GST & UPI pages');
+        if (_extractPctTimer) clearInterval(_extractPctTimer);
+        _extractPctTimer = setInterval(() => {
+          if (curPct < 88) {
+            curPct += Math.max(1, Math.round((90 - curPct) * 0.14));
+            const st = curPct < 45 ? 1 : (curPct < 78 ? 2 : 3);
+            const sub = st === 1 ? 'Reading PDF pages securely…' : (st === 2 ? 'Checking cash flows, EMIs & GST gap…' : 'Calculating your readiness score…');
+            setExtractOverlayState(st, curPct, 'Analysing your documents…', sub);
+          }
+        }, 320);
+      }
       const fd = new FormData();
       files.forEach((f) => fd.append('files', f));
       if (seq !== state.switchSeq) return;
       state.extractStage = 2;
-      renderMountedOrFull();
+      if (!isManualUpload) renderMountedOrFull();
       const extR = await fetch('/api/extract', { method: 'POST', signal, headers: authHeaders(), body: fd });
       if (seq !== state.switchSeq) return;
       const extData = await extR.json();
@@ -2450,6 +2549,10 @@
           RATE_LIMITED: t('err_rate_limit'),
         };
         throw new Error(mapped[code] || (typeof d === 'string' ? d : (d && d.message)) || 'Extraction failed');
+      }
+      if (isManualUpload) {
+        if (_extractPctTimer) { clearInterval(_extractPctTimer); _extractPctTimer = null; }
+        setExtractOverlayState(3, 94, 'Almost ready…', 'Scoring cash flows & preparing analytics');
       }
       const extBiz = extData.extracted || extData;
       const matchedId = (window.ELIdentities && Object.values(window.ELIdentities).find((x) => String(extBiz.business_name || '').toLowerCase() === x.business_name.toLowerCase()));
@@ -2467,6 +2570,11 @@
         state.ownerScoreCache[resolvedId] = freshScore;
         if (freshAnalytics) state.ownerAnalyticsCache[resolvedId] = freshAnalytics;
       }
+      if (isManualUpload) {
+        setExtractOverlayState(4, 100, `Score ready: ${freshScore.total_score}/100`, freshScore.business_name);
+        await new Promise((res) => setTimeout(res, 380));
+        hideExtractOverlay();
+      }
       commitBusinessState({
         seq,
         demoId: resolvedId,
@@ -2479,6 +2587,7 @@
       toast(`Extracted & scored ${freshScore.business_name}: ${freshScore.total_score}/100`, false, seq);
       await loadMemo(freshScore, seq);
     } catch (e) {
+      if (isManualUpload) hideExtractOverlay();
       if (e && e.name === 'AbortError') return;
       if (seq !== state.switchSeq) return;
       state.extractStage = 0; toast(e.message || 'Extraction error', true, seq); renderMountedOrFull();
@@ -2606,7 +2715,30 @@
       const d = await r.json();
       state.notifications = d.notifications || [];
       state.unreadNotifs = d.unread_count || 0;
-      render();
+      const body = document.getElementById('notifDropdownBody');
+      if (body) {
+        body.innerHTML = state.notifications.map((n) => `
+          <div class="notif-item" data-notif-route="${esc(n.target_route || '')}">
+            <span class="notif-icon ${esc(n.severity || 'info')}">${ELIcon(n.severity === 'alert' ? 'alert-triangle' : (n.severity === 'success' ? 'check-circle' : 'bell'), 14)}</span>
+            <div style="flex:1;min-width:0;">
+              <strong style="display:block;font-size:12.5px;">${esc(n.title)}</strong>
+              <span class="card-sub" style="display:block;font-size:11.5px;">${esc(n.subtitle)}</span>
+              <span class="card-sub" style="font-size:10.5px;">${esc(n.time)}</span>
+            </div>
+          </div>`).join('') || `<div class="card-sub" style="padding:10px;">GST vs Bank mismatch &gt;25% flags require verification.</div>`;
+        body.querySelectorAll('[data-notif-route]').forEach((el) => {
+          el.onclick = async () => {
+            const target = el.dataset.notifRoute || '';
+            state.notifOpen = false;
+            const nEl = document.getElementById('notifDropdown');
+            if (nEl) nEl.classList.add('hidden');
+            if (target.startsWith('#')) {
+              const [rt, sub] = target.slice(1).split('/');
+              await navigate(rt, sub);
+            }
+          };
+        });
+      }
     }
   }
 
@@ -2723,16 +2855,42 @@
     } finally { state.inFlight.decision = false; }
   }
 
-  // Cmd/Ctrl + K opens global Command Palette across 12K apps / owners / 25 banks
+  // Close avatar & notification dropdowns smoothly on any outside click (zero re-render!)
+  document.addEventListener('click', (e) => {
+    if (!state.avatarMenuOpen && !state.notifOpen) return;
+    if (e.target && e.target.closest && e.target.closest('.topbar-right')) return;
+    state.avatarMenuOpen = false;
+    state.notifOpen = false;
+    const mEl = document.getElementById('avatarDropdown');
+    const nEl = document.getElementById('notifDropdown');
+    const aBtn = document.getElementById('avatarMenuBtn');
+    if (mEl) mEl.classList.add('hidden');
+    if (nEl) nEl.classList.add('hidden');
+    if (aBtn) aBtn.setAttribute('aria-expanded', 'false');
+  });
+
+  // Cmd/Ctrl + K opens global Command Palette; Escape closes popovers/dropdowns
   window.addEventListener('keydown', (e) => {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
       e.preventDefault();
       state.cmdkOpen = !state.cmdkOpen;
       renderCmdK();
       if (state.cmdkOpen) runGlobalSearch(state.cmdkQuery);
-    } else if (e.key === 'Escape' && state.cmdkOpen) {
-      state.cmdkOpen = false;
-      renderCmdK();
+    } else if (e.key === 'Escape') {
+      if (state.cmdkOpen) {
+        state.cmdkOpen = false;
+        renderCmdK();
+      }
+      if (state.avatarMenuOpen || state.notifOpen) {
+        state.avatarMenuOpen = false;
+        state.notifOpen = false;
+        const mEl = document.getElementById('avatarDropdown');
+        const nEl = document.getElementById('notifDropdown');
+        const aBtn = document.getElementById('avatarMenuBtn');
+        if (mEl) mEl.classList.add('hidden');
+        if (nEl) nEl.classList.add('hidden');
+        if (aBtn) aBtn.setAttribute('aria-expanded', 'false');
+      }
     }
   });
 

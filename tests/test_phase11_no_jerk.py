@@ -26,11 +26,23 @@ class TestPhase11NoJerkAndRaceSafety(unittest.TestCase):
     def test_no_dashboard_counter_lag_or_ring_countup(self) -> None:
         p6 = self.client.get("/static/phase6_ui.js").text
         app_js = self.client.get("/static/app.js").text
-        self.assertIn("const inDashboard = !!document.getElementById('shellMain');", p6)
-        self.assertIn("isAdminAnalytics", p6)
-        self.assertIn("(inDashboard && !isAdminAnalytics)", p6)
-        self.assertNotIn('class="countup" data-target="${pct}"', p6)
-        self.assertNotIn('pastel-num countup" data-target="${res.total_score}"', app_js)
+        icons_js = self.client.get("/static/icons.js").text
+        css = self.client.get("/static/styles.css").text
+        # All 3 roles animate smoothly with prefix/suffix/decimals support and rAF cancellation
+        self.assertIn("data-prefix=", p6)
+        self.assertIn("data-suffix=", p6)
+        self.assertIn("__elCountRafs", p6)
+        self.assertIn("prefix: 'Rs ', suffix: ' Cr', decimals: 1", app_js)
+        self.assertIn("suffix: ' hrs', decimals: 1", app_js)
+        self.assertIn("suffix: '%', decimals: 0", app_js)
+        # Liquid money-bag extraction overlay wired
+        self.assertIn("ELMoneyBagLiquidSVG", icons_js)
+        self.assertIn("extract-overlay", css)
+        self.assertIn("setExtractOverlayState", app_js)
+        # Avatar/notif dropdowns toggle in place & close on outside click / Escape
+        self.assertIn("syncTopbarDropdowns", app_js)
+        self.assertIn("avatarDropdown", app_js)
+        self.assertIn("closest('.topbar-right')", app_js)
 
     def test_routed_manager_admin_views_no_anchor_scroll(self) -> None:
         js = self.client.get("/static/app.js").text

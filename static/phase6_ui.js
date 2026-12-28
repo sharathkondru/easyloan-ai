@@ -61,10 +61,19 @@
       </div>`;
   }
 
-  /* Minimals.cc Pastel KPI Card */
-  function pastelKpiCard(tone, iconName, trendText, trendUp, label, displayVal, rawCount, sparkPts, sparkColor) {
-    const hasCount = typeof rawCount === 'number' && isFinite(rawCount);
-    const numAttrs = hasCount ? `class="pastel-num countup" data-target="${Math.round(rawCount)}"` : 'class="pastel-num"';
+  /* Minimals.cc Pastel KPI Card — supports formatted prefix/suffix/decimals for running count-up */
+  function pastelKpiCard(tone, iconName, trendText, trendUp, label, displayVal, rawCount, sparkPts, sparkColor, fmtOpts) {
+    const hasCount = typeof rawCount === 'number' && isFinite(rawCount) && rawCount > 0;
+    let dataAttrs = '';
+    if (hasCount) {
+      const o = fmtOpts || {};
+      const dec = Number(o.decimals || 0);
+      dataAttrs = `class="pastel-num countup" data-target="${rawCount}" data-decimals="${dec}"` +
+        (o.prefix ? ` data-prefix="${esc(o.prefix)}"` : '') +
+        (o.suffix ? ` data-suffix="${esc(o.suffix)}"` : '');
+    } else {
+      dataAttrs = 'class="pastel-num"';
+    }
     return `
       <div class="pastel-kpi ${tone} stagger-item">
         <div class="pastel-top">
@@ -74,7 +83,7 @@
         <div class="pastel-bottom">
           <div>
             <div class="pastel-lbl">${esc(label)}</div>
-            <div ${numAttrs}>${esc(displayVal)}</div>
+            <div ${dataAttrs}>${esc(displayVal)}</div>
           </div>
           ${curvedSparkline(sparkPts, sparkColor)}
         </div>
@@ -333,36 +342,53 @@
       });
     });
 
-    // 3. KPI Numbers — Smooth running count-up on Admin Analytics & Landing; instant snap on Owner/Manager (zero switch lag!)
-    const hash = window.location.hash || '';
-    const isAdminAnalytics = hash === '#admin' || hash.startsWith('#admin/analytics');
-    const inDashboard = !!document.getElementById('shellMain');
+    // 3. Running KPI Number Count-Up across ALL roles (Admin, Manager, Owner & Landing)
+    // Cancels any superseded rAF cleanly so numbers never fight or lag during rapid switches!
+    const _activeRafs = window.__elCountRafs || (window.__elCountRafs = []);
+    while (_activeRafs.length) {
+      cancelAnimationFrame(_activeRafs.pop());
+    }
+
+    const formatCountVal = (v, dec, prefix, suffix) => {
+      const numStr = dec > 0 ? v.toFixed(dec) : Math.round(v).toLocaleString('en-IN');
+      return `${prefix}${numStr}${suffix}`;
+    };
+
     document.querySelectorAll('.countup[data-target]').forEach((el) => {
       const target = Number(el.dataset.target);
       if (!isFinite(target) || target <= 0) return;
-      const isInt = Number.isInteger(target);
-      const finalStr = isInt ? target.toLocaleString('en-IN') : target.toFixed(1);
+      const dec = el.dataset.decimals != null ? Number(el.dataset.decimals) : (Number.isInteger(target) ? 0 : 1);
+      const prefix = el.dataset.prefix || '';
+      const suffix = el.dataset.suffix || '';
+      const finalStr = formatCountVal(target, dec, prefix, suffix);
       const key = _counterKey(el);
 
-      if (prefersReducedMotion() || (inDashboard && !isAdminAnalytics) || (!isAdminAnalytics && _seenCounters.has(key))) {
+      if (prefersReducedMotion()) {
         el.textContent = finalStr;
         el.dataset.counted = String(target);
-        _seenCounters.add(key);
+        return;
+      }
+
+      // On public landing animate once per session; on dashboard views animate smoothly on mount/value change
+      const inDashboard = !!document.getElementById('shellMain');
+      if (!inDashboard && _seenCounters.has(key)) {
+        el.textContent = finalStr;
+        el.dataset.counted = String(target);
         return;
       }
 
       _seenCounters.add(key);
       el.dataset.counted = String(target);
       const start = performance.now();
-      const dur = isAdminAnalytics ? 560 : 420;
+      const dur = 520;
       const step = (now) => {
         const p = Math.min(1, (now - start) / dur);
         const eased = 1 - Math.pow(1 - p, 3);
         const val = Math.min(target, target * eased);
-        el.textContent = p >= 1 ? finalStr : (isInt ? Math.round(val).toLocaleString('en-IN') : val.toFixed(1));
-        if (p < 1) requestAnimationFrame(step);
+        el.textContent = p >= 1 ? finalStr : formatCountVal(val, dec, prefix, suffix);
+        if (p < 1) _activeRafs.push(requestAnimationFrame(step));
       };
-      requestAnimationFrame(step);
+      _activeRafs.push(requestAnimationFrame(step));
     });
   }
 
