@@ -931,9 +931,9 @@ class ApplicationStore:
                     "applications_total": agg["total_applications"],
                     "banks_total": agg["active_banks_count"],
                     "data_source_note": (
-                        "Platform analytics combine live Firestore records with 10,000 synthetic Indian MSME users "
-                        "(8,500 owners, 1,400 managers across 25 banks, 100 audit staff) & 1,00,000 applications via "
-                        "O(1) precomputed aggregate counters. The 5 hero demo businesses remain pinned."
+                        "Platform analytics combine live records with 10,000 illustrative Indian MSME profiles "
+                        "(8,500 business applicants, 1,400 managers across 25 partner banks, 100 oversight staff) and 1,00,000 applications. "
+                        "The 5 hero demo businesses remain pinned."
                     ),
                 },
                 "top_insight": (
@@ -1181,7 +1181,7 @@ class ApplicationStore:
             "location": raw["location"],
             "language": row["language"],
             "is_synthetic": True,
-            "label": "SYNTHETIC 10K",
+            "label": "PORTFOLIO",
             "queue_status": row["status"],
             "submitted_at": f"2026-12-{(idx % 27) + 1:02d}T10:15:00Z",
             "extracted_json": raw,
@@ -1563,7 +1563,7 @@ class ApplicationStore:
         journey = [
             {"step": "Uploaded", "done": True, "note": "Bank statement, GST return & UPI export"},
             {"step": "Extracted", "done": True, "note": "Structured cashflows cited with source_page"},
-            {"step": "Scored", "done": True, "note": f"Deterministic Python engine: {engine_output.get('total_score')}/100 ({engine_output.get('status')})"},
+            {"step": "Scored", "done": True, "note": f"Verified scoring rules: {engine_output.get('total_score')}/100 ({engine_output.get('status')})"},
             {"step": "Submitted", "done": submitted, "note": f"Bank queue ID {latest_app['id']}" if submitted else "Ready to submit to bank"},
             {"step": "Manager Decision", "done": decided, "note": f"{latest_app['manager_decision']['decision']} — {latest_app['manager_decision']['reason']}" if decided else "Awaiting branch review"},
         ]

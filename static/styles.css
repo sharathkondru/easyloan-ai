@@ -755,8 +755,53 @@ tr:hover td { background: #fbfaf8; }
   font-size: 12px;
   display: flex;
   justify-content: space-between;
-  gap: 12px;
+  align-items: flex-start;
+  gap: 18px;
   flex-wrap: wrap;
+}
+.pub-nav-links {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.pub-nav-links a {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+  text-decoration: none;
+  transition: color 160ms ease;
+}
+.pub-nav-links a:hover { color: var(--text); }
+.pub-footer-links {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.pub-footer-links a, .pub-footer-links .link-btn {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  text-decoration: none;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  font-family: inherit;
+}
+.pub-footer-links a:hover, .pub-footer-links .link-btn:hover { color: var(--accent); }
+.chip-nowrap { white-space: nowrap; flex-shrink: 0; }
+.side-user-name {
+  display: block;
+  font-size: 12.5px;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 900px) {
+  .pub-nav-links { display: none; }
+  .login-left-maroon { position: static; min-height: auto; }
 }
 
 @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
@@ -2180,6 +2225,10 @@ select.input:focus,
 .login-left-maroon {
   padding: 28px 40px;
   gap: 18px;
+  min-height: 100vh;
+  position: sticky;
+  top: 0;
+  align-self: start;
 }
 .login-right {
   padding: 20px 32px;

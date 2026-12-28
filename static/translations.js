@@ -29,6 +29,8 @@ window.EASYLOAN_I18N = {
     nav_documents: "Documents",
     nav_samples: "Sample Packs",
     nav_settings: "Settings",
+    nav_help: "Help & FAQ",
+    nav_portfolio: "Portfolio",
     nav_analytics: "Analytics",
     nav_queue: "Approval Queue",
     nav_decisions: "Decisions",
@@ -714,5 +716,25 @@ window.EASYLOAN_I18N = {
   };
   Object.keys(core).forEach((code) => {
     window.EASYLOAN_I18N[code] = Object.assign({}, window.EASYLOAN_I18N[code] || {}, core[code]);
+  });
+
+  // Phase 11.26: Add Portfolio, Help & FAQ, and clean status labels across all 13 languages
+  const p1126 = {
+    en: { nav_help: "Help & FAQ", nav_portfolio: "Portfolio", status_pending: "Pending Review", status_approved: "Approved", status_conditional: "Conditional", status_hold: "Hold", status_rejected: "Rejected", status_admin_viewed: "Admin Viewed" },
+    hi: { nav_help: "सहायता व प्रश्न", nav_portfolio: "पोर्टफोलियो", status_pending: "समीक्षाधीन", status_approved: "स्वीकृत", status_conditional: "सशर्त", status_hold: "रोका गया", status_rejected: "अस्वीकृत", status_admin_viewed: "एडमिन द्वारा देखा गया" },
+    te: { nav_help: "సహాయం & ప్రశ్నలు", nav_portfolio: "పోర్ట్‌ఫోలియో", status_pending: "సమీక్షలో ఉంది", status_approved: "ఆమోదించబడింది", status_conditional: "షరతులతో", status_hold: "నిలిపివేయబడింది", status_rejected: "తిరస్కరించబడింది", status_admin_viewed: "అడ్మిన్ చూసారు" },
+    ta: { nav_help: "உதவி & கேள்விகள்", nav_portfolio: "போர்ட்ஃபோலியோ", status_pending: "பரிசீலனையில்", status_approved: "ஒப்புதல்", status_conditional: "நிபந்தனையுடன்", status_hold: "நிறுத்திவைப்பு", status_rejected: "நிராகரிப்பு", status_admin_viewed: "நிர்வாகி பார்த்தார்" },
+    kn: { nav_help: "ಸಹಾಯ & ಪ್ರಶ್ನೆಗಳು", nav_portfolio: "ಪೋರ್ಟ್‌ಫೋಲಿಯೊ", status_pending: "ಪರಿಶೀಲನೆಯಲ್ಲಿದೆ", status_approved: "ಅನುಮೋದನೆ", status_conditional: "ಷರತ್ತುಬದ್ಧ", status_hold: "ತಡೆಹಿಡಿಯಲಾಗಿದೆ", status_rejected: "ತಿರಸ್ಕರಿಸಲಾಗಿದೆ", status_admin_viewed: "ಅಡ್ಮಿನ್ ವೀಕ್ಷಿಸಿದ್ದಾರೆ" },
+    ml: { nav_help: "സഹായം & ചോദ്യങ്ങൾ", nav_portfolio: "പോർട്ട്‌ഫോളിയോ", status_pending: "പരിഗണനയിൽ", status_approved: "അംഗീകരിച്ചു", status_conditional: "നിബന്ധനയോടെ", status_hold: "തടഞ്ഞുവെച്ചു", status_rejected: "നിരസിച്ചു", status_admin_viewed: "അഡ്മിൻ കണ്ടു" },
+    mr: { nav_help: "मदत व प्रश्न", nav_portfolio: "पोर्टफोलिओ", status_pending: "पुनरावलोकनाधीन", status_approved: "मंजूर", status_conditional: "सशर्त", status_hold: "थांबवले", status_rejected: "नाकारले", status_admin_viewed: "प्रशासकाने पाहिले" },
+    bn: { nav_help: "সহায়তা ও প্রশ্ন", nav_portfolio: "পোর্টফোলিও", status_pending: "পর্যালোচনাধীন", status_approved: "অনুমোদিত", status_conditional: "শর্তসাপেক্ষ", status_hold: "স্থগিত", status_rejected: "প্রত্যাখ্যাত", status_admin_viewed: "অ্যাডমিন দেখেছেন" },
+    gu: { nav_help: "મદદ અને પ્રશ્નો", nav_portfolio: "પોર્ટફોલિયો", status_pending: "સમીક્ષા હેઠળ", status_approved: "મંજૂર", status_conditional: "શરતી", status_hold: "રોકેલું", status_rejected: "નામંજૂર", status_admin_viewed: "એડમિને જોયું" },
+    pa: { nav_help: "ਮਦਦ ਤੇ ਸਵਾਲ", nav_portfolio: "ਪੋਰਟਫੋਲੀਓ", status_pending: "ਸਮੀਖਿਆ ਅਧੀਨ", status_approved: "ਮਨਜ਼ੂਰ", status_conditional: "ਸ਼ਰਤਾਂ ਨਾਲ", status_hold: "ਰੋਕਿਆ ਗਿਆ", status_rejected: "ਰੱਦ", status_admin_viewed: "ਐਡਮਿਨ ਨੇ ਵੇਖਿਆ" },
+    or: { nav_help: "ସହାୟତା ଓ ପ୍ରଶ୍ନ", nav_portfolio: "ପୋର୍ଟଫୋଲିଓ", status_pending: "ସମୀକ୍ଷାଧୀନ", status_approved: "ଅନୁମୋଦିତ", status_conditional: "ସର୍ତ୍ତମୂଳକ", status_hold: "ରୋକାଯାଇଛି", status_rejected: "ପ୍ରତ୍ୟାଖ୍ୟାନ", status_admin_viewed: "ଆଡମିନ୍ ଦେଖିଛନ୍ତି" },
+    as: { nav_help: "সহায় আৰু প্ৰশ্ন", nav_portfolio: "প'ৰ্টফলিঅ'", status_pending: "পৰ্যালোচনাধীন", status_approved: "অনুমোদিত", status_conditional: "চৰ্তসাপেক্ষ", status_hold: "স্থগিত", status_rejected: "নাকচ", status_admin_viewed: "এডমিনে চালে" },
+    ur: { nav_help: "مدد اور سوالات", nav_portfolio: "پورٹ فولیو", status_pending: "زیر جائزہ", status_approved: "منظور شدہ", status_conditional: "مشروط", status_hold: "روکا گیا", status_rejected: "مسترد", status_admin_viewed: "ایڈمن نے دیکھا" },
+  };
+  Object.keys(p1126).forEach((code) => {
+    window.EASYLOAN_I18N[code] = Object.assign({}, window.EASYLOAN_I18N[code] || {}, p1126[code]);
   });
 })();

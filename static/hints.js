@@ -39,14 +39,14 @@
       match: /pending review/i,
       title: 'Pending Review',
       what: 'Total loan applications currently waiting in the bank credit queue for an officer decision.',
-      values: ['Live submitted files', 'Indexed portfolio applications in PENDING_REVIEW status'],
-      formula: 'Live count of PENDING_REVIEW records + precomputed portfolio count.',
+      values: ['Live submitted files', 'Indexed portfolio applications in Pending Review status'],
+      formula: 'Count of live Pending Review records combined with the portfolio summary.',
     },
     {
       match: /approved this month/i,
       title: 'Approved This Month',
       what: 'Number of MSME loan files approved during the current monthly cycle.',
-      values: ['Current month APPROVED decisions', 'Live branch approvals'],
+      values: ['Current month Approved decisions', 'Live branch approvals'],
       formula: 'Count of applications approved in December 2026 across live and indexed portfolio data.',
     },
     {
@@ -68,9 +68,9 @@
     {
       match: /total applications/i,
       title: 'Total Applications',
-      what: 'Total MSME loan applications indexed across live Firestore submissions and the 1 lakh synthetic portfolio.',
-      values: ['Live submitted & demo applications', '1,00,000 indexed portfolio applications'],
-      formula: 'Live Firestore count + precomputed portfolio count (O(1) instant load).',
+      what: 'Total MSME loan applications indexed across live submissions and the 1 lakh illustrative portfolio.',
+      values: ['Live submitted & sample applications', '1,00,000 indexed portfolio applications'],
+      formula: 'Live application count plus the instant portfolio summary.',
     },
     {
       match: /active users/i,

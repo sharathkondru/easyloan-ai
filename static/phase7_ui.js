@@ -4,7 +4,7 @@
  *  - Dual-series horizontal comparison bars (My Business vs Sector Peer / Approval Rate by Type)
  *  - Dual-series 5-axis SVG Radar/Spider chart (My Business vs Peer Avg)
  *  - EMI Affordability Semi-Circle Gauge (EMI vs verified monthly surplus)
- *  - Deterministic What-If Loan Slider (Loan Amount + Tenure -> live EMI at 14% p.a., zero LLM)
+ *  - Interactive Monthly Payment Slider (Loan Amount + Tenure -> live EMI at 14% p.a.)
  */
 (function () {
   function esc(s) {
@@ -149,12 +149,12 @@
           <span id="emiGaugeChip" class="chip ${isSafe ? 'chip-green' : (ratio <= 70 ? 'chip-amber' : 'chip-red')}" style="transition:background 240ms ease,color 240ms ease;">
             ${isSafe ? 'Safe Zone (≤50% surplus)' : (ratio <= 70 ? 'Moderate Load' : 'High EMI Burden')}
           </span>
-          <div id="emiGaugeSub" class="card-sub" style="margin-top:6px;">EMI <strong>${esc(fmtINR(emi))}</strong> vs Surplus <strong>${esc(fmtINR(surplus))}</strong> · Safe cap <strong>${esc(fmtINR(safeCap))}</strong></div>
+          <div id="emiGaugeSub" class="card-sub" style="margin-top:6px;">Est. EMI <strong style="color:${isSafe ? '#007867' : (ratio <= 70 ? '#B76E00' : '#C7302B')};">${esc(fmtINR(emi))}</strong> vs Surplus <strong>${esc(fmtINR(surplus))}</strong> · Safe cap <strong>${esc(fmtINR(safeCap))}</strong></div>
         </div>
       </div>`;
   }
 
-  /* Deterministic What-If Loan Calculator + EMI Gauge Card */
+  /* Monthly Payment Comfort Calculator + EMI Gauge Card */
   function whatIfCardHTML(eg, currentAmt, currentTenure) {
     const surplus = Number((eg && eg.verified_monthly_surplus) || 100000);
     const maxLoan = Math.max(500000, Math.min(3000000, Math.round(((eg && eg.default_amount) || 500000) * 1.4 / 10000) * 10000));

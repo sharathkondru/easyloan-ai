@@ -127,6 +127,47 @@ class TestPhase12DateFiltering(unittest.TestCase):
         self.assertEqual(ov["kpis"]["active_banks_count"], 25)
         self.assertEqual(len(ov["monthly_stacked"]), 12)
 
+    def test_phase11_26_qa_cleanup(self) -> None:
+        # 1. Manager analytics status donut sums match total_applications
+        mhdr = self._login("manager@demo.easyloan.ai")
+        man = self.client.get("/api/manager/analytics?period=ytd", headers=mhdr).json()
+        self.assertEqual(sum(man["status_breakdown"].values()), man["kpis"]["total_applications"])
+        self.assertEqual(len(man["monthly_series"]), 12)
+        # 2. Mismatch-only filter returns only >25% gap applications
+        mq = self.client.get("/api/manager/queue?mismatch_only=true&limit=25", headers=mhdr).json()
+        self.assertGreater(mq["total"], 0)
+        for row in mq["applications"]:
+            self.assertGreater(float(row["mismatch_pct"]), 25.0)
+        # 3. Clean UI copy, masked IDs, privacy email masking, IST greeting, Help/Portfolio nav
+        js = self.client.get("/static/app.js").text
+        self.assertIn("istGreeting", js)
+        self.assertIn("maskEmail", js)
+        self.assertIn("scoreChipClass", js)
+        self.assertIn("•••• ${last4}", js)
+        self.assertIn("nav_help", js)
+        self.assertIn("nav_portfolio", js)
+        self.assertIn("fmtDecisionTime(ev.timestamp)", js)
+        self.assertNotIn("Server-side cursor pagination", js)
+        self.assertNotIn("O(1) precomputed aggregates active", js)
+        self.assertNotIn("SYNTHETIC 10K", open("store.py").read())
+        self.assertNotIn("Deterministic Python engine", open("store.py").read())
+        # 4. Hints free of internal jargon
+        hints = self.client.get("/static/hints.js").text
+        self.assertNotIn("Firestore", hints)
+        self.assertNotIn("PENDING_REVIEW", hints)
+        # 5. Homepage navigation, footer links, and reconciled stats
+        hp = self.client.get("/static/phase8_home.js").text
+        self.assertIn('id="how-it-works"', hp)
+        self.assertIn('id="samples"', hp)
+        self.assertIn('id="faq"', hp)
+        self.assertIn("pub-nav-links", hp)
+        self.assertIn("pub-footer-links", hp)
+        self.assertIn("66,869+", hp)
+        # 6. Translations cover nav_help & nav_portfolio across all 13 languages
+        tr = self.client.get("/static/translations.js").text
+        for code in ("en", "hi", "te", "ta", "kn", "ml", "mr", "bn", "gu", "pa", "or", "as", "ur"):
+            self.assertIn(f"{code}: {{ nav_help:", tr)
+
 
 if __name__ == "__main__":
     unittest.main()

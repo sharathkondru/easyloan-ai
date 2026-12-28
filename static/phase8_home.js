@@ -250,6 +250,12 @@
       <header class="pub-header">
         <div class="pub-header-inner">
           ${brandMark()}
+          <nav class="pub-nav-links" aria-label="Page sections">
+            <a href="#how-it-works">How It Works</a>
+            <a href="#homePlayground">Live Preview</a>
+            <a href="#samples">Sample Packs</a>
+            <a href="#faq">FAQ</a>
+          </nav>
           <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
             ${langPickerHTML()}
             <button type="button" class="btn btn-outline btn-sm" data-nav="login">${ELIcon('users', 15)}${esc(t('btn_signin'))}</button>
@@ -279,7 +285,7 @@
 
       <div class="landing-wrap">
         <!-- Problem -> Moneylender Trap -> Family Pressure Story -->
-        <section class="section-pad">
+        <section class="section-pad" id="how-it-works">
           <div class="section-head">
             <span class="eyebrow">Why We Built EasyLoan AI</span>
             <h2>When a good shop cannot prove its income, the whole family feels the pressure.</h2>
@@ -367,8 +373,8 @@
               <h2 style="margin:10px 0 4px;font-size:24px;color:#fff;">Helping everyday shop owners grow with dignity</h2>
             </div>
             <div class="live-stats-6">
-              <div class="outcome-tile"><strong class="countup" data-counter-id="hm-apps" data-target="100000">1,00,000</strong><span>Applications Processed</span></div>
-              <div class="outcome-tile"><strong class="countup" data-counter-id="hm-elig" data-target="66000">66,000</strong><span>Loans Approved &amp; Eligible</span></div>
+              <div class="outcome-tile"><strong class="countup" data-counter-id="hm-apps" data-target="100000">1,00,000+</strong><span>Applications Indexed</span></div>
+              <div class="outcome-tile"><strong class="countup" data-counter-id="hm-elig" data-target="66869">66,869+</strong><span>Eligible &amp; Approved Offers</span></div>
               <div class="outcome-tile"><strong>4.2 hrs</strong><span>Average Decision Time</span></div>
               <div class="outcome-tile"><strong>94%</strong><span>Document Verification Rate</span></div>
               <div class="outcome-tile"><strong class="countup" data-counter-id="hm-lang" data-target="13">13</strong><span>Indian Languages</span></div>
@@ -461,13 +467,13 @@
         </section>
 
         <!-- Sample Documents Download Section -->
-        <section class="section-pad" style="padding-top:8px;">
+        <section class="section-pad" style="padding-top:8px;" id="samples">
           <div class="card-head"><div><h2 class="card-title">${ELIcon('file-text', 18)}${esc(t('step_samples'))}</h2><p class="card-sub">${esc(t('samples_sub'))}</p></div></div>
           <div class="sample-3">${sampleCards}</div>
         </section>
 
         <!-- Simple-Language FAQ -->
-        <section class="section-pad" style="padding-top:8px;">
+        <section class="section-pad" style="padding-top:8px;" id="faq">
           <div class="card-head"><div><h2 class="card-title">${ELIcon('help-circle', 19)}Frequently Asked Questions</h2><p class="card-sub">Straight answers in simple everyday words.</p></div></div>
           <div class="faq-list">${faqHTML}</div>
         </section>
@@ -487,8 +493,19 @@
         </section>
 
         <footer class="pub-footer">
-          <span>${esc(t('source_line'))}</span>
-          <span>EasyLoan AI · Fair Loans · Clear Terms · 13 Indian Languages</span>
+          <div>
+            <span>${esc(t('source_line'))}</span>
+            <div class="card-sub" style="margin-top:4px;">EasyLoan AI · Fair Loans · Clear Terms · 13 Indian Languages</div>
+          </div>
+          <div class="pub-footer-links">
+            <a href="#how-it-works">How It Works</a>
+            <a href="#homePlayground">Live Preview</a>
+            <a href="#samples">Sample Packs</a>
+            <a href="#faq">FAQ</a>
+            <button type="button" class="link-btn" data-nav="login">${esc(t('btn_signin'))}</button>
+            <button type="button" class="link-btn" data-demo="business_owner">Business Applicant</button>
+            <button type="button" class="link-btn" data-demo="bank_manager">Bank Manager</button>
+          </div>
         </footer>
       </div>`;
   }

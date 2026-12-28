@@ -143,15 +143,41 @@
     return `${Number(parts[2])} ${mon} ${parts[0]}`;
   }
 
+  function istNowParts() {
+    try {
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Kolkata',
+        year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', hour12: false,
+      }).formatToParts(new Date());
+      const map = Object.fromEntries(parts.map((p) => [p.type, p.value]));
+      return { y: Number(map.year), m: Number(map.month), d: Number(map.day), h: Number(map.hour) % 24 };
+    } catch (_) {
+      const now = new Date(Date.now() + 5.5 * 3600 * 1000);
+      return { y: now.getUTCFullYear(), m: now.getUTCMonth() + 1, d: now.getUTCDate(), h: now.getUTCHours() };
+    }
+  }
+
+  function istGreeting(name) {
+    const { h } = istNowParts();
+    const first = String(name || '').trim().split(/\s+/)[0] || '';
+    const sal = (h >= 5 && h < 12) ? 'Good morning'
+      : (h >= 12 && h < 17) ? 'Good afternoon'
+        : (h >= 17 && h < 21) ? 'Good evening'
+          : 'Welcome back';
+    return first ? `${sal}, ${first}` : sal;
+  }
+
   function datePresetRange(preset) {
-    const end = new Date('2026-12-28T00:00:00Z');
+    const { y, m, d } = istNowParts();
+    const end = new Date(Date.UTC(y, m - 1, d));
     const pad = (n) => String(n).padStart(2, '0');
-    const fmt = (d) => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+    const fmt = (dt) => `${dt.getUTCFullYear()}-${pad(dt.getUTCMonth() + 1)}-${pad(dt.getUTCDate())}`;
     if (preset === 'today') return { from: fmt(end), to: fmt(end) };
     if (preset === '7d') { const s = new Date(end); s.setUTCDate(s.getUTCDate() - 6); return { from: fmt(s), to: fmt(end) }; }
     if (preset === '30d') { const s = new Date(end); s.setUTCDate(s.getUTCDate() - 29); return { from: fmt(s), to: fmt(end) }; }
     if (preset === '90d') { const s = new Date(end); s.setUTCDate(s.getUTCDate() - 89); return { from: fmt(s), to: fmt(end) }; }
-    if (preset === 'ytd') return { from: '2026-01-01', to: fmt(end) };
+    if (preset === 'ytd') return { from: `${y}-01-01`, to: fmt(end) };
     return { from: '', to: '' };
   }
 
@@ -222,7 +248,55 @@
     const s = String(val || '').replace(/[^A-Za-z0-9]/g, '');
     if (!s || s === '—') return '—';
     const last4 = s.slice(-4);
-    return `XXXX${last4}`;
+    return `•••• ${last4}`;
+  }
+
+  function maskEmail(email) {
+    const e = String(email || '').trim();
+    if (!e || !e.includes('@')) return e || '—';
+    const [local, dom] = e.split('@');
+    const lowDom = (dom || '').toLowerCase();
+    // Keep clearly synthetic demo/partner domains readable; mask personal providers
+    if (['demo.easyloan.ai', 'easyloan.ai', 'msme.in', 'partnerbank.in'].some((d) => lowDom === d || lowDom.endsWith('.' + d))) {
+      return e;
+    }
+    const prefix = local ? local.slice(0, 1) : '';
+    return `${prefix}•••@${dom}`;
+  }
+
+  function friendlyStatus(st) {
+    const s = String(st || '').toUpperCase();
+    const keyMap = {
+      APPROVED: 'status_approved',
+      CONDITIONAL: 'status_conditional',
+      PENDING_REVIEW: 'status_pending',
+      HOLD: 'status_hold',
+      REJECTED: 'status_rejected',
+      ADMIN_VIEWED: 'status_admin_viewed',
+    };
+    if (keyMap[s]) {
+      const tr = t(keyMap[s]);
+      if (tr && tr !== keyMap[s]) return tr;
+    }
+    const map = {
+      APPROVED: 'Approved',
+      CONDITIONAL: 'Conditional',
+      PENDING_REVIEW: 'Pending Review',
+      HOLD: 'Hold',
+      REJECTED: 'Rejected',
+      ADMIN_VIEWED: 'Admin Viewed',
+      VERIFIED: 'Verified',
+      MISSING: 'Missing',
+      DECLINED: 'Declined',
+    };
+    return map[s] || s.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+  }
+
+  function scoreChipClass(score, held) {
+    const n = Number(score || 0);
+    if (held || n < 40) return 'chip-red';
+    if (n >= 75) return 'chip-green';
+    return 'chip-amber';
   }
 
   function authHeaders(extra = {}) {
@@ -330,11 +404,11 @@
 
   function statusChip(st) {
     const s = String(st || '').toUpperCase();
-    const lbl = s === 'ADMIN_VIEWED' ? 'Admin Viewed' : s.replace(/_/g, ' ');
-    if (s === 'APPROVED' || s === 'VERIFIED') return `<span class="chip chip-green">${ELIcon('check-circle', 13)}${esc(lbl)}</span>`;
-    if (s === 'HOLD' || s === 'REJECTED' || s === 'DECLINED' || s === 'MISSING') return `<span class="chip chip-red">${ELIcon('alert-triangle', 13)}${esc(lbl)}</span>`;
-    if (s === 'ADMIN_VIEWED') return `<span class="chip">${ELIcon('eye', 13)}Admin Viewed</span>`;
-    return `<span class="chip chip-amber">${ELIcon('clock', 13)}${esc(lbl || 'PENDING')}</span>`;
+    const lbl = friendlyStatus(s);
+    if (s === 'APPROVED' || s === 'VERIFIED') return `<span class="chip chip-green chip-nowrap">${ELIcon('check-circle', 13)}${esc(lbl)}</span>`;
+    if (s === 'HOLD' || s === 'REJECTED' || s === 'DECLINED' || s === 'MISSING') return `<span class="chip chip-red chip-nowrap">${ELIcon('alert-triangle', 13)}${esc(lbl)}</span>`;
+    if (s === 'ADMIN_VIEWED') return `<span class="chip chip-nowrap">${ELIcon('eye', 13)}Admin Viewed</span>`;
+    return `<span class="chip chip-amber chip-nowrap">${ELIcon('clock', 13)}${esc(lbl || 'Pending')}</span>`;
   }
 
   function miniSparkline(values, color = '#141414') {
@@ -664,7 +738,7 @@
         <button type="button" class="side-item ${state.subTab === it.id ? 'active' : ''}" data-subtab="${it.id}">
           ${ELIcon(it.icon, 18)}
           <span>${esc(t(it.labelKey))}</span>
-          ${it.badge ? `<span class="nav-badge">${it.badge}</span>` : ''}
+          ${it.badge ? `<span class="nav-badge" title="${esc(it.badgeTitle || (it.badge.toLocaleString('en-IN') + ' Held for Verification'))}" aria-label="${esc(it.badgeTitle || (it.badge + ' held'))}">${Number(it.badge).toLocaleString('en-IN')}</span>` : ''}
         </button>`).join('')}`).join('');
 
     const flatItems = navGroups.flatMap((g) => g.items).slice(0, 5);
@@ -715,11 +789,11 @@
       <div class="app-shell">
         <aside class="sidebar" aria-label="Sidebar navigation">
           <div style="padding:4px 8px;">${brandMark()}</div>
-          <div class="sidebar-profile">
+          <div class="sidebar-profile" title="${esc(user.display_name)}">
             ${sidebarRoleBadgeHTML(role)}
             ${ELAvatar(avatarKey, 40, user.display_name)}
-            <div style="min-width:0;">
-              <strong style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(user.display_name)}</strong>
+            <div style="min-width:0;flex:1;">
+              <strong class="side-user-name" title="${esc(user.display_name)}">${esc(user.display_name)}</strong>
               <span>${role === 'admin' ? esc(t('role_admin_title')) : (role === 'manager' ? esc(t('role_mgr_title')) : esc((appIdent && appIdent.business_name) || t('role_owner_title')))}</span>
             </div>
           </div>
@@ -889,18 +963,18 @@
     const timelineColors = ['#00A76F', '#00B8D9', '#FFAB00', '#C7302B', '#7635DC'];
     const decTimeline = (state.decisions || []).slice(0, 5).map((d, i) => `
       <li><span class="dot" style="border-color:${timelineColors[i % timelineColors.length]};background:${timelineColors[i % timelineColors.length]};"></span>
-      <strong>${esc(d.decision)} · ${esc(d.business_name)}</strong>
+      <strong>${esc(friendlyStatus(d.decision))} · ${esc(d.business_name)}</strong>
       <div class="card-sub">${esc(d.reason)}</div>
       <div class="card-sub" style="font-size:10.5px;">${esc(d.manager_name)} · ${esc(fmtDecisionTime(d.timestamp))}</div></li>`).join('') || `
       <li><span class="dot" style="border-color:#00A76F;background:#00A76F;"></span><strong>Sri Lakshmi Kirana · Score 88</strong><div class="card-sub">Low risk · Rs 14.9 lakh / 36m eligible</div></li>
       <li><span class="dot" style="border-color:#C7302B;background:#C7302B;"></span><strong>QuickDeals Wholesale · HELD</strong><div class="card-sub">GST Rs 55L vs Bank Rs 31L (44% gap)</div></li>
       <li><span class="dot" style="border-color:#FFAB00;background:#FFAB00;"></span><strong>Ananya Textiles · Score 68</strong><div class="card-sub">Conditional · 24m tenure</div></li>
-      <li><span class="dot" style="border-color:#006C9C;background:#006C9C;"></span><strong>1,00,000+ Apps Indexed</strong><div class="card-sub">O(1) precomputed aggregates active</div></li>`;
+      <li><span class="dot" style="border-color:#006C9C;background:#006C9C;"></span><strong>1,00,000+ Apps Indexed</strong><div class="card-sub">Instant portfolio summary active</div></li>`;
 
     return `
       <div class="page-head">
         <div>
-          <h1>Hi, Welcome back</h1>
+          <h1>${esc(istGreeting((state.user && state.user.display_name) || 'Admin'))}</h1>
           <p>Platform Analytics across <strong>${(k.total_users || 10000).toLocaleString('en-IN')}</strong> users, <strong>${k.active_banks_count}</strong> partner banks &amp; <strong>${k.languages_used_count}</strong> Indian languages</p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -1017,7 +1091,7 @@
     if (!pg) return `<div class="card"><div class="skeleton" style="width:100%;height:260px;"></div></div>`;
     return `
       <div class="page-head">
-        <div><h1>${esc(t('nav_admin_apps'))}</h1><p>Server-side cursor pagination · <strong id="adminAppsTotalLbl">${(pg.total || 0).toLocaleString('en-IN')}</strong> applications (25/page) · every inspection logs ADMIN_VIEWED</p></div>
+        <div><h1>${esc(t('nav_admin_apps'))}</h1><p><strong id="adminAppsTotalLbl">${(pg.total || 0).toLocaleString('en-IN')}</strong> applications (25 per page) · every inspection is recorded in the audit log</p></div>
         <button type="button" class="btn btn-accent btn-sm" id="adminExportCsvBtn">${ELIcon('download', 14)}${esc(t('btn_export_csv'))}</button>
       </div>
       <div class="card">
@@ -1027,7 +1101,7 @@
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <select class="input" id="adminAppsStatusSel" style="width:auto;">
               <option value="">All Statuses</option>
-              ${['APPROVED', 'CONDITIONAL', 'HOLD', 'PENDING_REVIEW', 'REJECTED'].map((s) => `<option value="${s}" ${state.adminAppsStatus === s ? 'selected' : ''}>${s}</option>`).join('')}
+              ${['APPROVED', 'CONDITIONAL', 'HOLD', 'PENDING_REVIEW', 'REJECTED'].map((s) => `<option value="${s}" ${state.adminAppsStatus === s ? 'selected' : ''}>${esc(friendlyStatus(s))}</option>`).join('')}
             </select>
             <select class="input" id="adminAppsLangSel" style="width:auto;">
               <option value="">All Languages</option>
@@ -1042,7 +1116,7 @@
   function adminMgrsResultsInner(pg) {
     const rows = (pg.managers || []).map((m) => `
       <tr>
-        <td><div class="cell-person">${ELAvatar(m.uid, 36, m.display_name)}<div><strong>${esc(m.display_name)}</strong><div class="card-sub">${esc(m.email)}</div></div></div></td>
+        <td><div class="cell-person">${ELAvatar(m.uid, 36, m.display_name)}<div><strong>${esc(m.display_name)}</strong><div class="card-sub">${esc(maskEmail(m.email))}</div></div></div></td>
         <td><strong>${esc(m.bank_name)}</strong><div class="card-sub">${esc(m.branch)} (${esc(m.city)})</div></td>
         <td>${esc(m.employee_id)}</td>
         <td>${esc(m.manager_role)}</td>
@@ -1064,7 +1138,7 @@
     const pg = state.adminMgrsData;
     if (!pg) return `<div class="card"><div class="skeleton" style="width:100%;height:260px;"></div></div>`;
     return `
-      <div class="page-head"><div><h1>${esc(t('nav_admin_managers'))}</h1><p><strong id="adminMgrsTotalLbl">${(pg.total || 0).toLocaleString('en-IN')}</strong> bank officers across 25 partner banks (25/page cursor pagination)</p></div></div>
+      <div class="page-head"><div><h1>${esc(t('nav_admin_managers'))}</h1><p><strong id="adminMgrsTotalLbl">${(pg.total || 0).toLocaleString('en-IN')}</strong> bank officers across 25 partner banks (25 per page)</p></div></div>
       <div class="card">
         <div class="table-toolbar">
           <input class="input" id="adminMgrsSearchInp" style="max-width:300px;" value="${esc(state.adminMgrsSearch)}" placeholder="Search manager, bank, branch..." />
@@ -1076,7 +1150,7 @@
   function adminOwnersResultsInner(pg) {
     const rows = (pg.owners || []).map((o) => `
       <tr>
-        <td><div class="cell-person">${ELAvatar(o.uid, 36, o.display_name)}<div><strong>${esc(o.display_name)}</strong><div class="card-sub">${esc(o.email)}</div></div></div></td>
+        <td><div class="cell-person">${ELAvatar(o.uid, 36, o.display_name)}<div><strong>${esc(o.display_name)}</strong><div class="card-sub">${esc(maskEmail(o.email))}</div></div></div></td>
         <td><strong>${esc(o.business_name || '—')}</strong><div class="card-sub">${esc(o.business_type || 'MSME')}</div></td>
         <td>${esc(o.city || '—')}${o.state ? ', ' + esc(o.state) : ''}</td>
         <td class="masked-id">${esc(fmtMasked(o.gstin_masked))}</td>
@@ -1125,6 +1199,7 @@
     if (state.subTab === 'application') return renderOwnerApplication();
     if (state.subTab === 'documents') return renderOwnerDocuments();
     if (state.subTab === 'samples') return renderOwnerSamples();
+    if (state.subTab === 'help') return renderHelpView('owner');
     if (state.subTab === 'settings') return renderSettings('owner');
     return renderOwnerOverview();
   }
@@ -1140,7 +1215,7 @@
       const p = d.preview;
       return `
         <button type="button" class="demo-card ${state.activeDemoId === d.id ? 'active' : ''}" data-select-demo="${esc(d.id)}">
-          <div class="demo-head">${ELAvatar(d.id, 38, d.owner_name || d.business_name)}<span class="chip ${p.held ? 'chip-red' : 'chip-green'}">${p.total_score}/100</span></div>
+          <div class="demo-head">${ELAvatar(d.id, 38, d.owner_name || d.business_name)}<span class="chip ${scoreChipClass(p.total_score, p.held)}">${p.total_score}/100</span></div>
           <div><div class="demo-title">${esc(d.business_name)}</div><div class="demo-sub">${esc(d.sector)} · ${esc(d.location)}</div></div>
           <div class="demo-foot" style="color:${p.held ? 'var(--accent)' : 'var(--text)'};">${p.held ? `HELD · ${Math.round(p.gst_bank_mismatch_pct)}% gap` : (p.loan_recommendation ? `${p.loan_recommendation.recommended_amount_display} / ${p.loan_recommendation.tenure_months}m` : p.status)}</div>
         </button>`;
@@ -1345,7 +1420,7 @@
         <div class="col-8">
           <div class="card stagger-item" style="height:100%;margin-bottom:0;--stagger-i:3;">
             <div class="card-head">
-              <div><h2 class="card-title">${ELIcon('building-2', 17)}My Factor Scores vs Sector Peer Average</h2><p class="card-sub">Every factor includes exact source_page citation</p></div>
+              <div><h2 class="card-title">${ELIcon('building-2', 17)}My Factor Scores vs Sector Peer Average</h2><p class="card-sub">Every factor cites the exact document page</p></div>
               <span class="chip ${res && res.held ? 'chip-red' : ''}">${esc(t('mismatch_lbl'))}: ${res ? Math.round(res.gst_bank_mismatch_pct) : 0}%</span>
             </div>
             ${ownerPeerBars}
@@ -1500,10 +1575,70 @@
     return `<div class="page-head"><div><h1>${esc(t('step_samples'))}</h1><p>${esc(t('samples_sub'))}</p></div></div><div class="sample-3">${cards}</div>`;
   }
 
+  function renderManagerPortfolio() {
+    const m = state.mgrAnalyticsV7;
+    if (!m) return `<div class="card"><div class="skeleton" style="width:100%;height:260px;"></div></div>`;
+    const k = m.kpis;
+    const P7 = window.ELPhase7;
+    return `
+      <div class="page-head">
+        <div><h1>${esc(t('nav_portfolio'))}</h1><p>Sector risk mix, approval rates, and safe lending summary across <strong>${(k.total_applications || 0).toLocaleString('en-IN')}</strong> MSME applications</p></div>
+        <button type="button" class="btn btn-outline btn-sm" data-subtab="queue">${ELIcon('clipboard-check', 14)}Open Approval Queue</button>
+      </div>
+      <div class="pastel-kpi-4">
+        <div class="pastel-kpi pastel-mint"><div class="pastel-top"><div class="pastel-icon">${ELIcon('wallet', 20)}</div><span class="pastel-trend">Eligible</span></div><div class="pastel-lbl">Portfolio Value</div><div class="pastel-num">${esc(k.total_recommended_display || '—')}</div></div>
+        <div class="pastel-kpi pastel-lav"><div class="pastel-top"><div class="pastel-icon">${ELIcon('gauge', 20)}</div><span class="pastel-trend">Average</span></div><div class="pastel-lbl">Portfolio Score</div><div class="pastel-num">${k.avg_score}/100</div></div>
+        <div class="pastel-kpi pastel-amber"><div class="pastel-top"><div class="pastel-icon">${ELIcon('clock', 20)}</div><span class="pastel-trend">SLA</span></div><div class="pastel-lbl">Avg Decision Time</div><div class="pastel-num">${k.avg_decision_time_hrs} hrs</div></div>
+        <div class="pastel-kpi pastel-coral"><div class="pastel-top"><div class="pastel-icon">${ELIcon('alert-triangle', 20)}</div><span class="pastel-trend">Review</span></div><div class="pastel-lbl">Held Files</div><div class="pastel-num">${(k.held_count || 0).toLocaleString('en-IN')}</div></div>
+      </div>
+      <div class="grid-12">
+        <div class="col-8"><div class="card"><div class="card-head"><h2 class="card-title">${ELIcon('building-2', 17)}Approval Rate by Business Type</h2></div>${P7.businessTypeBarsHTML(m.approval_by_type || [])}</div></div>
+        <div class="col-4"><div class="card"><div class="card-head"><h2 class="card-title">${ELIcon('shield-check', 17)}Portfolio Risk Profile</h2></div>${P7.dualRadarHTML(m.radar_profile, 'Portfolio Avg', '#00A76F', 'rgba(0,167,111,0.22)', null)}</div></div>
+      </div>`;
+  }
+
+  function renderHelpView(role) {
+    const isMgr = role === 'manager';
+    const items = isMgr ? [
+      { q: 'What does a HOLD status mean?', a: 'A HOLD means reported GST sales and bank deposits differ by more than 25%. It is a verification flag, not proof of fraud. Confirm missing invoices before issuing any offer.' },
+      { q: 'How are safe loan amounts calculated?', a: 'Loan amounts are capped by verified monthly surplus after existing EMIs, using 36/24/18 month tenures by score band (>=75 / >=55 / >=40) at an illustrative 14% p.a. rate.' },
+      { q: 'Why are ID numbers masked?', a: 'For applicant privacy, PAN, GSTIN, and Udyam numbers always display only the last 4 characters across queues, drawers, and PDF reports.' },
+      { q: 'Are manager decisions recorded?', a: 'Yes. Every Approve, Hold, or Reject action writes an immutable entry to the Decisions audit trail with reason, officer name, and timestamp.' },
+    ] : [
+      { q: 'Which documents should I upload?', a: 'Upload your 6-month bank statement PDF, GST return summary, and UPI settlement export. You can also test instantly with any Sample Pack.' },
+      { q: 'Why is my application showing HOLD?', a: 'A HOLD only means your GST sales and bank deposits differ by more than 25%. Uploading missing invoices or alternate bank accounts helps your branch manager review and unlock sizing.' },
+      { q: 'Is my personal information safe?', a: 'Yes. Your PAN, GSTIN, and Udyam numbers are always masked to show only the last 4 characters. A real branch manager always signs the final decision.' },
+      { q: 'Can I read my summary in my own language?', a: 'Yes. Use the language switcher in the top bar or inside your Summary panel to read explanations in 13 Indian languages including Telugu, Hindi, Tamil, and Urdu (RTL).' },
+    ];
+    return `
+      <div class="page-head"><div><h1>${esc(t('nav_help'))}</h1><p>Plain-language guidance for ${isMgr ? 'branch credit officers' : 'small business applicants'}</p></div></div>
+      <div class="grid-12">
+        <div class="col-8">
+          <div class="card">
+            <div class="card-head"><h2 class="card-title">${ELIcon('help-circle', 18)}Frequently Asked Questions</h2></div>
+            <div class="faq-list">${items.map((it, idx) => `<details class="faq-item" ${idx === 0 ? 'open' : ''}><summary><span>${esc(it.q)}</span>${ELIcon('chevron-down', 16)}</summary><p>${esc(it.a)}</p></details>`).join('')}</div>
+          </div>
+        </div>
+        <div class="col-4">
+          <div class="card">
+            <div class="card-head"><h2 class="card-title">${ELIcon('shield-check', 18)}Need Assistance?</h2></div>
+            <p class="card-sub">Keep your masked application ID handy when contacting your branch loan desk.</p>
+            <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px;">
+              <div class="stat-tile" style="padding:12px;"><span>Desk Hours</span><strong style="font-size:15px;">Mon–Sat · 9:30 AM – 6:30 PM IST</strong></div>
+              <div class="stat-tile" style="padding:12px;"><span>Languages</span><strong style="font-size:15px;">13 Indian Languages</strong></div>
+              <div class="stat-tile" style="padding:12px;"><span>Data Privacy</span><strong style="font-size:15px;">Last-4 ID Masking Active</strong></div>
+            </div>
+          </div>
+        </div>
+      </div>`;
+  }
+
   // ==================== 5. MANAGER DASHBOARD (UPGRADED TO ADDENDUM POSITIONS) ====================
   function renderManagerBody() {
     if (state.subTab === 'queue') return renderManagerQueue();
+    if (state.subTab === 'portfolio') return renderManagerPortfolio();
     if (state.subTab === 'decisions') return renderManagerDecisions();
+    if (state.subTab === 'help') return renderHelpView('manager');
     if (state.subTab === 'settings') return renderSettings('manager');
     return renderManagerAnalytics();
   }
@@ -1522,6 +1657,7 @@
       { label: 'Conditional', color: '#FFAB00', val: st.CONDITIONAL || 0 },
       { label: 'Pending', color: '#006C9C', val: st.PENDING_REVIEW || 0 },
       { label: 'Held (Verify)', color: '#C7302B', val: st.HOLD || 0 },
+      { label: 'Rejected', color: '#637381', val: st.REJECTED || 0 },
     ], 'Queue');
 
     const recentFeed = (m.recent_feed || []).map((a) => `
@@ -1531,13 +1667,13 @@
           <strong>${esc(a.business_name)} ${a.held ? `<span style="color:var(--accent);">${ELIcon('alert-triangle', 13)}</span>` : ''}</strong>
           <span>${esc(a.sector)} · ${esc(a.location)} · ${esc(a.language.toUpperCase())} · ${esc(a.amount_display)}</span>
         </div>
-        <span class="chip ${a.held ? 'chip-red' : 'chip-green'}">${a.score}</span>
+        <span class="chip ${scoreChipClass(a.score, a.held)}">${a.score}</span>
       </div>`).join('');
 
     const timelineColors = ['#00A76F', '#FFAB00', '#C7302B', '#006C9C', '#7635DC'];
     const decTimeline = (m.decision_timeline || []).map((d, i) => `
       <li><span class="dot" style="border-color:${timelineColors[i % timelineColors.length]};background:${timelineColors[i % timelineColors.length]};"></span>
-      <strong>${esc(d.decision)} · ${esc(d.business_name)}</strong>
+      <strong>${esc(friendlyStatus(d.decision))} · ${esc(d.business_name)}</strong>
       <div class="card-sub">${esc(d.reason)}</div>
       <div class="card-sub" style="font-size:10.5px;">${esc(d.manager_name)} · ${esc(fmtDecisionTime(d.timestamp))}</div></li>`).join('') || `<li><span class="dot" style="border-color:#00A76F;background:#00A76F;"></span><strong>Ready for branch decisions</strong><div class="card-sub">Open any application below to record an Approve, Hold, or Reject decision.</div></li>`;
 
@@ -1676,7 +1812,7 @@
       <div class="page-head">
         <div>
           <h1>${esc(t('queue_title'))}</h1>
-          <p>Server-side cursor pagination · <strong id="mqTotalLbl">${((pg && pg.total) || 0).toLocaleString('en-IN')}</strong> applications (25/page)</p>
+          <p>Showing <strong id="mqTotalLbl">${((pg && pg.total) || 0).toLocaleString('en-IN')}</strong> applications (25 per page)</p>
         </div>
         <button type="button" class="btn btn-outline btn-sm" data-subtab="analytics">${ELIcon('bar-chart-3', 14)}Back to Analytics</button>
       </div>`;
@@ -1691,7 +1827,7 @@
           <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
             <select class="input" id="mqStatusSel" style="width:auto;padding:7px 10px;">
               <option value="">All Status</option>
-              ${['PENDING_REVIEW', 'HOLD', 'APPROVED', 'CONDITIONAL', 'REJECTED'].map((s) => `<option value="${s}" ${state.mgrQueueStatus === s ? 'selected' : ''}>${s}</option>`).join('')}
+              ${['PENDING_REVIEW', 'HOLD', 'APPROVED', 'CONDITIONAL', 'REJECTED'].map((s) => `<option value="${s}" ${state.mgrQueueStatus === s ? 'selected' : ''}>${esc(friendlyStatus(s))}</option>`).join('')}
             </select>
             <select class="input" id="mqLangSel" style="width:auto;padding:7px 10px;">
               <option value="">All Lang</option>
@@ -1823,9 +1959,9 @@
 
     const auditItems = (rec.audit_trail || []).slice().reverse().map((ev) => `
       <li><span class="dot ${ev.action.includes('APPROVED') ? 'green' : (ev.action.includes('HOLD') || ev.action.includes('REJECTED') ? 'accent' : '')}"></span>
-      <strong>${esc(ev.action)}</strong> · <span class="card-sub">${esc(ev.actor)}</span>
+      <strong>${esc(friendlyStatus(ev.action))}</strong> · <span class="card-sub">${esc(ev.actor)}</span>
       <div>${esc(ev.note)}</div>
-      <div class="card-sub" style="font-family:monospace;font-size:11px;">${esc(ev.timestamp)}</div></li>`).join('');
+      <div class="card-sub" style="font-size:11px;">${esc(fmtDecisionTime(ev.timestamp))}</div></li>`).join('');
 
     root.innerHTML = `
       <div class="drawer-backdrop" id="drawerBackdrop" role="dialog" aria-modal="true" aria-label="Application details">
@@ -1973,6 +2109,7 @@
           groupKey: 'grp_management',
           items: [
             { id: 'samples', icon: 'folder-open', labelKey: 'nav_samples' },
+            { id: 'help', icon: 'help-circle', labelKey: 'nav_help' },
             { id: 'settings', icon: 'settings', labelKey: 'nav_settings' },
           ],
         },
@@ -1984,13 +2121,15 @@
           groupKey: 'grp_overview',
           items: [
             { id: 'analytics', icon: 'bar-chart-3', labelKey: 'nav_analytics' },
-            { id: 'queue', icon: 'clipboard-check', labelKey: 'nav_queue', badge: heldCount || null },
+            { id: 'queue', icon: 'clipboard-check', labelKey: 'nav_queue', badge: heldCount || null, badgeTitle: `${heldCount.toLocaleString('en-IN')} Held for Verification` },
+            { id: 'portfolio', icon: 'building-2', labelKey: 'nav_portfolio' },
           ],
         },
         {
           groupKey: 'grp_management',
           items: [
             { id: 'decisions', icon: 'shield-check', labelKey: 'nav_decisions' },
+            { id: 'help', icon: 'help-circle', labelKey: 'nav_help' },
             { id: 'settings', icon: 'settings', labelKey: 'nav_settings' },
           ],
         },
@@ -2002,7 +2141,7 @@
           groupKey: 'grp_overview',
           items: [
             { id: 'analytics', icon: 'bar-chart-3', labelKey: 'nav_admin_analytics' },
-            { id: 'applications', icon: 'clipboard-check', labelKey: 'nav_admin_apps', badge: heldCount || null },
+            { id: 'applications', icon: 'clipboard-check', labelKey: 'nav_admin_apps', badge: heldCount || null, badgeTitle: `${heldCount.toLocaleString('en-IN')} Held for Verification` },
             { id: 'managers', icon: 'landmark', labelKey: 'nav_admin_managers' },
             { id: 'owners', icon: 'users', labelKey: 'nav_admin_owners' },
           ],
@@ -2391,7 +2530,7 @@
           chipEl.textContent = isSafe ? 'Safe Zone (≤50% surplus)' : (ratio <= 70 ? 'Moderate Load' : 'High EMI Burden');
         }
         const subEl = document.getElementById('emiGaugeSub');
-        if (subEl) subEl.innerHTML = `EMI <strong>${esc(window.ELPhase7.fmtINR(emi))}</strong> vs Surplus <strong>${esc(window.ELPhase7.fmtINR(surplus))}</strong> · Safe cap <strong>${esc(window.ELPhase7.fmtINR(safeCap))}</strong>`;
+        if (subEl) subEl.innerHTML = `Est. EMI <strong style="color:${isSafe ? '#007867' : (ratio <= 70 ? '#B76E00' : '#C7302B')};">${esc(window.ELPhase7.fmtINR(emi))}</strong> vs Surplus <strong>${esc(window.ELPhase7.fmtINR(surplus))}</strong> · Safe cap <strong>${esc(window.ELPhase7.fmtINR(safeCap))}</strong>`;
       } else if (gWrap) {
         gWrap.innerHTML = window.ELPhase7.emiGaugeHTML(emi, surplus);
       }
@@ -2521,7 +2660,7 @@
     if (state.route === 'manager') {
       if (tab === 'decisions' && !state.decisions.length) await loadDecisions();
       else if (tab === 'queue' && !state.mgrQueueData) await loadManagerQueue();
-      else if (tab === 'analytics' && !state.mgrAnalyticsV7) await loadManagerData();
+      else if ((tab === 'analytics' || tab === 'portfolio') && !state.mgrAnalyticsV7) await loadManagerData();
     }
     if (state.route === 'admin') {
       if (tab === 'decisions' && !state.decisions.length) await loadDecisions();
