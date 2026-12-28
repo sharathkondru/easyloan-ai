@@ -18,6 +18,12 @@
   - `sri_lakshmi_kirana_pack.pdf` (88), `ananya_textiles_pack.pdf` (68), `city_mobile_accessories_pack.pdf` (64), `ravi_traders_pack.pdf` (41), `quickdeals_wholesale_pack.pdf` (62 HELD, 44% mismatch), `kaveri_agro_pack.pdf` (92).
 - Updated `gemini_client.py` fallback to handle all 6 sample packs cleanly.
 - Verified with `tests/test_sample_packs.py` + full suite: **32/32 passed** (`0.29s`).
+
+### P3-M3: Indian Minimalist UI Redesign, End-to-End Flows & README ✅
+- Upgraded `app.py` (v3.0.0) with Auth routes (`/api/auth/*`), Sample Download routes (`/api/samples/*`), owner-isolated `/api/applications`, and immutable `/api/decisions`.
+- Redesigned UI (`static/index.html`, `static/styles.css`, `static/app.js`, `static/translations.js`): `Inter` + `Noto Sans` Indic family, Material Symbols, thin-line SVG illustrations (kirana, document scan, shield, bank), 3-beat hero ("1 problem. Many damages." -> "1 solution. 3 simple steps." -> "1 loan. Many solutions."), 1-click Demo Owner & Demo Manager, Owner Status Tracking, Manager Application Inspector & live Audit Log, skeleton/empty/error states, 13 Indian languages + Urdu RTL.
+- Updated `Dockerfile` and `README.md` (architecture, auth/database design, sample verification table).
+- Verified with `pytest -v`: **33/33 passed** (`0.40s`); `risk_engine.py` and `demo_data.py` untouched.
 ### P2-M1: Persistence Store & Government Document Checklist ✅
 - `store.py`: Firestore (when `FIRESTORE_ENABLED=true` & reachable) with automatic in-memory fallback. Seeds 5 canonical demos + 7 generated SYNTHETIC applications across Indian languages.
 - Timestamped audit trail on every score, submission, and manager decision (`APPROVED` / `HOLD` / `REJECTED` with required reason).

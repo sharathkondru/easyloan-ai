@@ -92,5 +92,89 @@ class TestAuthAndRoleIsolation(unittest.TestCase):
         self.assertIn("demo", cfg["providers"])
 
 
+class TestPhase3EndToEndHTTP(unittest.TestCase):
+    def test_full_owner_and_manager_http_journey(self) -> None:
+        from fastapi.testclient import TestClient
+        import app as app_mod
+
+        c = TestClient(app_mod.app)
+
+        # Static assets & health
+        self.assertEqual(c.get("/").status_code, 200)
+        self.assertEqual(c.get("/static/styles.css").status_code, 200)
+        self.assertEqual(c.get("/static/app.js").status_code, 200)
+        h = c.get("/health").json()
+        self.assertEqual(h["version"], "3.0.0")
+        self.assertIn("auth", h)
+        self.assertEqual(h["sample_packs_count"], 6)
+
+        # Samples list + download
+        samples = c.get("/api/samples").json()
+        self.assertEqual(samples["count"], 6)
+        dl = c.get("/api/samples/sri_lakshmi_kirana_pack.pdf")
+        self.assertEqual(dl.status_code, 200)
+        self.assertTrue(dl.content.startswith(b"%PDF-1.4"))
+        self.assertEqual(c.get("/api/samples/does_not_exist.pdf").status_code, 404)
+
+        # Demo logins for both roles
+        do = c.post("/api/auth/demo", json={"role": "business_owner"}).json()
+        dm = c.post("/api/auth/demo", json={"role": "bank_manager"}).json()
+        self.assertEqual(do["user"]["role"], "business_owner")
+        self.assertEqual(dm["user"]["role"], "bank_manager")
+
+        # Real owner registration -> submit -> isolated view -> manager approves -> decision logged
+        email_u = c.post(
+            "/api/auth/email",
+            json={"email": "owner.e2e@kirana.in", "password": "password123", "role": "business_owner"},
+        ).json()
+        hdr_owner = {"Authorization": f"Bearer {email_u['token']}"}
+        hdr_mgr = {"Authorization": f"Bearer {dm['token']}"}
+
+        # Before submitting, real owner sees 0 private applications
+        self.assertEqual(c.get("/api/applications", headers=hdr_owner).json()["count"], 0)
+
+        # Upload sample PDF -> extract -> submit
+        ext = c.post(
+            "/api/extract",
+            files=[("files", ("ravi_traders_pack.pdf", c.get("/api/samples/ravi_traders_pack.pdf").content, "application/pdf"))],
+        ).json()
+        self.assertEqual(ext["score_preview"]["total_score"], 41)
+
+        sub = c.post(
+            "/api/applications",
+            headers=hdr_owner,
+            json={"business_data": ext["extracted"], "language": "te", "owner_notes": "Festive inventory"},
+        )
+        self.assertEqual(sub.status_code, 200)
+        app_id = sub.json()["id"]
+        self.assertEqual(sub.json()["queue_status"], "PENDING_REVIEW")
+
+        # Real owner now sees exactly their 1 application
+        mine = c.get("/api/applications", headers=hdr_owner).json()
+        self.assertEqual(mine["count"], 1)
+        self.assertEqual(mine["applications"][0]["id"], app_id)
+
+        # Owner cannot approve their own application
+        forbid = c.post(
+            f"/api/applications/{app_id}/decision",
+            headers=hdr_owner,
+            json={"decision": "APPROVED", "reason": "Self approve attempt"},
+        )
+        self.assertEqual(forbid.status_code, 403)
+
+        # Manager approves -> writes audit entry to /api/decisions
+        appr = c.post(
+            f"/api/applications/{app_id}/decision",
+            headers=hdr_mgr,
+            json={"decision": "APPROVED", "reason": "Verified cashflow & masked KYC docs."},
+        )
+        self.assertEqual(appr.status_code, 200)
+        self.assertEqual(appr.json()["queue_status"], "APPROVED")
+
+        decs = c.get(f"/api/decisions?app_id={app_id}").json()
+        self.assertEqual(decs["count"], 1)
+        self.assertEqual(decs["decisions"][0]["manager_id"], "demo-manager")
+
+
 if __name__ == "__main__":
     unittest.main()

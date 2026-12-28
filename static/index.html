@@ -3,546 +3,336 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>EasyLoan AI</title>
+  <title>EasyLoan AI — MSME Cashflow Underwriting</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Arabic:wght@400;600;700&family=Noto+Sans+Bengali:wght@400;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&family=Noto+Sans+Gujarati:wght@400;600;700&family=Noto+Sans+Gurmukhi:wght@400;600;700&family=Noto+Sans+Kannada:wght@400;600;700&family=Noto+Sans+Malayalam:wght@400;600;700&family=Noto+Sans+Oriya:wght@400;600;700&family=Noto+Sans+Tamil:wght@400;600;700&family=Noto+Sans+Telugu:wght@400;600;700&display=swap" rel="stylesheet" />
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,300..600,0..1,-50..200" rel="stylesheet" />
-  <style>
-    :root {
-      --bg: #ffffff;
-      --surface: #fafafa;
-      --border: #e5e5e5;
-      --border-strong: #d4d4d4;
-      --text: #111111;
-      --muted: #595959;
-      --accent: #C7302B;
-      --accent-soft: #fdf2f2;
-      --accent-border: #efc6c4;
-      --radius: 12px;
-      --radius-sm: 8px;
-    }
-
-    * { box-sizing: border-box; }
-    html, body {
-      margin: 0;
-      padding: 0;
-      background: var(--bg);
-      color: var(--text);
-      font-family: 'Inter', 'Noto Sans Devanagari', 'Noto Sans Telugu', 'Noto Sans Tamil', 'Noto Sans Kannada', 'Noto Sans Malayalam', 'Noto Sans Bengali', 'Noto Sans Gujarati', 'Noto Sans Gurmukhi', 'Noto Sans Oriya', 'Noto Sans Arabic', -apple-system, BlinkMacSystemFont, sans-serif;
-      font-size: 14px;
-      line-height: 1.5;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    .material-symbols-outlined {
-      font-family: 'Material Symbols Outlined';
-      font-weight: normal;
-      font-style: normal;
-      font-size: 18px;
-      line-height: 1;
-      display: inline-block;
-      vertical-align: middle;
-      user-select: none;
-    }
-
-    .container { max-width: 1220px; margin: 0 auto; padding: 0 24px 64px; }
-
-    header {
-      border-bottom: 1px solid var(--border);
-      background: #fff;
-      position: sticky;
-      top: 0;
-      z-index: 30;
-    }
-    .header-inner {
-      max-width: 1220px;
-      margin: 0 auto;
-      padding: 12px 24px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      flex-wrap: wrap;
-    }
-    .logo { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--text); }
-    .logo-wordmark { font-size: 19px; font-weight: 800; letter-spacing: -0.03em; }
-    .logo-wordmark span { color: var(--accent); }
-
-    .header-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-
-    .role-toggle {
-      display: inline-flex;
-      border: 1px solid var(--border-strong);
-      border-radius: 999px;
-      overflow: hidden;
-      background: var(--surface);
-      padding: 2px;
-    }
-    .role-btn {
-      appearance: none;
-      border: 0;
-      background: transparent;
-      color: var(--muted);
-      font-family: inherit;
-      font-size: 12px;
-      font-weight: 600;
-      padding: 6px 12px;
-      border-radius: 999px;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-    }
-    .role-btn.active { background: var(--text); color: #fff; }
-
-    .lang-wrap {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      border: 1px solid var(--border-strong);
-      border-radius: 999px;
-      padding: 4px 10px;
-      background: #fff;
-    }
-    .lang-wrap select {
-      border: 0;
-      background: transparent;
-      font-family: inherit;
-      font-size: 12.5px;
-      font-weight: 600;
-      color: var(--text);
-      outline: none;
-      cursor: pointer;
-    }
-
-    .pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 4px 10px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      font-size: 11.5px;
-      font-weight: 500;
-      color: var(--muted);
-    }
-    .pill-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text); }
-    .pill.live .pill-dot { background: var(--accent); }
-
-    .hero {
-      padding: 32px 0 22px;
-      display: flex;
-      align-items: flex-end;
-      justify-content: space-between;
-      gap: 24px;
-      flex-wrap: wrap;
-    }
-    .hero h1 { margin: 0 0 8px; font-size: 30px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.18; }
-    .hero p { margin: 0; max-width: 650px; color: var(--muted); font-size: 14.5px; }
-    .hero-stats { display: flex; gap: 20px; border-left: 2px solid var(--accent); padding-left: 16px; }
-    .stat-num { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
-    .stat-lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
-
-    .section-title {
-      font-size: 12px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.07em;
-      color: var(--muted);
-      margin: 26px 0 12px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .upload-box {
-      border: 1.5px dashed var(--border-strong);
-      border-radius: var(--radius);
-      padding: 20px 24px;
-      background: var(--surface);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 20px;
-      flex-wrap: wrap;
-      cursor: pointer;
-    }
-    .upload-box:hover, .upload-box.dragover { border-color: var(--accent); background: var(--accent-soft); }
-    .upload-left { display: flex; align-items: center; gap: 14px; }
-    .upload-icon {
-      width: 42px; height: 42px; border-radius: 10px; background: #fff;
-      border: 1px solid var(--border); display: grid; place-items: center; flex-shrink: 0;
-    }
-    .upload-title { font-weight: 600; font-size: 14px; margin: 0 0 2px; }
-    .upload-sub { font-size: 12.5px; color: var(--muted); margin: 0; }
-    .file-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
-    .file-chip { font-size: 11.5px; padding: 2px 9px; border: 1px solid var(--border); border-radius: 999px; background: #fff; }
-
-    .btn {
-      appearance: none;
-      border: 1px solid var(--text);
-      background: var(--text);
-      color: #fff;
-      padding: 8px 14px;
-      border-radius: var(--radius-sm);
-      font-family: inherit;
-      font-size: 12.5px;
-      font-weight: 600;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .btn:hover { opacity: 0.88; }
-    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .btn-accent { background: var(--accent); border-color: var(--accent); }
-    .btn-outline { background: #fff; color: var(--text); border-color: var(--border-strong); }
-
-    .demo-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
-    @media (max-width: 1024px) { .demo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    @media (max-width: 600px) { .demo-grid { grid-template-columns: 1fr; } }
-
-    .demo-card {
-      text-align: start;
-      background: #fff;
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 14px;
-      cursor: pointer;
-      font-family: inherit;
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
-    }
-    .demo-card:hover { border-color: var(--text); }
-    .demo-card.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
-    .demo-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-    .syn-tag { font-size: 10px; font-weight: 700; letter-spacing: 0.06em; color: var(--muted); border: 1px solid var(--border); padding: 2px 6px; border-radius: 4px; }
-    .score-chip { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); }
-    .score-chip.held { color: var(--accent); background: var(--accent-soft); border-color: var(--accent-border); }
-    .demo-name { font-size: 14px; font-weight: 700; }
-    .demo-sector { font-size: 12px; color: var(--muted); }
-    .demo-outcome { margin-top: auto; padding-top: 8px; border-top: 1px solid var(--border); font-size: 12px; font-weight: 600; }
-    .demo-outcome.held { color: var(--accent); }
-
-    .workspace { display: grid; grid-template-columns: 350px minmax(0, 1fr); gap: 18px; margin-top: 22px; align-items: start; }
-    @media (max-width: 960px) { .workspace { grid-template-columns: 1fr; } }
-
-    .card { background: #fff; border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-top: 18px; }
-    .workspace .card { margin-top: 0; }
-    .card-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
-    .card-title { margin: 0; font-size: 15px; font-weight: 700; display: inline-flex; align-items: center; gap: 7px; }
-    .card-sub { font-size: 12px; color: var(--muted); }
-
-    .ring-wrap { display: flex; flex-direction: column; align-items: center; padding: 6px 0 16px; }
-    .ring-svg-box { position: relative; width: 176px; height: 176px; }
-    .ring-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-    .ring-score { font-size: 46px; font-weight: 800; letter-spacing: -0.04em; line-height: 1; }
-    .ring-denom { font-size: 12px; color: var(--muted); margin-top: 4px; }
-    .status-badge {
-      margin-top: 12px; display: inline-flex; align-items: center; gap: 5px;
-      padding: 4px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
-      letter-spacing: 0.05em; border: 1px solid var(--text); background: var(--text); color: #fff;
-    }
-    .status-badge.hold, .status-badge.declined, .status-badge.rejected { background: var(--accent); border-color: var(--accent); }
-    .status-badge.conditional, .status-badge.pending_review { background: #fff; color: var(--text); border-color: var(--text); }
-
-    .offer-box { border-top: 1px solid var(--border); padding-top: 14px; margin-top: 4px; }
-    .offer-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 4px; }
-    .offer-amount { font-size: 26px; font-weight: 800; margin: 0; }
-    .offer-meta { margin-top: 8px; font-size: 12px; color: var(--muted); display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .offer-meta strong { display: block; color: var(--text); font-size: 13px; }
-    .hold-banner {
-      background: var(--accent-soft); border: 1px solid var(--accent-border); border-left: 3px solid var(--accent);
-      border-radius: var(--radius-sm); padding: 12px 14px; font-size: 12.5px;
-    }
-    .hold-banner strong { color: var(--accent); display: block; margin-bottom: 3px; }
-    .flags-list { margin: 12px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
-    .flags-list li { font-size: 12px; padding: 7px 10px; border: 1px solid var(--accent-border); background: var(--accent-soft); border-radius: 6px; }
-
-    .factor-list { display: flex; flex-direction: column; gap: 12px; }
-    .factor-item { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px 14px; }
-    .factor-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 7px; }
-    .factor-name { font-weight: 600; font-size: 13.5px; }
-    .factor-score { font-weight: 700; font-variant-numeric: tabular-nums; }
-    .bar-track { height: 6px; border-radius: 999px; background: #efefef; overflow: hidden; margin-bottom: 8px; }
-    .bar-fill { height: 100%; background: var(--text); border-radius: 999px; transition: width 0.35s ease; }
-    .bar-fill.flagged { background: var(--accent); }
-    .factor-bottom { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
-    .source-chip { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: var(--text); background: var(--surface); border: 1px solid var(--border); padding: 2px 7px; border-radius: 4px; }
-
-    /* Submit bar */
-    .submit-bar {
-      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px 14px;
-    }
-    .input-text {
-      flex: 1; min-width: 220px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
-      padding: 8px 12px; font-family: inherit; font-size: 13px; background: #fff; color: var(--text);
-    }
-    .submit-ok { margin-top: 8px; font-size: 12.5px; font-weight: 600; color: var(--text); display: none; }
-    .submit-ok.show { display: block; }
-
-    /* Checklist table */
-    .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-    th, td { text-align: start; padding: 10px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
-    th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 700; background: var(--surface); }
-    .doc-status { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border); display: inline-block; }
-    .doc-status.verified { background: var(--text); color: #fff; border-color: var(--text); }
-    .doc-status.review, .doc-status.missing { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-border); }
-    .masked-id { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; letter-spacing: 0.03em; }
-
-    /* Memo Panel */
-    .memo-controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
-    .segmented { display: inline-flex; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); overflow: hidden; }
-    .segmented button { appearance: none; border: 0; background: #fff; padding: 7px 14px; font-family: inherit; font-size: 12.5px; font-weight: 600; color: var(--muted); cursor: pointer; }
-    .segmented button + button { border-left: 1px solid var(--border); }
-    .segmented button.active { background: var(--text); color: #fff; }
-    .memo-body {
-      white-space: pre-wrap; font-size: 13.5px; line-height: 1.65; background: var(--surface);
-      border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 16px 18px; min-height: 140px;
-    }
-
-    /* Manager View */
-    .kpi-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
-    @media (max-width: 1024px) { .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-    @media (max-width: 600px) { .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    .kpi-card { background: #fff; border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; }
-    .kpi-val { font-size: 24px; font-weight: 800; letter-spacing: -0.03em; }
-    .kpi-val.accent { color: var(--accent); }
-    .kpi-lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; margin-top: 2px; }
-
-    .charts-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-    @media (max-width: 860px) { .charts-grid { grid-template-columns: 1fr; } }
-    .chart-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; font-size: 12.5px; }
-    .chart-lbl { width: 115px; flex-shrink: 0; color: var(--muted); font-weight: 500; }
-    .chart-bar-bg { flex: 1; height: 10px; background: #efefef; border-radius: 999px; overflow: hidden; }
-    .chart-bar-fg { height: 100%; background: var(--text); border-radius: 999px; }
-    .chart-bar-fg.accent { background: var(--accent); }
-    .chart-val { width: 70px; text-align: end; font-weight: 700; font-variant-numeric: tabular-nums; }
-
-    .mgr-split { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(300px, 0.85fr); gap: 16px; align-items: start; }
-    @media (max-width: 960px) { .mgr-split { grid-template-columns: 1fr; } }
-
-    .audit-list { list-style: none; padding: 0; margin: 10px 0 0; display: flex; flex-direction: column; gap: 8px; }
-    .audit-list li { border: 1px solid var(--border); background: var(--surface); border-radius: 6px; padding: 8px 10px; font-size: 12px; }
-    .audit-meta { color: var(--muted); font-size: 11px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
-
-    .hidden { display: none !important; }
-    .error-toast { margin-top: 10px; padding: 10px 14px; border: 1px solid var(--accent-border); background: var(--accent-soft); border-radius: var(--radius-sm); color: var(--accent); font-size: 12.5px; display: none; }
-    .error-toast.show { display: block; }
-    footer { margin-top: 38px; padding-top: 16px; border-top: 1px solid var(--border); color: var(--muted); font-size: 12px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-  </style>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,300..600,0..1,-50..200&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
   <header>
     <div class="header-inner">
-      <a class="logo" href="/">
-        <svg width="26" height="26" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+      <a class="logo" id="logoBtn" href="#landing">
+        <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
           <rect x="1" y="1" width="26" height="26" rx="7" fill="#111111" />
           <path d="M15.8 5.5L8.5 15.2H13.7L12.2 22.5L19.5 12.8H14.3L15.8 5.5Z" fill="#C7302B" />
         </svg>
         <div class="logo-wordmark">EasyLoan <span>AI</span></div>
       </a>
 
-      <div class="header-controls">
-        <div class="role-toggle" role="tablist">
-          <button type="button" class="role-btn active" id="roleOwnerBtn">
-            <span class="material-symbols-outlined">storefront</span>
-            <span data-i18n="role_owner"></span>
-          </button>
-          <button type="button" class="role-btn" id="roleManagerBtn">
-            <span class="material-symbols-outlined">account_balance</span>
-            <span data-i18n="role_manager"></span>
-          </button>
-        </div>
+      <nav class="nav-links" aria-label="Main navigation">
+        <button type="button" class="nav-btn active" id="navLandingBtn">
+          <span class="material-symbols-outlined">home</span>
+          <span data-i18n="nav_home"></span>
+        </button>
+        <button type="button" class="nav-btn" id="navOwnerBtn">
+          <span class="material-symbols-outlined">storefront</span>
+          <span data-i18n="nav_owner"></span>
+        </button>
+        <button type="button" class="nav-btn" id="navManagerBtn">
+          <span class="material-symbols-outlined">account_balance</span>
+          <span data-i18n="nav_manager"></span>
+        </button>
+      </nav>
 
-        <label class="lang-wrap" aria-label="Language selector">
+      <div class="header-right">
+        <label class="lang-wrap" aria-label="Language picker">
           <span class="material-symbols-outlined">translate</span>
           <select id="langSelect"></select>
         </label>
-
         <span class="pill" id="modePill"><span class="pill-dot"></span><span id="modeText"></span></span>
+        <span class="pill hidden" id="userBadge"></span>
+        <button type="button" class="btn btn-outline btn-sm" id="openAuthBtn" data-i18n="btn_signin"></button>
+        <button type="button" class="btn btn-outline btn-sm hidden" id="signOutBtn" data-i18n="btn_signout"></button>
       </div>
     </div>
   </header>
 
   <main class="container">
-    <!-- OWNER VIEW -->
-    <div id="ownerView">
-      <section class="hero">
-        <div>
-          <h1 data-i18n="hero_title"></h1>
-          <p data-i18n="hero_desc"></p>
-        </div>
-        <div class="hero-stats">
-          <div>
-            <div class="stat-num">Rs 30L Cr</div>
-            <div class="stat-lbl" data-i18n="stat_gap_lbl"></div>
-          </div>
-          <div>
-            <div class="stat-num">~33%</div>
-            <div class="stat-lbl" data-i18n="stat_trade_lbl"></div>
-          </div>
-        </div>
-      </section>
+    <!-- ==================== LANDING VIEW ==================== -->
+    <section id="landingView" class="landing-hero">
+      <div class="eyebrow" data-i18n="landing_eyebrow"></div>
 
-      <div class="section-title">
-        <span class="material-symbols-outlined">upload_file</span>
-        <span data-i18n="step_upload"></span>
+      <div class="story-grid">
+        <article class="story-card">
+          <div class="story-num">01 / PROBLEM</div>
+          <h2 data-i18n="beat1_title"></h2>
+          <p data-i18n="beat1_desc"></p>
+        </article>
+        <article class="story-card">
+          <div class="story-num">02 / SOLUTION</div>
+          <h2 data-i18n="beat2_title"></h2>
+          <p data-i18n="beat2_desc"></p>
+        </article>
+        <article class="story-card">
+          <div class="story-num">03 / IMPACT</div>
+          <h2 data-i18n="beat3_title"></h2>
+          <p data-i18n="beat3_desc"></p>
+        </article>
       </div>
-      <div class="upload-box" id="uploadBox" role="button" tabindex="0">
-        <input type="file" id="fileInput" multiple accept=".pdf,.csv,.json,.txt" hidden />
-        <div class="upload-left">
-          <div class="upload-icon"><span class="material-symbols-outlined">document_scanner</span></div>
-          <div>
-            <p class="upload-title" data-i18n="upload_title"></p>
-            <p class="upload-sub" data-i18n="upload_sub"></p>
-            <div class="file-chips" id="fileChips"></div>
-          </div>
-        </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button type="button" class="btn btn-outline" id="browseBtn" data-i18n="btn_choose"></button>
-          <button type="button" class="btn btn-accent" id="analyzeBtn" disabled data-i18n="btn_analyze"></button>
-        </div>
-      </div>
-      <div class="error-toast" id="errorToast"></div>
 
-      <div class="section-title">
-        <span class="material-symbols-outlined">storefront</span>
-        <span data-i18n="step_demos"></span>
+      <div class="cta-strip">
+        <div class="cta-actions">
+          <button type="button" class="btn btn-accent" id="heroDemoOwnerBtn">
+            <span class="material-symbols-outlined">storefront</span>
+            <span data-i18n="btn_demo_owner"></span>
+          </button>
+          <button type="button" class="btn" id="heroDemoManagerBtn">
+            <span class="material-symbols-outlined">account_balance</span>
+            <span data-i18n="btn_demo_manager"></span>
+          </button>
+          <button type="button" class="btn btn-outline" id="heroSignInBtn">
+            <span class="material-symbols-outlined">login</span>
+            <span data-i18n="btn_signin"></span>
+          </button>
+        </div>
+        <p class="cta-note" data-i18n="hero_cta_note"></p>
       </div>
-      <div class="demo-grid" id="demoGrid"></div>
 
-      <section class="workspace">
-        <div class="card">
-          <div class="card-header">
+      <div class="source-banner" data-i18n="source_line"></div>
+
+      <!-- Thin-line SVG Illustrations -->
+      <div class="illus-strip">
+        <div class="illus-card">
+          <svg width="46" height="46" viewBox="0 0 48 48" fill="none" stroke="#111111" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 18L10 9H38L41 18" />
+            <path d="M7 18C7 21 10 23 13 23C16 23 18 21 18 18C18 21 21 23 24 23C27 23 30 21 30 18C30 21 32 23 35 23C38 23 41 21 41 18" stroke="#C7302B" />
+            <path d="M10 23V39H38V23" />
+            <rect x="19" y="29" width="10" height="10" />
+          </svg>
+          <span data-i18n="illus_kirana"></span>
+        </div>
+        <div class="illus-card">
+          <svg width="46" height="46" viewBox="0 0 48 48" fill="none" stroke="#111111" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14 8H29L36 15V40H14V8Z" />
+            <path d="M29 8V15H36" />
+            <line x1="10" y1="24" x2="38" y2="24" stroke="#C7302B" />
+            <line x1="18" y1="30" x2="31" y2="30" />
+            <line x1="18" y1="35" x2="26" y2="35" />
+          </svg>
+          <span data-i18n="illus_scan"></span>
+        </div>
+        <div class="illus-card">
+          <svg width="46" height="46" viewBox="0 0 48 48" fill="none" stroke="#111111" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M24 7L38 13V24C38 33 31 39 24 42C17 39 10 33 10 24V13L24 7Z" />
+            <path d="M18 24L22.5 28.5L31 19.5" stroke="#C7302B" stroke-width="2" />
+          </svg>
+          <span data-i18n="illus_shield"></span>
+        </div>
+        <div class="illus-card">
+          <svg width="46" height="46" viewBox="0 0 48 48" fill="none" stroke="#111111" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M8 18L24 9L40 18H8Z" />
+            <line x1="13" y1="18" x2="13" y2="35" />
+            <line x1="20.5" y1="18" x2="20.5" y2="35" />
+            <line x1="27.5" y1="18" x2="27.5" y2="35" />
+            <line x1="35" y1="18" x2="35" y2="35" />
+            <line x1="7" y1="39" x2="41" y2="39" stroke="#C7302B" stroke-width="2" />
+          </svg>
+          <span data-i18n="illus_bank"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== OWNER WORKSPACE ==================== -->
+    <section id="ownerView" class="hidden">
+      <div class="subtabs">
+        <div class="segmented" role="tablist">
+          <button type="button" class="active" id="ownerTabApply" data-i18n="owner_tab_apply"></button>
+          <button type="button" id="ownerTabStatus" data-i18n="owner_tab_status"></button>
+        </div>
+        <div class="pill" id="ownerSessionPill"></div>
+      </div>
+
+      <div id="ownerApplyPane">
+        <div class="section-title">
+          <span class="material-symbols-outlined">upload_file</span>
+          <span data-i18n="step_upload"></span>
+        </div>
+        <div class="upload-box" id="uploadBox" role="button" tabindex="0">
+          <input type="file" id="fileInput" multiple accept=".pdf,.csv,.json,.txt" hidden />
+          <div class="upload-left">
+            <div class="upload-icon"><span class="material-symbols-outlined">document_scanner</span></div>
             <div>
-              <h2 class="card-title" id="bizName">—</h2>
-              <div class="card-sub" id="bizMeta"></div>
+              <p class="upload-title" data-i18n="upload_title"></p>
+              <p class="upload-sub" data-i18n="upload_sub"></p>
+              <div class="file-chips" id="fileChips"></div>
             </div>
-            <span class="syn-tag" id="synBadge"></span>
           </div>
-
-          <div class="ring-wrap">
-            <div class="ring-svg-box">
-              <svg width="176" height="176" viewBox="0 0 184 184" aria-hidden="true">
-                <circle cx="92" cy="92" r="78" fill="none" stroke="#efefef" stroke-width="12" />
-                <circle id="scoreArc" cx="92" cy="92" r="78" fill="none" stroke="#111111" stroke-width="12"
-                        stroke-linecap="round" stroke-dasharray="490.09" stroke-dashoffset="490.09"
-                        transform="rotate(-90 92 92)" style="transition: stroke-dashoffset 0.5s ease, stroke 0.25s ease;" />
-              </svg>
-              <div class="ring-center">
-                <div class="ring-score" id="scoreNum">—</div>
-                <div class="ring-denom" data-i18n="out_of_100"></div>
-              </div>
-            </div>
-            <span class="status-badge" id="statusBadge"></span>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline" id="browseBtn" data-i18n="btn_choose"></button>
+            <button type="button" class="btn btn-accent" id="analyzeBtn" disabled data-i18n="btn_analyze"></button>
           </div>
-
-          <div class="offer-box" id="offerBox"></div>
-          <ul class="flags-list" id="flagsList"></ul>
         </div>
+        <div class="extract-progress hidden" id="extractProgress">
+          <span class="material-symbols-outlined" style="color:#C7302B;">document_scanner</span>
+          <span id="extractProgressText"></span>
+        </div>
+        <div class="error-toast" id="ownerError"></div>
 
-        <div class="card">
+        <!-- Downloadable Sample Packs -->
+        <div class="section-title">
+          <span class="material-symbols-outlined">download</span>
+          <span data-i18n="step_samples"></span>
+        </div>
+        <p class="card-sub" style="margin:0 0 10px;" data-i18n="samples_sub"></p>
+        <div class="sample-grid" id="sampleGrid"></div>
+
+        <!-- 5 Demo Business Cards -->
+        <div class="section-title">
+          <span class="material-symbols-outlined">storefront</span>
+          <span data-i18n="step_demos"></span>
+        </div>
+        <div class="demo-grid" id="demoGrid"></div>
+
+        <!-- Score Ring + Factor Breakdown -->
+        <section class="workspace">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title" id="bizName">—</h2>
+                <div class="card-sub" id="bizMeta"></div>
+              </div>
+              <span class="syn-tag" id="synBadge"></span>
+            </div>
+
+            <div class="ring-wrap">
+              <div class="ring-svg-box">
+                <svg width="180" height="180" viewBox="0 0 184 184" aria-hidden="true">
+                  <circle cx="92" cy="92" r="78" fill="none" stroke="#eceae5" stroke-width="12" />
+                  <circle id="scoreArc" cx="92" cy="92" r="78" fill="none" stroke="#111111" stroke-width="12"
+                          stroke-linecap="round" stroke-dasharray="490.09" stroke-dashoffset="490.09"
+                          transform="rotate(-90 92 92)" style="transition: stroke-dashoffset 0.65s cubic-bezier(.22,1,.36,1), stroke 0.25s ease;" />
+                </svg>
+                <div class="ring-center">
+                  <div class="ring-score" id="scoreNum">—</div>
+                  <div class="ring-denom" data-i18n="out_of_100"></div>
+                </div>
+              </div>
+              <span class="status-badge" id="statusBadge"></span>
+            </div>
+
+            <div class="offer-box" id="offerBox"></div>
+            <ul class="flags-list" id="flagsList"></ul>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">
+                  <span class="material-symbols-outlined">speed</span>
+                  <span data-i18n="factors_title"></span>
+                </h2>
+                <div class="card-sub" data-i18n="factors_sub"></div>
+              </div>
+              <span class="source-chip" id="mismatchChip"></span>
+            </div>
+            <div class="factor-list" id="factorList"></div>
+          </div>
+        </section>
+
+        <!-- Government Document Checklist -->
+        <section class="card">
           <div class="card-header">
             <div>
               <h2 class="card-title">
-                <span class="material-symbols-outlined">speed</span>
-                <span data-i18n="factors_title"></span>
+                <span class="material-symbols-outlined">verified</span>
+                <span data-i18n="checklist_title"></span>
               </h2>
-              <div class="card-sub" data-i18n="factors_sub"></div>
+              <div class="card-sub" data-i18n="checklist_sub"></div>
             </div>
-            <span class="source-chip" id="mismatchChip"></span>
+            <span class="source-chip" id="docReadyChip"></span>
           </div>
-          <div class="factor-list" id="factorList"></div>
-        </div>
-      </section>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Document</th>
+                  <th>Status</th>
+                  <th>Masked ID</th>
+                  <th>Impact / Missing</th>
+                </tr>
+              </thead>
+              <tbody id="checklistBody"></tbody>
+            </table>
+          </div>
+        </section>
 
-      <!-- Submit to Bank -->
-      <section class="card">
-        <div class="card-header" style="margin-bottom:10px;">
-          <div>
-            <h2 class="card-title">
+        <!-- Memo Panel -->
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">
+                <span class="material-symbols-outlined">translate</span>
+                <span data-i18n="memo_title"></span>
+              </h2>
+              <div class="card-sub" data-i18n="memo_sub"></div>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" id="regenMemoBtn" data-i18n="btn_regen"></button>
+          </div>
+          <div class="memo-controls">
+            <div class="segmented" role="tablist">
+              <button type="button" class="active" data-memo-tab="owner" data-i18n="tab_owner"></button>
+              <button type="button" data-memo-tab="officer" data-i18n="tab_officer"></button>
+            </div>
+            <span class="source-chip" id="memoSourceNote"></span>
+          </div>
+          <div class="memo-body" id="memoBody"></div>
+        </section>
+
+        <!-- Submit Application -->
+        <section class="card card-warm">
+          <div class="card-header" style="margin-bottom:10px;">
+            <div>
+              <h2 class="card-title">
+                <span class="material-symbols-outlined">approval</span>
+                <span data-i18n="submit_title"></span>
+              </h2>
+              <div class="card-sub" data-i18n="submit_sub"></div>
+            </div>
+          </div>
+          <div class="submit-bar">
+            <input type="text" class="input-text" id="ownerNotesInput" />
+            <button type="button" class="btn btn-accent" id="submitAppBtn">
               <span class="material-symbols-outlined">approval</span>
-              <span data-i18n="submit_title"></span>
-            </h2>
-            <div class="card-sub" data-i18n="submit_sub"></div>
+              <span data-i18n="btn_submit"></span>
+            </button>
           </div>
-        </div>
-        <div class="submit-bar">
-          <input type="text" class="input-text" id="ownerNotesInput" />
-          <button type="button" class="btn btn-accent" id="submitAppBtn">
-            <span class="material-symbols-outlined">approval</span>
-            <span data-i18n="btn_submit"></span>
-          </button>
-        </div>
-        <div class="submit-ok" id="submitOk"></div>
-      </section>
+          <div class="submit-ok" id="submitOk"></div>
+        </section>
+      </div>
 
-      <!-- Government Document Checklist -->
-      <section class="card">
-        <div class="card-header">
-          <div>
-            <h2 class="card-title">
-              <span class="material-symbols-outlined">verified</span>
-              <span data-i18n="checklist_title"></span>
-            </h2>
-            <div class="card-sub" data-i18n="checklist_sub"></div>
+      <!-- Owner Status Tracking Pane -->
+      <div id="ownerStatusPane" class="hidden">
+        <section class="card" style="margin-top:0;">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">
+                <span class="material-symbols-outlined">fact_check</span>
+                <span data-i18n="status_title"></span>
+              </h2>
+              <div class="card-sub" data-i18n="status_sub"></div>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" id="refreshMyAppsBtn">Refresh</button>
           </div>
-          <span class="source-chip" id="docReadyChip"></span>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>Document</th>
-                <th>Status</th>
-                <th>Masked ID</th>
-                <th>Impact / Missing</th>
-              </tr>
-            </thead>
-            <tbody id="checklistBody"></tbody>
-          </table>
-        </div>
-      </section>
+          <div id="myAppsContainer"></div>
+        </section>
+      </div>
+    </section>
 
-      <!-- Memo Panel -->
-      <section class="card">
-        <div class="card-header">
-          <div>
-            <h2 class="card-title">
-              <span class="material-symbols-outlined">translate</span>
-              <span data-i18n="memo_title"></span>
-            </h2>
-            <div class="card-sub" data-i18n="memo_sub"></div>
-          </div>
-          <button type="button" class="btn btn-outline" id="regenMemoBtn" data-i18n="btn_regen"></button>
-        </div>
-        <div class="memo-controls">
-          <div class="segmented" role="tablist">
-            <button type="button" class="active" data-tab="owner" data-i18n="tab_owner"></button>
-            <button type="button" data-tab="officer" data-i18n="tab_officer"></button>
-          </div>
-          <span class="source-chip" id="memoSourceNote"></span>
-        </div>
-        <div class="memo-body" id="memoBody"></div>
-      </section>
-    </div>
-
-    <!-- BANK MANAGER VIEW -->
-    <div id="managerView" class="hidden">
-      <section class="hero">
+    <!-- ==================== BANK MANAGER VIEW ==================== -->
+    <section id="managerView" class="hidden">
+      <div class="card-header" style="margin-top:26px;">
         <div>
-          <h1 data-i18n="mgr_title"></h1>
-          <p data-i18n="mgr_sub"></p>
+          <h1 style="margin:0 0 4px;font-size:26px;font-weight:800;letter-spacing:-0.03em;" data-i18n="mgr_title"></h1>
+          <div class="card-sub" data-i18n="mgr_sub"></div>
         </div>
-        <div class="pill" id="persistencePill"></div>
-      </section>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <span class="pill" id="persistencePill"></span>
+          <button type="button" class="btn btn-outline btn-sm" id="refreshMgrBtn">Refresh</button>
+        </div>
+      </div>
 
       <div class="kpi-grid" id="kpiGrid"></div>
 
@@ -594,13 +384,21 @@
         </div>
       </div>
 
-      <div class="mgr-split" style="margin-top:18px;">
+      <!-- Queue + Inspector -->
+      <div class="mgr-split">
         <div class="card" style="margin-top:0;">
           <div class="card-header">
             <h3 class="card-title">
               <span class="material-symbols-outlined">approval</span>
               <span data-i18n="queue_title"></span>
             </h3>
+            <div class="segmented" id="queueFilterBar">
+              <button type="button" class="active" data-qfilter="ALL">All</button>
+              <button type="button" data-qfilter="PENDING_REVIEW">Pending</button>
+              <button type="button" data-qfilter="HOLD">Hold</button>
+              <button type="button" data-qfilter="APPROVED">Approved</button>
+              <button type="button" data-qfilter="REJECTED">Rejected</button>
+            </div>
           </div>
           <div class="table-wrap">
             <table>
@@ -619,510 +417,79 @@
           </div>
         </div>
 
-        <div class="card" style="margin-top:0;" id="decisionPanel">
-          <h3 class="card-title" style="margin-bottom:10px;">
-            <span class="material-symbols-outlined">verified</span>
-            <span data-i18n="decision_title"></span>
-          </h3>
-          <div id="selectedAppSummary" class="card-sub" style="margin-bottom:10px;"></div>
-          <textarea id="decisionReason" rows="3" class="input-text" style="width:100%;resize:vertical;"></textarea>
-          <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
-            <button type="button" class="btn" id="mgrApproveBtn" data-i18n="btn_approve"></button>
-            <button type="button" class="btn btn-accent" id="mgrHoldBtn" data-i18n="btn_hold"></button>
-            <button type="button" class="btn btn-outline" id="mgrRejectBtn" data-i18n="btn_reject"></button>
+        <!-- Application Inspector & Decision Panel -->
+        <div class="card" style="margin-top:0;">
+          <div class="card-header">
+            <h3 class="card-title">
+              <span class="material-symbols-outlined">verified</span>
+              <span data-i18n="inspector_title"></span>
+            </h3>
+            <span class="syn-tag" id="inspBadge"></span>
           </div>
-          <div class="error-toast" id="mgrError"></div>
-          <div class="section-title" style="margin-top:18px;margin-bottom:6px;" data-i18n="audit_title"></div>
-          <ul class="audit-list" id="auditList"></ul>
+          <div id="inspectorContent"></div>
+
+          <div id="decisionControls" class="hidden" style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border);">
+            <div class="section-title" style="margin-top:0;" data-i18n="decision_title"></div>
+            <textarea id="decisionReason" rows="3" class="input-text" style="width:100%;resize:vertical;"></textarea>
+            <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+              <button type="button" class="btn" id="mgrApproveBtn" data-i18n="btn_approve"></button>
+              <button type="button" class="btn btn-accent" id="mgrHoldBtn" data-i18n="btn_hold"></button>
+              <button type="button" class="btn btn-outline" id="mgrRejectBtn" data-i18n="btn_reject"></button>
+            </div>
+            <div class="error-toast" id="mgrError"></div>
+            <div class="section-title" style="margin-top:18px;margin-bottom:6px;" data-i18n="audit_title"></div>
+            <ul class="audit-list" id="auditList"></ul>
+          </div>
         </div>
       </div>
-    </div>
+    </section>
 
     <footer>
-      <span data-i18n="footer_src"></span>
+      <span data-i18n="source_line"></span>
       <span data-i18n="footer_note"></span>
     </footer>
   </main>
 
+  <!-- ==================== AUTH MODAL ==================== -->
+  <div class="modal-backdrop hidden" id="authModal" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 data-i18n="auth_title"></h3>
+        <button type="button" class="close-btn" id="closeAuthBtn" aria-label="Close">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+      <p class="card-sub" data-i18n="auth_sub"></p>
+
+      <div style="display:flex;gap:8px;margin-top:14px;">
+        <button type="button" class="btn btn-accent" style="flex:1;" id="modalDemoOwnerBtn" data-i18n="btn_demo_owner"></button>
+        <button type="button" class="btn" style="flex:1;" id="modalDemoManagerBtn" data-i18n="btn_demo_manager"></button>
+      </div>
+
+      <div class="divider" data-i18n="auth_or"></div>
+
+      <button type="button" class="btn btn-outline" style="width:100%;" id="googleSignInBtn">
+        <span class="material-symbols-outlined">account_circle</span>
+        <span data-i18n="auth_google"></span>
+      </button>
+
+      <form class="auth-form" id="emailAuthForm">
+        <input type="text" class="input-text" id="authNameInput" />
+        <input type="email" class="input-text" id="authEmailInput" required />
+        <input type="password" class="input-text" id="authPassInput" minlength="6" required />
+        <label class="card-sub" data-i18n="auth_role_lbl"></label>
+        <div class="segmented" style="width:100%;">
+          <button type="button" class="active" style="flex:1;" data-auth-role="business_owner" data-i18n="auth_role_owner"></button>
+          <button type="button" style="flex:1;" data-auth-role="bank_manager" data-i18n="auth_role_manager"></button>
+        </div>
+        <button type="submit" class="btn" style="width:100%;margin-top:4px;" data-i18n="auth_submit"></button>
+      </form>
+      <div class="error-toast" id="authError"></div>
+      <p class="card-sub" id="authProviderNote" style="margin-top:10px;font-size:11.5px;"></p>
+    </div>
+  </div>
+
   <script src="/static/translations.js"></script>
-  <script>
-    const CIRC = 2 * Math.PI * 78;
-    const state = {
-      role: 'owner',
-      lang: 'en',
-      demos: [],
-      selectedFiles: [],
-      activeDemoId: null,
-      activeBusinessData: null,
-      currentResult: null,
-      memo: null,
-      activeTab: 'owner',
-      applications: [],
-      selectedAppId: null,
-      health: null,
-    };
-
-    const $ = (id) => document.getElementById(id);
-
-    function t(key) {
-      const dict = (window.EASYLOAN_I18N && window.EASYLOAN_I18N[state.lang]) || {};
-      const en = (window.EASYLOAN_I18N && window.EASYLOAN_I18N.en) || {};
-      return dict[key] || en[key] || key;
-    }
-
-    function applyTranslations() {
-      const langMeta = (window.EASYLOAN_LANGUAGES || []).find((l) => l.code === state.lang) || { dir: 'ltr' };
-      document.documentElement.lang = state.lang;
-      document.documentElement.dir = langMeta.dir || 'ltr';
-      document.querySelectorAll('[data-i18n]').forEach((el) => {
-        el.textContent = t(el.dataset.i18n);
-      });
-      $('ownerNotesInput').placeholder = t('submit_note_ph');
-      $('decisionReason').placeholder = t('decision_reason_ph');
-      if (state.health) {
-        $('modeText').textContent = state.health.gemini_configured
-          ? `${t('mode_live')} · ${state.health.gemini_model}`
-          : t('mode_demo');
-        const p = state.health.persistence || {};
-        $('persistencePill').textContent = `${t('persistence_lbl')}: ${p.mode || 'in_memory'}`;
-      } else {
-        $('modeText').textContent = t('mode_checking');
-      }
-      if (state.currentResult) {
-        $('mismatchChip').textContent = `${t('mismatch_lbl')}: ${Math.round(state.currentResult.gst_bank_mismatch_pct || 0)}%`;
-      }
-      if (state.memo) renderMemo();
-    }
-
-    function fmtINR(n) {
-      const val = Math.round(Number(n || 0));
-      if (val >= 100000) return `Rs ${(val / 100000).toFixed(1)} lakh`;
-      return `Rs ${val.toLocaleString('en-IN')}`;
-    }
-
-    function formatMetrics(f) {
-      const m = f.metrics || {};
-      switch (f.key) {
-        case 'cashflow_stability': return `CV ${m.inflow_volatility_cv} · ${m.positive_cashflow_months}/${m.months_analyzed} months`;
-        case 'repayment_capacity': return `Inflow ${fmtINR(m.avg_monthly_inflow)} · Outflow ${fmtINR(m.avg_monthly_outflow)} · EMI ${fmtINR(m.existing_monthly_emi)} · Surplus ${fmtINR(m.verified_monthly_surplus)}`;
-        case 'customer_concentration': return `Top 1: ${m.top_customer_share_pct}% · Top 3: ${m.top_3_customers_share_pct}%`;
-        case 'banking_discipline': return `Bounces (6m): ${m.cheque_bounces_6m} · Avg Bal: ${fmtINR(m.avg_monthly_balance)}`;
-        case 'documentation_integrity': return `GST ${fmtINR(m.gst_sales_annual)} vs Bank ${fmtINR(m.bank_deposits_annual)} · ${Math.round(m.gst_bank_mismatch_pct)}% · ${m.docs_submitted_count}/3`;
-        default: return '';
-      }
-    }
-
-    function showError(id, msg) {
-      const el = $(id);
-      if (!msg) { el.textContent = ''; el.classList.remove('show'); return; }
-      el.textContent = msg;
-      el.classList.add('show');
-    }
-
-    function initLangPicker() {
-      const sel = $('langSelect');
-      sel.innerHTML = '';
-      (window.EASYLOAN_LANGUAGES || []).forEach((l) => {
-        const opt = document.createElement('option');
-        opt.value = l.code;
-        opt.textContent = l.native;
-        sel.appendChild(opt);
-      });
-      sel.value = state.lang;
-      sel.addEventListener('change', async () => {
-        state.lang = sel.value;
-        applyTranslations();
-        if (state.currentResult) await fetchMemo(state.currentResult);
-      });
-    }
-
-    function setRole(role) {
-      state.role = role;
-      $('roleOwnerBtn').classList.toggle('active', role === 'owner');
-      $('roleManagerBtn').classList.toggle('active', role === 'manager');
-      $('ownerView').classList.toggle('hidden', role !== 'owner');
-      $('managerView').classList.toggle('hidden', role !== 'manager');
-      if (role === 'manager') loadManagerData();
-    }
-
-    function renderDemos() {
-      const grid = $('demoGrid');
-      grid.innerHTML = '';
-      state.demos.forEach((d) => {
-        const p = d.preview;
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'demo-card' + (state.activeDemoId === d.id ? ' active' : '');
-        btn.onclick = () => selectDemo(d.id);
-        const top = document.createElement('div');
-        top.className = 'demo-top';
-        const tag = document.createElement('span');
-        tag.className = 'syn-tag';
-        tag.textContent = t('badge_synthetic');
-        const sc = document.createElement('span');
-        sc.className = 'score-chip' + (p.held ? ' held' : '');
-        sc.textContent = `${p.total_score}/100`;
-        top.append(tag, sc);
-        const name = document.createElement('div'); name.className = 'demo-name'; name.textContent = d.business_name;
-        const sector = document.createElement('div'); sector.className = 'demo-sector'; sector.textContent = `${d.sector} · ${d.location}`;
-        const out = document.createElement('div');
-        out.className = 'demo-outcome' + (p.held ? ' held' : '');
-        out.textContent = p.held
-          ? `HELD · ${Math.round(p.gst_bank_mismatch_pct)}%`
-          : (p.loan_recommendation ? `${p.loan_recommendation.recommended_amount_display} / ${p.loan_recommendation.tenure_months}m` : p.status);
-        btn.append(top, name, sector, out);
-        grid.appendChild(btn);
-      });
-    }
-
-    function renderChecklist(chk) {
-      if (!chk) return;
-      $('docReadyChip').textContent = `${t('checklist_ready')}: ${chk.readiness_pct}%`;
-      const tbody = $('checklistBody');
-      tbody.innerHTML = '';
-      (chk.items || []).forEach((item, idx) => {
-        const tr = document.createElement('tr');
-        const tdIdx = document.createElement('td'); tdIdx.textContent = String(idx + 1);
-        const tdName = document.createElement('td');
-        const nm = document.createElement('strong'); nm.textContent = item.name;
-        const cat = document.createElement('div'); cat.style.fontSize = '11px'; cat.style.color = '#595959'; cat.textContent = item.category;
-        tdName.append(nm, cat);
-        const tdSt = document.createElement('td');
-        const badge = document.createElement('span'); badge.className = 'doc-status ' + item.status.toLowerCase(); badge.textContent = item.status;
-        tdSt.appendChild(badge);
-        const tdId = document.createElement('td');
-        tdId.className = 'masked-id';
-        tdId.textContent = item.masked_id || '—';
-        const tdImp = document.createElement('td');
-        tdImp.textContent = item.missing_hint ? `${item.missing_hint} (${item.score_impact})` : item.score_impact;
-        tr.append(tdIdx, tdName, tdSt, tdId, tdImp);
-        tbody.appendChild(tr);
-      });
-    }
-
-    function renderResult(res) {
-      state.currentResult = res;
-      $('bizName').textContent = res.business_name;
-      $('bizMeta').textContent = `${res.sector} · ${res.location}`;
-      $('synBadge').textContent = res.is_synthetic ? t('badge_synthetic') : t('badge_uploaded');
-      $('scoreNum').textContent = res.total_score;
-      const arc = $('scoreArc');
-      arc.style.strokeDashoffset = String(CIRC * (1 - Math.max(0, Math.min(100, res.total_score)) / 100));
-      arc.style.stroke = res.held || res.status === 'DECLINED' ? '#C7302B' : '#111111';
-
-      const badge = $('statusBadge');
-      badge.className = 'status-badge ' + res.status.toLowerCase();
-      badge.textContent = res.held ? 'HOLD' : res.status;
-
-      $('mismatchChip').textContent = `${t('mismatch_lbl')}: ${Math.round(res.gst_bank_mismatch_pct || 0)}%`;
-      $('mismatchChip').style.color = res.held ? '#C7302B' : '#111111';
-
-      const offerBox = $('offerBox');
-      offerBox.innerHTML = '';
-      if (res.held) {
-        const hb = document.createElement('div'); hb.className = 'hold-banner';
-        const title = document.createElement('strong'); title.textContent = t('hold_title');
-        const p = document.createElement('span'); p.textContent = res.decision_summary;
-        hb.append(title, p); offerBox.appendChild(hb);
-      } else if (res.loan_recommendation) {
-        const rec = res.loan_recommendation;
-        const lbl = document.createElement('div'); lbl.className = 'offer-label'; lbl.textContent = t('offer_label');
-        const amt = document.createElement('p'); amt.className = 'offer-amount'; amt.textContent = rec.recommended_amount_display;
-        const meta = document.createElement('div'); meta.className = 'offer-meta';
-        const m1 = document.createElement('div'); m1.innerHTML = `${t('offer_tenure')}<strong>${rec.tenure_months} ${t('offer_months')}</strong>`;
-        const m2 = document.createElement('div'); m2.innerHTML = `${t('offer_rate')}<strong>${rec.annual_interest_rate_pct}% p.a.</strong>`;
-        const m3 = document.createElement('div'); m3.innerHTML = `${t('offer_emi')}<strong>${fmtINR(rec.estimated_monthly_emi)}</strong>`;
-        const m4 = document.createElement('div'); m4.innerHTML = `${t('offer_surplus')}<strong>${fmtINR(rec.verified_monthly_surplus)}</strong>`;
-        meta.append(m1, m2, m3, m4);
-        offerBox.append(lbl, amt, meta);
-      } else {
-        const p = document.createElement('p'); p.textContent = res.decision_summary; p.style.fontSize = '13px'; offerBox.appendChild(p);
-      }
-
-      const flags = $('flagsList'); flags.innerHTML = '';
-      (res.flags || []).forEach((fl) => { const li = document.createElement('li'); li.textContent = fl; flags.appendChild(li); });
-
-      const list = $('factorList'); list.innerHTML = '';
-      (res.factors || []).forEach((f) => {
-        const item = document.createElement('div'); item.className = 'factor-item';
-        const pct = Math.max(0, Math.min(100, (f.score / f.max_score) * 100));
-        const flagged = res.held && f.key === 'documentation_integrity';
-        const top = document.createElement('div'); top.className = 'factor-top';
-        const nm = document.createElement('span'); nm.className = 'factor-name'; nm.textContent = f.label;
-        const sc = document.createElement('span'); sc.className = 'factor-score'; sc.textContent = `${f.score} / ${f.max_score}`;
-        top.append(nm, sc);
-        const tr = document.createElement('div'); tr.className = 'bar-track';
-        const fl = document.createElement('div'); fl.className = 'bar-fill' + (flagged ? ' flagged' : ''); fl.style.width = `${pct}%`;
-        tr.appendChild(fl);
-        const bot = document.createElement('div'); bot.className = 'factor-bottom';
-        const met = document.createElement('span'); met.textContent = formatMetrics(f);
-        const src = document.createElement('span'); src.className = 'source-chip'; src.textContent = f.source_page || '—';
-        bot.append(met, src);
-        item.append(top, tr, bot);
-        list.appendChild(item);
-      });
-
-      if (res.checklist) renderChecklist(res.checklist);
-      $('submitOk').classList.remove('show');
-    }
-
-    function renderMemo() {
-      const body = $('memoBody');
-      if (!state.memo) return;
-      if (state.activeTab === 'officer') {
-        body.dir = 'ltr';
-        body.textContent = state.memo.officer_memo || '';
-      } else {
-        const langMeta = (window.EASYLOAN_LANGUAGES || []).find((l) => l.code === state.lang) || { dir: 'ltr' };
-        body.dir = langMeta.dir || 'ltr';
-        body.textContent = state.memo.owner_explanation || (state.memo.owner_explanations || {})[state.lang] || (state.memo.owner_explanations || {}).en || '';
-      }
-      $('memoSourceNote').textContent = state.memo.mode === 'live'
-        ? `Gemini · ${state.memo.model}`
-        : `Fallback · ${state.memo.model}`;
-    }
-
-    async function fetchMemo(result) {
-      $('memoBody').textContent = t('memo_loading');
-      const resp = await fetch('/api/memo', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ engine_output: result, language: state.lang }),
-      });
-      state.memo = await resp.json();
-      renderMemo();
-    }
-
-    async function selectDemo(id) {
-      showError('errorToast', '');
-      state.activeDemoId = id;
-      state.activeBusinessData = null;
-      renderDemos();
-      const resp = await fetch('/api/score', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ demo_id: id }),
-      });
-      const res = await resp.json();
-      renderResult(res);
-      await fetchMemo(res);
-    }
-
-    async function analyzeUploads() {
-      if (!state.selectedFiles.length) return;
-      showError('errorToast', '');
-      $('analyzeBtn').disabled = true;
-      $('analyzeBtn').textContent = t('btn_extracting');
-      try {
-        const fd = new FormData();
-        state.selectedFiles.forEach((f) => fd.append('files', f));
-        const extResp = await fetch('/api/extract', { method: 'POST', body: fd });
-        const extData = await extResp.json();
-        state.activeDemoId = null;
-        state.activeBusinessData = extData.extracted || extData;
-        renderDemos();
-        const scoreResp = await fetch('/api/score', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(state.activeBusinessData),
-        });
-        const res = await scoreResp.json();
-        renderResult(res);
-        await fetchMemo(res);
-      } catch (e) {
-        showError('errorToast', e.message || 'Upload error');
-      } finally {
-        $('analyzeBtn').disabled = state.selectedFiles.length === 0;
-        $('analyzeBtn').textContent = t('btn_analyze');
-      }
-    }
-
-    async function submitApplication() {
-      const payload = state.activeDemoId
-        ? { demo_id: state.activeDemoId, language: state.lang, owner_notes: $('ownerNotesInput').value }
-        : { business_data: state.activeBusinessData, language: state.lang, owner_notes: $('ownerNotesInput').value };
-      if (!payload.demo_id && !payload.business_data) return;
-      const resp = await fetch('/api/applications', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      const rec = await resp.json();
-      const ok = $('submitOk');
-      ok.textContent = `${t('submit_ok')} ${rec.id} (${rec.business_name})`;
-      ok.classList.add('show');
-    }
-
-    function renderBarChart(containerId, dataObj, formatter, accentKeys = []) {
-      const el = $(containerId);
-      el.innerHTML = '';
-      const entries = Object.entries(dataObj || {});
-      const maxVal = Math.max(1, ...entries.map(([, v]) => Number(v || 0)));
-      entries.forEach(([k, v]) => {
-        const row = document.createElement('div'); row.className = 'chart-row';
-        const lbl = document.createElement('span'); lbl.className = 'chart-lbl'; lbl.textContent = k;
-        const bg = document.createElement('div'); bg.className = 'chart-bar-bg';
-        const fg = document.createElement('div'); fg.className = 'chart-bar-fg' + (accentKeys.includes(k) ? ' accent' : '');
-        fg.style.width = `${(Number(v || 0) / maxVal) * 100}%`;
-        bg.appendChild(fg);
-        const val = document.createElement('span'); val.className = 'chart-val'; val.textContent = formatter ? formatter(v) : String(v);
-        row.append(lbl, bg, val);
-        el.appendChild(row);
-      });
-    }
-
-    function selectManagerApp(appId) {
-      state.selectedAppId = appId;
-      const rec = state.applications.find((a) => a.id === appId);
-      if (!rec) return;
-      const eo = rec.engine_output;
-      $('selectedAppSummary').textContent = `${rec.business_name} · ${eo.total_score}/100 · ${rec.queue_status} (${rec.label})`;
-      const audit = $('auditList');
-      audit.innerHTML = '';
-      (rec.audit_trail || []).slice().reverse().forEach((entry) => {
-        const li = document.createElement('li');
-        const head = document.createElement('strong'); head.textContent = `${entry.action} — ${entry.actor}`;
-        const note = document.createElement('div'); note.textContent = entry.note;
-        const meta = document.createElement('div'); meta.className = 'audit-meta'; meta.textContent = entry.timestamp;
-        li.append(head, note, meta);
-        audit.appendChild(li);
-      });
-    }
-
-    async function loadManagerData() {
-      const [anResp, appsResp] = await Promise.all([fetch('/api/analytics'), fetch('/api/applications')]);
-      const an = await anResp.json();
-      const appsData = await appsResp.json();
-      state.applications = appsData.applications || [];
-
-      const kpis = [
-        [t('kpi_received'), an.total_received, false],
-        [t('kpi_approved'), an.approved_count, false],
-        [t('kpi_conditional'), an.conditional_count, false],
-        [t('kpi_held'), an.held_count, true],
-        [t('kpi_avg_score'), an.avg_score, false],
-        [t('kpi_total_val'), an.total_recommended_loan_display, false],
-      ];
-      const kg = $('kpiGrid'); kg.innerHTML = '';
-      kpis.forEach(([lbl, val, isAcc]) => {
-        const c = document.createElement('div'); c.className = 'kpi-card';
-        const v = document.createElement('div'); v.className = 'kpi-val' + (isAcc ? ' accent' : ''); v.textContent = String(val);
-        const l = document.createElement('div'); l.className = 'kpi-lbl'; l.textContent = lbl;
-        c.append(v, l); kg.appendChild(c);
-      });
-
-      renderBarChart('chartScoreDist', an.score_distribution, null, ['0-39']);
-      renderBarChart('chartRiskMix', an.portfolio_risk_mix, null, ['HOLD', 'VERY_HIGH']);
-      renderBarChart('chartLang', an.language_counts, null, []);
-      renderBarChart('chartBand', an.avg_amount_by_score_band, (v) => fmtINR(v), []);
-      renderBarChart('chartHeldReasons', an.held_reasons, null, Object.keys(an.held_reasons || {}));
-
-      const mf = $('mismatchFlagsBox'); mf.innerHTML = '';
-      (an.mismatch_flags || []).forEach((f) => {
-        const div = document.createElement('div');
-        div.className = 'hold-banner';
-        div.style.marginBottom = '8px';
-        div.innerHTML = `<strong>${f.business_name} · ${Math.round(f.mismatch_pct)}% mismatch</strong>Score ${f.score}/100 · Status: ${f.status}`;
-        mf.appendChild(div);
-      });
-
-      const qb = $('queueBody'); qb.innerHTML = '';
-      state.applications.forEach((a) => {
-        const eo = a.engine_output;
-        const tr = document.createElement('tr');
-        const tdB = document.createElement('td');
-        const bn = document.createElement('strong'); bn.textContent = a.business_name;
-        const bl = document.createElement('div'); bl.style.fontSize = '11px'; bl.style.color = '#595959'; bl.textContent = `${a.label} · ${a.language}`;
-        tdB.append(bn, bl);
-        const tdS = document.createElement('td'); tdS.textContent = `${eo.total_score}/100`;
-        const tdA = document.createElement('td'); tdA.textContent = eo.loan_recommendation ? eo.loan_recommendation.recommended_amount_display : '—';
-        const tdM = document.createElement('td'); tdM.textContent = `${Math.round(eo.gst_bank_mismatch_pct)}%`;
-        if (eo.held) { tdM.style.color = '#C7302B'; tdM.style.fontWeight = '700'; }
-        const tdSt = document.createElement('td');
-        const stB = document.createElement('span'); stB.className = 'doc-status ' + (a.queue_status === 'HOLD' || a.queue_status === 'REJECTED' ? 'review' : (a.queue_status === 'APPROVED' ? 'verified' : ''));
-        stB.textContent = a.queue_status;
-        tdSt.appendChild(stB);
-        const tdAct = document.createElement('td');
-        const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn btn-outline'; btn.style.padding = '4px 10px';
-        btn.textContent = t('btn_review');
-        btn.onclick = () => selectManagerApp(a.id);
-        tdAct.appendChild(btn);
-        tr.append(tdB, tdS, tdA, tdM, tdSt, tdAct);
-        qb.appendChild(tr);
-      });
-
-      if (!state.selectedAppId && state.applications.length) selectManagerApp(state.applications[0].id);
-      else if (state.selectedAppId) selectManagerApp(state.selectedAppId);
-    }
-
-    async function submitManagerDecision(decision) {
-      showError('mgrError', '');
-      if (!state.selectedAppId) return;
-      const reason = $('decisionReason').value.trim();
-      if (!reason) { showError('mgrError', t('decision_reason_ph')); return; }
-      const resp = await fetch(`/api/applications/${encodeURIComponent(state.selectedAppId)}/decision`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ decision, reason, manager_name: 'Branch Manager' }),
-      });
-      if (!resp.ok) {
-        const err = await resp.json().catch(() => ({}));
-        showError('mgrError', err.detail || 'Error');
-        return;
-      }
-      $('decisionReason').value = '';
-      await loadManagerData();
-    }
-
-    async function init() {
-      initLangPicker();
-      applyTranslations();
-      const [hResp, dResp] = await Promise.all([fetch('/health'), fetch('/api/demos')]);
-      state.health = await hResp.json();
-      const pill = $('modePill');
-      if (state.health.gemini_configured) pill.classList.add('live');
-      const d = await dResp.json();
-      state.demos = d.demos || [];
-      applyTranslations();
-      renderDemos();
-      if (state.demos.length) await selectDemo(state.demos[0].id);
-    }
-
-    $('roleOwnerBtn').addEventListener('click', () => setRole('owner'));
-    $('roleManagerBtn').addEventListener('click', () => setRole('manager'));
-    $('browseBtn').addEventListener('click', (e) => { e.stopPropagation(); $('fileInput').click(); });
-    $('uploadBox').addEventListener('click', () => $('fileInput').click());
-    $('uploadBox').addEventListener('dragover', (e) => { e.preventDefault(); $('uploadBox').classList.add('dragover'); });
-    $('uploadBox').addEventListener('dragleave', () => $('uploadBox').classList.remove('dragover'));
-    $('uploadBox').addEventListener('drop', (e) => {
-      e.preventDefault(); $('uploadBox').classList.remove('dragover');
-      state.selectedFiles = Array.from(e.dataTransfer.files || []);
-      const chips = $('fileChips'); chips.innerHTML = '';
-      state.selectedFiles.forEach((f) => { const c = document.createElement('span'); c.className = 'file-chip'; c.textContent = f.name; chips.appendChild(c); });
-      $('analyzeBtn').disabled = state.selectedFiles.length === 0;
-    });
-    $('fileInput').addEventListener('change', (e) => {
-      state.selectedFiles = Array.from(e.target.files || []);
-      const chips = $('fileChips'); chips.innerHTML = '';
-      state.selectedFiles.forEach((f) => { const c = document.createElement('span'); c.className = 'file-chip'; c.textContent = f.name; chips.appendChild(c); });
-      $('analyzeBtn').disabled = state.selectedFiles.length === 0;
-    });
-    $('analyzeBtn').addEventListener('click', (e) => { e.stopPropagation(); analyzeUploads(); });
-    $('submitAppBtn').addEventListener('click', submitApplication);
-    $('regenMemoBtn').addEventListener('click', () => { if (state.currentResult) fetchMemo(state.currentResult); });
-    document.querySelectorAll('[data-tab]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('[data-tab]').forEach((b) => b.classList.remove('active'));
-        btn.classList.add('active');
-        state.activeTab = btn.dataset.tab;
-        renderMemo();
-      });
-    });
-    $('mgrApproveBtn').addEventListener('click', () => submitManagerDecision('APPROVED'));
-    $('mgrHoldBtn').addEventListener('click', () => submitManagerDecision('HOLD'));
-    $('mgrRejectBtn').addEventListener('click', () => submitManagerDecision('REJECTED'));
-
-    init();
-  </script>
+  <script src="/static/app.js"></script>
 </body>
 </html>
