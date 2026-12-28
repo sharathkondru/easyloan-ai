@@ -173,7 +173,7 @@
         band.className = `chip ${s.held ? 'chip-red' : 'chip-green'}`;
       }
       const gapEl = document.getElementById('pgGap');
-      if (gapEl) gapEl.style.color = s.held ? '#C7302B' : '#006A52';
+      if (gapEl) gapEl.style.color = s.held ? '#FF6B6B' : '#30D158';
       const note = document.getElementById('pgNoteText');
       if (note) {
         note.classList.add('is-swapping');
@@ -350,7 +350,7 @@
                   </div>
                 </div>
                 <div id="pgNoteText" class="memo-box pg-note-box">${esc(s0.notes.en)}</div>
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:14px;flex-wrap:wrap;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:auto;padding-top:14px;flex-wrap:wrap;">
                   <span class="card-sub">Every number comes from your verified documents. A branch manager always signs the final decision.</span>
                   <button type="button" class="btn btn-accent btn-sm" id="pgOpenDemoBtn" data-demo="business_owner">${ELIcon('arrow-right', 14)}Open Full Dashboard</button>
                 </div>

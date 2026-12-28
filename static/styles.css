@@ -1923,6 +1923,7 @@ button:hover .anim-users, .side-item.active .anim-users { transform-origin: cent
   flex-direction: column;
   justify-content: space-between;
   gap: 18px;
+  min-height: 332px;
 }
 .pg-score-row {
   display: flex;
@@ -1947,14 +1948,21 @@ button:hover .anim-users, .side-item.active .anim-users { transform-origin: cent
   padding: 22px;
   display: flex;
   flex-direction: column;
+  min-height: 332px;
 }
 .pg-note-box {
   background: #FFFFFF;
-  min-height: 112px;
-  flex: 1;
+  height: 158px;
+  min-height: 158px;
+  max-height: 158px;
+  flex: none;
+  overflow-y: auto;
   font-size: 14.5px;
   line-height: 1.65;
   color: var(--text);
+}
+@media (max-width: 900px) {
+  .pg-note-box { height: auto; min-height: 170px; max-height: none; }
 }
 
 .apple-bento {
