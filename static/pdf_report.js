@@ -119,29 +119,37 @@
     const factorBars = factors.map((f, i) => {
       const pct = Math.max(4, Math.min(100, Math.round((Number(f.score || 0) / Math.max(1, Number(f.max_score || 1))) * 100)));
       const color = (held && f.key === 'documentation_integrity') ? '#C7302B' : FACTOR_COLORS[i % FACTOR_COLORS.length];
-      return `<div style="margin-bottom:5.5px;">
-        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:8.4px;margin-bottom:2.5px;">
-          <span style="font-weight:600;color:#1F1E1C;min-width:0;">${esc(f.label)} <span style="background:#F3F1EC;color:#5C5954;border-radius:4px;padding:1px 4.5px;font-size:6.8px;font-weight:600;margin-left:3px;display:inline-block;">${esc(f.source_page || '—')}</span></span>
-          <strong style="color:#141414;white-space:nowrap;flex-shrink:0;">${f.score} / ${f.max_score}</strong>
+      return `<div class="factor-item">
+        <div class="factor-row">
+          <span class="factor-name">${esc(f.label)}</span>
+          <strong class="factor-score">${f.score} / ${f.max_score}</strong>
         </div>
-        <div style="height:6px;background:#EFEDE7;border-radius:999px;overflow:hidden;">
-          <div style="height:100%;width:${pct}%;background:${color};border-radius:999px;"></div>
+        <div class="factor-track">
+          <div class="factor-fill" style="width:${pct}%;background:${color};"></div>
         </div>
+        <div class="factor-cite">${esc(f.source_page || 'Verified source')}</div>
       </div>`;
     }).join('');
 
     const docRows = checklist.map((it, idx) => `<tr>
-      <td style="padding:3.2px 7px;border-bottom:1px solid #ECE9E2;color:#6E6A63;">${idx + 1}</td>
-      <td style="padding:3.2px 7px;border-bottom:1px solid #ECE9E2;font-weight:600;color:#141414;">${esc(it.name)}</td>
-      <td style="padding:3.2px 7px;border-bottom:1px solid #ECE9E2;font-family:monospace;font-size:7.6px;color:#444;">${esc(fmtMasked(it.masked_id))}</td>
-      <td style="padding:3.2px 7px;border-bottom:1px solid #ECE9E2;"><span style="display:inline-block;padding:1.2px 6.5px;border-radius:999px;font-size:6.9px;font-weight:700;${statusStyle(it.status)}">${esc(it.status)}</span></td>
-      <td style="padding:3.2px 7px;border-bottom:1px solid #ECE9E2;color:#5C5954;font-size:7.2px;line-height:1.28;">${esc(it.score_impact || '—')}</td>
+      <td class="td-idx">${idx + 1}</td>
+      <td class="td-name">${esc(it.name)}</td>
+      <td class="td-id">${esc(fmtMasked(it.masked_id))}</td>
+      <td class="td-status"><span class="pill" style="${statusStyle(it.status)}">${esc(it.status)}</span></td>
+      <td class="td-impact">${esc(it.score_impact || '—')}</td>
     </tr>`).join('');
 
-    const auditRows = audit.map((ev) => `<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:2.6px 0;border-bottom:1px dashed #ECE9E2;font-size:7.4px;">
-      <span><strong style="color:#141414;">${esc(ev.action || ev.decision)}</strong> · <span style="color:#5C5954;">${esc(ev.actor || ev.manager_name || 'System')}</span> — ${esc(String(ev.note || ev.reason || '').slice(0, 82))}</span>
-      <span style="white-space:nowrap;color:#6E6A63;font-size:6.9px;">${esc(fmtDateIST(ev.timestamp))}</span>
-    </div>`).join('');
+    const auditRows = audit.map((ev) => {
+      const act = String(ev.action || ev.decision || '');
+      const dotColor = act.includes('APPROVED') ? '#00A76F' : (act.includes('HOLD') || act.includes('REJECTED') ? '#C7302B' : '#7635DC');
+      return `<div class="audit-row">
+        <span class="audit-main">
+          <span class="audit-dot" style="background:${dotColor};"></span>
+          <span><strong style="color:#141414;">${esc(act)}</strong> <span style="color:#8C867D;">·</span> <span style="color:#4E4A45;font-weight:500;">${esc(ev.actor || ev.manager_name || 'System')}</span> <span style="color:#6E6A63;">— ${esc(String(ev.note || ev.reason || '').slice(0, 82))}</span></span>
+        </span>
+        <span class="audit-time">${esc(fmtDateIST(ev.timestamp))}</span>
+      </div>`;
+    }).join('');
 
     return `<!doctype html>
 <html lang="en">
@@ -150,94 +158,176 @@
   <title>EasyLoan AI — Credit Assessment Report — ${esc(bizName)}</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
-    @page { size: A4 portrait; margin: 9mm; }
+    @page { size: A4 portrait; margin: 9mm 11mm; }
     * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
     html, body {
       margin: 0; padding: 0; background: #FFFFFF; color: #141414;
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      font-size: 9.5px; line-height: 1.42;
+      font-size: 9px; line-height: 1.4;
     }
     .sheet {
-      width: 192mm;
+      width: 210mm;
+      min-height: 297mm;
+      padding: 9mm 11mm 8mm;
       margin: 0 auto;
       background: #FFFFFF;
+      display: flex;
+      flex-direction: column;
     }
+    @media print {
+      .sheet {
+        width: auto;
+        min-height: 277mm;
+        padding: 0;
+        margin: 0;
+      }
+    }
+
+    /* Header */
     .hero-band {
       background: linear-gradient(125deg, #2B1B20 0%, #3F2028 58%, #592127 100%);
       color: #FFFFFF;
       border-radius: 13px;
-      padding: 12px 16px;
+      padding: 13px 18px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      position: relative;
-      overflow: hidden;
-      margin-bottom: 7px;
+      margin-bottom: 6px;
     }
-    .hero-stripe { height: 3px; width: 100%; background: linear-gradient(90deg, #F6C945 0%, #E6A12E 45%, #C7302B 100%); border-radius: 99px; margin-bottom: 8px; }
+    .hero-stripe {
+      height: 3px; width: 100%;
+      background: linear-gradient(90deg, #F6C945 0%, #E6A12E 48%, #C7302B 100%);
+      border-radius: 99px;
+      margin-bottom: 9px;
+    }
+
+    /* Shared card container */
     .card-box {
       border: 1px solid #E6E2DA;
       border-radius: 11px;
-      padding: 8px 11px;
+      padding: 9px 13px;
       background: #FFFFFF;
-      margin-bottom: 7px;
+      margin-bottom: 8px;
       break-inside: avoid;
     }
     .sec-title {
-      font-size: 8px;
+      font-size: 7.4px;
       font-weight: 800;
       text-transform: uppercase;
-      letter-spacing: 0.06em;
+      letter-spacing: 0.065em;
       color: #C7302B;
-      margin: 0 0 5px;
+      margin: 0 0 6px;
       display: flex;
       justify-content: space-between;
       align-items: center;
     }
+
+    /* Identity Strip */
+    .id-strip {
+      display: grid;
+      grid-template-columns: 1.55fr 1fr 1fr 0.85fr;
+      gap: 0;
+      align-items: center;
+      background: #FBF9F6;
+      padding: 8px 14px;
+    }
+    .id-cell { padding-right: 12px; }
+    .id-cell + .id-cell { border-left: 1px solid #E8E3DA; padding-left: 14px; }
+    .id-cell.last { text-align: right; padding-right: 0; border-left: 0; padding-left: 8px; }
+    .id-lbl { font-size: 6.7px; font-weight: 700; text-transform: uppercase; color: #78736A; letter-spacing: 0.06em; margin-bottom: 1px; }
+    .id-val-lg { font-size: 12px; font-weight: 800; color: #141414; line-height: 1.2; }
+    .id-val { font-size: 9.6px; font-weight: 700; color: #141414; line-height: 1.25; }
+    .id-sub { font-size: 7.4px; color: #5C5954; margin-top: 1px; }
+
+    /* HOLD alert strip */
+    .hold-strip {
+      background: #FEF1F1;
+      border: 1px solid #F4C4C2;
+      border-left: 4px solid #C7302B;
+      border-radius: 9px;
+      padding: 6px 12px;
+      margin-bottom: 8px;
+      font-size: 7.6px;
+      line-height: 1.38;
+      color: #7D1B18;
+    }
+
+    /* Pastel KPI row */
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      gap: 7px;
-      margin-bottom: 7px;
+      gap: 9px;
+      margin-bottom: 8px;
     }
     .kpi {
       border-radius: 11px;
-      padding: 8px 10px;
+      padding: 8px 12px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      min-height: 60px;
+      min-height: 62px;
     }
-    .kpi-mint  { background: linear-gradient(135deg, #E3F8EC, #C8F2DC); color: #004B50; }
-    .kpi-lav   { background: linear-gradient(135deg, #EFE4FD, #E0CDFC); color: #27097A; }
-    .kpi-amber { background: linear-gradient(135deg, #FFF3D4, #FFE4A8); color: #7A4100; }
-    .kpi-coral { background: linear-gradient(135deg, #FFE6DF, #FFD0C2); color: #7A0916; }
-    .kpi-lbl { font-size: 7.4px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.8; }
-    .kpi-val { font-size: 15px; font-weight: 800; letter-spacing: -0.02em; margin-top: 2px; white-space: nowrap; }
-    .kpi-sub { font-size: 7.2px; opacity: 0.85; font-weight: 600; }
-    .two-col { display: grid; grid-template-columns: 0.92fr 1.08fr; gap: 8px; margin-bottom: 7px; }
-    .hold-strip {
-      background: #FDECEC;
-      border: 1px solid #F3B6B4;
-      border-left: 4px solid #C7302B;
-      border-radius: 8px;
-      padding: 5.5px 10px;
-      margin-bottom: 7px;
-      font-size: 7.9px;
-      color: #7D1B18;
+    .kpi-mint  { background: linear-gradient(135deg, #E3F8EC, #CBF3DE); color: #004B50; }
+    .kpi-lav   { background: linear-gradient(135deg, #EFE4FD, #E2D1FC); color: #27097A; }
+    .kpi-amber { background: linear-gradient(135deg, #FFF3D4, #FFE6B0); color: #7A4100; }
+    .kpi-coral { background: linear-gradient(135deg, #FFE6DF, #FFD3C6); color: #7A0916; }
+    .kpi-lbl { font-size: 6.9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; opacity: 0.82; }
+    .kpi-val { font-size: 14px; font-weight: 800; letter-spacing: -0.02em; margin: 2px 0 1px; white-space: nowrap; }
+    .kpi-sub { font-size: 6.9px; opacity: 0.86; font-weight: 600; }
+
+    /* Analytics pair */
+    .two-col {
+      display: grid;
+      grid-template-columns: 0.9fr 1.1fr;
+      gap: 9px;
+      margin-bottom: 8px;
+      align-items: stretch;
     }
-    table { width: 100%; border-collapse: collapse; font-size: 8px; }
+    .factor-item { margin-bottom: 4.5px; }
+    .factor-item:last-child { margin-bottom: 0; }
+    .factor-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 2px; }
+    .factor-name { font-size: 8px; font-weight: 600; color: #1F1E1C; }
+    .factor-score { font-size: 8px; font-weight: 700; color: #141414; white-space: nowrap; flex-shrink: 0; }
+    .factor-track { height: 5px; background: #EFEDE7; border-radius: 999px; overflow: hidden; }
+    .factor-fill { height: 100%; border-radius: 999px; }
+    .factor-cite { font-size: 6.4px; color: #7A756D; margin-top: 1px; line-height: 1.2; }
+
+    /* Checklist Table */
+    table { width: 100%; border-collapse: collapse; font-size: 7.5px; }
     th {
-      text-align: left; font-size: 7px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
-      color: #6E6A63; padding: 3.5px 7px; background: #F7F5F2; border-bottom: 1px solid #E6E2DA;
+      text-align: left; font-size: 6.6px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
+      color: #6E6A63; padding: 4px 8px; background: #F7F5F2; border-bottom: 1px solid #E6E2DA;
     }
-    .memo-grid { display: grid; grid-template-columns: 1.25fr 0.75fr; gap: 8px; margin-bottom: 7px; }
-    .memo-pane { background: #FBF9F6; border: 1px solid #EAE6DE; border-radius: 10px; padding: 8px 10px; font-size: 7.7px; line-height: 1.44; color: #2B2825; }
-    .sign-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; padding-top: 6px; margin-top: 4px; border-top: 1px solid #E6E2DA; }
-    .sign-line { border-top: 1px dashed #B9B3A8; margin-top: 13px; padding-top: 3px; font-size: 7.4px; color: #5C5954; display: flex; justify-content: space-between; }
+    tbody tr:nth-child(even) { background: #FCFBFA; }
+    tbody tr:last-child td { border-bottom: 0; }
+    td { padding: 3.1px 8px; border-bottom: 1px solid #EFECE6; vertical-align: middle; }
+    .td-idx { width: 22px; color: #7A756D; font-weight: 600; }
+    .td-name { width: 158px; font-weight: 600; color: #141414; line-height: 1.22; }
+    .td-id { width: 82px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 7.1px; color: #4A4742; }
+    .td-status { width: 76px; }
+    .td-impact { color: #5C5954; font-size: 6.8px; line-height: 1.24; }
+    .pill { display: inline-block; padding: 1.5px 6.5px; border-radius: 999px; font-size: 6.5px; font-weight: 700; letter-spacing: 0.02em; }
+
+    /* Memo & Financial Highlights */
+    .memo-grid { display: grid; grid-template-columns: 1.24fr 0.76fr; gap: 9px; margin-bottom: 8px; align-items: stretch; }
+    .memo-pane { background: #FBF9F6; border: 1px solid #E8E3DA; border-radius: 11px; padding: 8px 12px; font-size: 7.6px; line-height: 1.44; color: #2B2825; }
+    .hl-row { display: flex; justify-content: space-between; align-items: center; padding: 2px 0; border-bottom: 1px dashed #EDE0C2; font-size: 7.4px; }
+    .hl-row:last-of-type { border-bottom: 0; }
+
+    /* Audit timeline */
+    .audit-row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 2.6px 0; border-bottom: 1px dashed #ECE9E2; font-size: 7.2px; line-height: 1.3; }
+    .audit-row:last-child { border-bottom: 0; padding-bottom: 0; }
+    .audit-main { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+    .audit-dot { width: 5px; height: 5px; border-radius: 50%; flex-shrink: 0; transform: translateY(-0.5px); }
+    .audit-time { white-space: nowrap; color: #78736A; font-size: 6.7px; flex-shrink: 0; }
+
+    /* Bottom-anchored Signature & Footer */
+    .sheet-footer { margin-top: auto; padding-top: 6px; }
+    .sign-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; padding-top: 7px; border-top: 1px solid #E6E2DA; }
+    .sign-line { border-top: 1px dashed #B9B3A8; margin-top: 13px; padding-top: 3px; font-size: 7.1px; color: #5C5954; display: flex; justify-content: space-between; }
     .foot {
-      margin-top: 5px; padding-top: 5px; border-top: 1px solid #ECE9E2;
-      display: flex; justify-content: space-between; font-size: 7px; color: #6E6A63;
+      margin-top: 6px; padding-top: 5px; border-top: 1px solid #EFECE6;
+      display: flex; justify-content: space-between; font-size: 6.7px; color: #78736A;
     }
   </style>
 </head>
@@ -245,40 +335,40 @@
   <div class="sheet">
     <!-- Branded Executive Header -->
     <div class="hero-band">
-      <div style="display:flex;align-items:center;gap:11px;">
-        <div style="width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,0.12);display:grid;place-items:center;border:1px solid rgba(255,255,255,0.2);">${logoSvg}</div>
+      <div style="display:flex;align-items:center;gap:13px;">
+        <div style="width:46px;height:46px;border-radius:12px;background:rgba(255,255,255,0.12);display:grid;place-items:center;border:1px solid rgba(255,255,255,0.22);">${logoSvg}</div>
         <div>
-          <div style="font-size:17px;font-weight:800;letter-spacing:-0.025em;line-height:1.1;">EasyLoan <span style="color:#FF7B76;">AI</span></div>
-          <div style="font-size:8px;letter-spacing:0.09em;text-transform:uppercase;color:rgba(255,255,255,0.78);margin-top:2px;">Credit Assessment &amp; Underwriting Report</div>
+          <div style="font-size:18px;font-weight:800;letter-spacing:-0.025em;line-height:1.1;">EasyLoan <span style="color:#FF7B76;">AI</span></div>
+          <div style="font-size:7.6px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(255,255,255,0.8);margin-top:3px;">Credit Assessment &amp; Underwriting Report</div>
         </div>
       </div>
       <div style="text-align:right;">
-        <div style="display:inline-block;padding:3px 10px;border-radius:999px;font-size:8.2px;font-weight:800;${statusStyle(status)}">${esc(statusLabel)}</div>
-        <div style="font-size:7.6px;color:rgba(255,255,255,0.78);margin-top:4px;">Report ID: <strong style="color:#fff;">${esc(reportId)}</strong></div>
-        <div style="font-size:7.2px;color:rgba(255,255,255,0.68);">Generated: ${esc(fmtDateIST())} IST</div>
+        <div style="display:inline-block;padding:3.5px 11px;border-radius:999px;font-size:7.8px;font-weight:800;letter-spacing:0.03em;${statusStyle(status)}">${esc(statusLabel)}</div>
+        <div style="font-size:7.6px;color:rgba(255,255,255,0.82);margin-top:5px;">Report ID: <strong style="color:#fff;">${esc(reportId)}</strong></div>
+        <div style="font-size:7px;color:rgba(255,255,255,0.68);margin-top:1px;">Generated: ${esc(fmtDateIST())} IST</div>
       </div>
     </div>
     <div class="hero-stripe"></div>
 
     <!-- Business Identity Strip -->
-    <div class="card-box" style="display:grid;grid-template-columns:1.5fr 1fr 1fr 0.9fr;gap:10px;align-items:center;background:#FBF9F6;">
-      <div>
-        <div style="font-size:7px;font-weight:700;text-transform:uppercase;color:#6E6A63;letter-spacing:0.05em;">Business Entity</div>
-        <div style="font-size:12.5px;font-weight:800;color:#141414;">${esc(bizName)}</div>
-        <div style="font-size:8px;color:#5C5954;">${esc(sector)} · ${esc(location)}</div>
+    <div class="card-box id-strip">
+      <div class="id-cell">
+        <div class="id-lbl">Business Entity</div>
+        <div class="id-val-lg">${esc(bizName)}</div>
+        <div class="id-sub">${esc(sector)} · ${esc(location)}</div>
       </div>
-      <div>
-        <div style="font-size:7px;font-weight:700;text-transform:uppercase;color:#6E6A63;letter-spacing:0.05em;">Applicant</div>
-        <div style="font-size:10px;font-weight:700;color:#141414;">${esc(ownerName)}</div>
-        <div style="font-size:7.6px;color:#5C5954;">Masked KYC On File</div>
+      <div class="id-cell">
+        <div class="id-lbl">Applicant</div>
+        <div class="id-val">${esc(ownerName)}</div>
+        <div class="id-sub">Masked KYC On File</div>
       </div>
-      <div>
-        <div style="font-size:7px;font-weight:700;text-transform:uppercase;color:#6E6A63;letter-spacing:0.05em;">Risk Band</div>
-        <div style="font-size:10px;font-weight:700;color:${held ? '#C7302B' : '#006A52'};">${esc(eo.risk_band || '—')} Risk</div>
-        <div style="font-size:7.6px;color:#5C5954;">GST–Bank Gap: <strong>${gapPct}%</strong></div>
+      <div class="id-cell">
+        <div class="id-lbl">Risk Band</div>
+        <div class="id-val" style="color:${held ? '#C7302B' : '#006A52'};">${esc(eo.risk_band || '—')} Risk</div>
+        <div class="id-sub">GST–Bank Gap: <strong>${gapPct}%</strong></div>
       </div>
-      <div style="text-align:right;">
-        <span style="display:inline-block;padding:2.5px 7px;border-radius:6px;background:#FFFFFF;border:1px solid #E6E2DA;font-size:7px;font-weight:700;color:#5C5954;">${esc(label)}</span>
+      <div class="id-cell last">
+        <span style="display:inline-block;padding:3px 9px;border-radius:6px;background:#FFFFFF;border:1px solid #E2DDD3;font-size:6.9px;font-weight:700;letter-spacing:0.03em;color:#5C5954;">${esc(label)}</span>
       </div>
     </div>
 
@@ -286,7 +376,7 @@
 
     <!-- 4 Pastel KPI Summary Cards -->
     <div class="kpi-grid">
-      <div class="kpi kpi-mint" style="flex-direction:row;align-items:center;justify-content:space-between;">
+      <div class="kpi kpi-mint" style="flex-direction:row;align-items:center;justify-content:space-between;gap:8px;">
         <div>
           <div class="kpi-lbl">Credit Score</div>
           <div class="kpi-val">${eo.total_score}/100</div>
@@ -313,21 +403,21 @@
 
     <!-- Visual Analytics: 5-Factor Donut + Horizontal Factor Breakdown -->
     <div class="two-col">
-      <div class="card-box" style="margin-bottom:0;">
-        <div class="sec-title"><span>Score Composition (5 Pillars)</span><span style="color:#6E6A63;">Weights 25/25/20/15/15</span></div>
-        ${donutSVG(factors, eo.total_score)}
+      <div class="card-box" style="margin-bottom:0;display:flex;flex-direction:column;justify-content:center;">
+        <div class="sec-title"><span>Score Composition (5 Pillars)</span><span style="color:#78736A;font-weight:700;">25/25/20/15/15</span></div>
+        <div style="margin:auto 0;">${donutSVG(factors, eo.total_score)}</div>
       </div>
       <div class="card-box" style="margin-bottom:0;">
-        <div class="sec-title"><span>Factor Breakdown &amp; Source Citations</span><span style="color:#6E6A63;">Evidence Verified</span></div>
+        <div class="sec-title"><span>Factor Breakdown &amp; Evidence</span><span style="color:#78736A;font-weight:700;">Source Cited</span></div>
         ${factorBars}
       </div>
     </div>
 
     <!-- 7-Document KYC & Financial Checklist -->
-    ${docRows ? `<div class="card-box">
-      <div class="sec-title"><span>Government Document Checklist (IDs Masked — Last 4 Only)</span><span style="color:#006A52;">${readyPct}% Ready</span></div>
+    ${docRows ? `<div class="card-box" style="padding:10px 13px 8px;">
+      <div class="sec-title" style="padding:0 1px;"><span>Government Document Checklist (IDs Masked — Last 4 Only)</span><span style="color:#006A52;">${readyPct}% Ready</span></div>
       <table>
-        <thead><tr><th style="width:24px;">#</th><th>Document</th><th style="width:92px;">Masked ID</th><th style="width:82px;">Status</th><th>Score Impact</th></tr></thead>
+        <thead><tr><th class="td-idx">#</th><th>Document</th><th class="td-id">Masked ID</th><th class="td-status">Status</th><th>Score Impact</th></tr></thead>
         <tbody>${docRows}</tbody>
       </table>
     </div>` : ''}
@@ -338,38 +428,38 @@
         <div class="sec-title"><span>Credit Officer Underwriting Memo</span></div>
         <div>${esc(officerMemo).replace(/\n/g, '<br/>')}</div>
       </div>
-      <div class="memo-pane" style="background:#FFFBF3;border-color:#F0E2C2;">
+      <div class="memo-pane" style="background:#FFFBF3;border-color:#EFE0BE;">
         <div class="sec-title" style="color:#8A5600;"><span>Key Financial Highlights</span></div>
-        <div style="display:flex;flex-direction:column;gap:5px;">
-          <div style="display:flex;justify-content:space-between;"><span>Monthly Surplus:</span><strong>${rec ? esc(fmtINR(rec.verified_monthly_surplus)) : '—'}</strong></div>
-          <div style="display:flex;justify-content:space-between;"><span>Interest Rate:</span><strong>${rec ? `${rec.annual_interest_rate_pct}% p.a.` : '14% p.a.'}</strong></div>
-          <div style="display:flex;justify-content:space-between;"><span>GST–Bank Mismatch:</span><strong style="color:${held ? '#C7302B' : '#006A52'};">${gapPct}%</strong></div>
-          <div style="display:flex;justify-content:space-between;"><span>Checklist Ready:</span><strong>${readyPct}%</strong></div>
-          ${ownerMemo ? `<div style="margin-top:4px;padding-top:5px;border-top:1px dashed #E8D5AA;font-size:7.6px;color:#5C503B;">${esc(ownerMemo.slice(0, 220))}${ownerMemo.length > 220 ? '…' : ''}</div>` : ''}
-        </div>
+        <div class="hl-row"><span>Monthly Surplus</span><strong>${rec ? esc(fmtINR(rec.verified_monthly_surplus)) : '—'}</strong></div>
+        <div class="hl-row"><span>Interest Rate</span><strong>${rec ? `${rec.annual_interest_rate_pct}% p.a.` : '14% p.a.'}</strong></div>
+        <div class="hl-row"><span>GST–Bank Mismatch</span><strong style="color:${held ? '#C7302B' : '#006A52'};">${gapPct}%</strong></div>
+        <div class="hl-row"><span>Checklist Ready</span><strong>${readyPct}%</strong></div>
+        ${ownerMemo ? `<div style="margin-top:6px;padding-top:6px;border-top:1px dashed #E8D5AA;font-size:7.2px;color:#5C503B;line-height:1.4;">${esc(ownerMemo.slice(0, 180))}${ownerMemo.length > 180 ? '…' : ''}</div>` : ''}
       </div>
     </div>
 
     <!-- Audit Trail -->
-    ${auditRows ? `<div class="card-box">
-      <div class="sec-title"><span>Immutable Decision &amp; Audit Timeline</span><span style="color:#6E6A63;">Timestamped</span></div>
+    ${auditRows ? `<div class="card-box" style="margin-bottom:0;">
+      <div class="sec-title"><span>Immutable Decision &amp; Audit Timeline</span><span style="color:#78736A;">Timestamped</span></div>
       ${auditRows}
     </div>` : ''}
 
-    <!-- Signature Footer -->
-    <div class="sign-grid">
-      <div>
-        <div style="font-size:7.4px;font-weight:700;color:#6E6A63;text-transform:uppercase;">Prepared By</div>
-        <div class="sign-line"><span>EasyLoan AI Underwriting System</span><span>Automated Assessment</span></div>
+    <!-- Bottom-anchored Signature & Footer -->
+    <div class="sheet-footer">
+      <div class="sign-grid">
+        <div>
+          <div style="font-size:7px;font-weight:700;color:#78736A;text-transform:uppercase;letter-spacing:0.05em;">Prepared By</div>
+          <div class="sign-line"><span>EasyLoan AI Underwriting System</span><span>Automated Assessment</span></div>
+        </div>
+        <div>
+          <div style="font-size:7px;font-weight:700;color:#78736A;text-transform:uppercase;letter-spacing:0.05em;">Final Lending Authority</div>
+          <div class="sign-line"><span>Branch Credit Manager Signature</span><span>Date: _______________</span></div>
+        </div>
       </div>
-      <div>
-        <div style="font-size:7.4px;font-weight:700;color:#6E6A63;text-transform:uppercase;">Final Lending Authority</div>
-        <div class="sign-line"><span>Branch Credit Manager Signature</span><span>Date: _______________</span></div>
+      <div class="foot">
+        <span>EasyLoan AI · Confidential A4 Credit Assessment · ID numbers strictly masked to last 4 digits</span>
+        <span>${esc(label)} · Page 1 of 1</span>
       </div>
-    </div>
-    <div class="foot">
-      <span>EasyLoan AI · Confidential A4 Credit Assessment · ID numbers strictly masked to last 4 digits</span>
-      <span>${esc(label)} · Page 1 of 1</span>
     </div>
   </div>
 </body>
