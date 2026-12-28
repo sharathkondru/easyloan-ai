@@ -5,7 +5,13 @@
 - 5 synthetic demos (`demo_data.py`): Sri Lakshmi Kirana 88 (Rs 14.9 lakh/36m), Ananya Textiles 68, City Mobile Accessories 64, Ravi Traders 41 (Rs 80,000/18m), QuickDeals Wholesale 62 HELD (44% mismatch).
 - Deployed v1 to Cloud Run `asia-south1`.
 
-## Phase 2 (v2) — Completed Locally ✅
+## Phase 3 (v3 — branch `phase3`) — In Progress
+### P3-M1: Auth Layer & 4-Collection Firestore Store ✅
+- Tagged live v2.0 (`v2.0`) and branched `phase3`.
+- Enabled `firestore.googleapis.com` & `identitytoolkit.googleapis.com` and created Cloud Firestore Native `(default)` database in `asia-south1` on `gemini-sprints26hyd-1316`.
+- Added `auth.py`: Firebase Auth ID token verification (when Firebase Web App env vars are set) + graceful PBKDF2-SHA256 Email sign-in/up & first-login role picker + instant 1-click "Demo as Owner" and "Demo as Bank Manager" sessions.
+- Upgraded `store.py` to 4 Firestore collections (`users`, `applications`, `documents`, `decisions`) with strict per-user data isolation and automatic in-memory fallback.
+- Verified with `pytest -v`: **30/30 passed** (`0.37s`); `risk_engine.py` and `demo_data.py` untouched.
 ### P2-M1: Persistence Store & Government Document Checklist ✅
 - `store.py`: Firestore (when `FIRESTORE_ENABLED=true` & reachable) with automatic in-memory fallback. Seeds 5 canonical demos + 7 generated SYNTHETIC applications across Indian languages.
 - Timestamped audit trail on every score, submission, and manager decision (`APPROVED` / `HOLD` / `REJECTED` with required reason).

@@ -1,9 +1,13 @@
-"""Application persistence store with Firestore support and in-memory fallback.
+"""Firestore-backed persistence store with 4 collections and in-memory fallback.
 
-- Uses Google Cloud Firestore ONLY when explicitly enabled/configured AND reachable.
-- Otherwise falls back cleanly to a thread-safe in-memory store so the demo never breaks.
-- Seeds the 5 canonical synthetic demos (exact scores: 88/68/64/41/62-HOLD) plus
-  7 labelled SYNTHETIC applications across Indian languages for manager analytics.
+Collections:
+  - users        : user profiles + roles (business_owner | bank_manager)
+  - applications : submitted & seeded MSME applications (extracted JSON, score, status)
+  - documents    : 7-item masked government document checklists + uploaded file metadata
+  - decisions    : immutable audit log of manager Approve / Hold / Reject decisions
+
+Falls back cleanly to thread-safe in-memory storage ONLY when Firestore is
+disabled or unreachable. `/health` reports the active mode honestly.
 """
 
 from __future__ import annotations
@@ -16,6 +20,7 @@ from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
 from demo_data import list_demos
+from documents import build_document_checklist
 from risk_engine import format_inr, score_business
 
 SUPPORTED_LANGUAGES: List[Dict[str, str]] = [
@@ -35,6 +40,11 @@ SUPPORTED_LANGUAGES: List[Dict[str, str]] = [
 ]
 
 LANGUAGE_CODES = {lang["code"] for lang in SUPPORTED_LANGUAGES}
+
+COLLECTION_USERS = "users"
+COLLECTION_APPLICATIONS = "applications"
+COLLECTION_DOCUMENTS = "documents"
+COLLECTION_DECISIONS = "decisions"
 
 _EXTRA_SYNTHETIC_SEEDS: List[Dict[str, Any]] = [
     {
@@ -212,12 +222,25 @@ def _make_application_record(
     language: str = "en",
     owner_notes: str = "",
     seed_label: str = "SYNTHETIC DEMO",
+    owner_uid: str = "demo-owner",
+    owner_email: str = "demo.owner@easyloan.ai",
+    initial_queue_status: Optional[str] = None,
 ) -> Dict[str, Any]:
     engine_output = score_business(raw_business)
     ts = _now_iso()
-    initial_decision = "HOLD" if engine_output["held"] else ("DECLINED" if engine_output["status"] == "DECLINED" else "PENDING_REVIEW")
+    if initial_queue_status:
+        queue_status = initial_queue_status
+    elif engine_output["held"]:
+        queue_status = "HOLD"
+    elif engine_output["status"] == "DECLINED":
+        queue_status = "DECLINED"
+    else:
+        queue_status = "PENDING_REVIEW"
+
     return {
         "id": app_id,
+        "owner_uid": owner_uid,
+        "owner_email": owner_email,
         "business_name": engine_output["business_name"],
         "sector": engine_output["sector"],
         "location": engine_output["location"],
@@ -226,9 +249,10 @@ def _make_application_record(
         "label": seed_label if raw_business.get("is_synthetic", False) else "SUBMITTED",
         "owner_notes": owner_notes,
         "submitted_at": ts,
-        "queue_status": initial_decision,
-        "manager_decision": None,
+        "queue_status": queue_status,
+        "extracted_json": deepcopy(raw_business),
         "engine_output": engine_output,
+        "manager_decision": None,
         "audit_trail": [
             {
                 "timestamp": ts,
@@ -240,21 +264,46 @@ def _make_application_record(
     }
 
 
+def _make_document_record(
+    app_id: str,
+    owner_uid: str,
+    engine_output: Dict[str, Any],
+    raw_business: Dict[str, Any],
+) -> Dict[str, Any]:
+    docs_count = int(raw_business.get("docs_submitted_count", 2))
+    checklist = build_document_checklist(
+        business_id=app_id if raw_business.get("is_synthetic") else raw_business.get("id"),
+        docs_submitted_count=docs_count,
+        held=bool(engine_output.get("held", False)),
+    )
+    return {
+        "id": app_id,
+        "application_id": app_id,
+        "owner_uid": owner_uid,
+        "uploaded_files": list(raw_business.get("documents") or []),
+        "checklist": checklist,
+        "updated_at": _now_iso(),
+    }
+
+
 class ApplicationStore:
-    """Firestore-backed application store with automatic in-memory fallback."""
+    """Firestore-backed 4-collection store with automatic in-memory fallback."""
 
     def __init__(self) -> None:
         self._lock = threading.Lock()
+        self._users: Dict[str, Dict[str, Any]] = {}
         self._items: Dict[str, Dict[str, Any]] = {}
+        self._documents: Dict[str, Dict[str, Any]] = {}
+        self._decisions: Dict[str, Dict[str, Any]] = {}
         self._mode = "in_memory"
-        self._collection_name = os.getenv("FIRESTORE_COLLECTION", "easyloan_applications")
         self._fallback_reason: Optional[str] = None
         self._fs_client: Any = None
         self._init_backend()
         self._seed_if_empty()
 
     def _init_backend(self) -> None:
-        want_firestore = os.getenv("FIRESTORE_ENABLED", "").strip().lower() in {"1", "true", "yes"}
+        flag = os.getenv("FIRESTORE_ENABLED", "").strip().lower()
+        want_firestore = flag in {"1", "true", "yes"}
         if not want_firestore:
             self._mode = "in_memory"
             self._fallback_reason = "FIRESTORE_ENABLED not set; using in-memory store."
@@ -264,8 +313,8 @@ class ApplicationStore:
 
             project = os.getenv("GOOGLE_CLOUD_PROJECT") or os.getenv("GCP_PROJECT")
             self._fs_client = firestore.Client(project=project) if project else firestore.Client()
-            # Lightweight connectivity check
-            list(self._fs_client.collection(self._collection_name).limit(1).stream())
+            # Live connectivity check
+            list(self._fs_client.collection(COLLECTION_APPLICATIONS).limit(1).stream())
             self._mode = "firestore"
             self._fallback_reason = None
         except Exception as exc:
@@ -273,26 +322,39 @@ class ApplicationStore:
             self._mode = "in_memory"
             self._fallback_reason = f"Firestore unavailable ({type(exc).__name__}); using in-memory fallback."
 
-    def _persist(self, record: Dict[str, Any]) -> None:
+    def _fs_set(self, collection: str, doc_id: str, data: Dict[str, Any]) -> None:
         if self._mode == "firestore" and self._fs_client is not None:
             try:
-                self._fs_client.collection(self._collection_name).document(record["id"]).set(record)
+                self._fs_client.collection(collection).document(doc_id).set(data)
             except Exception as exc:
                 self._mode = "in_memory"
                 self._fallback_reason = f"Firestore write failed ({type(exc).__name__}); switched to in-memory."
 
+    def _fs_load_collection(self, collection: str) -> Optional[Dict[str, Dict[str, Any]]]:
+        if self._mode != "firestore" or self._fs_client is None:
+            return None
+        try:
+            out: Dict[str, Dict[str, Any]] = {}
+            for doc in self._fs_client.collection(collection).stream():
+                data = doc.to_dict()
+                if data:
+                    key = str(data.get("id") or data.get("uid") or doc.id)
+                    out[key] = data
+            return out
+        except Exception as exc:
+            self._mode = "in_memory"
+            self._fallback_reason = f"Firestore read failed ({type(exc).__name__}); switched to in-memory."
+            return None
+
     def _seed_if_empty(self) -> None:
-        if self._mode == "firestore" and self._fs_client is not None:
-            try:
-                existing = list(self._fs_client.collection(self._collection_name).stream())
-                if existing:
-                    for doc in existing:
-                        data = doc.to_dict()
-                        if data and "id" in data:
-                            self._items[data["id"]] = data
-                    return
-            except Exception:
-                self._mode = "in_memory"
+        if self._mode == "firestore":
+            existing_apps = self._fs_load_collection(COLLECTION_APPLICATIONS)
+            if existing_apps:
+                self._items = existing_apps
+                self._users = self._fs_load_collection(COLLECTION_USERS) or {}
+                self._documents = self._fs_load_collection(COLLECTION_DOCUMENTS) or {}
+                self._decisions = self._fs_load_collection(COLLECTION_DECISIONS) or {}
+                return
 
         for demo in list_demos():
             rec = _make_application_record(
@@ -300,9 +362,14 @@ class ApplicationStore:
                 raw_business=demo,
                 language=_DEMO_LANGUAGE_MAP.get(demo["id"], "en"),
                 seed_label="SYNTHETIC DEMO",
+                owner_uid="demo-owner",
+                owner_email="demo.owner@easyloan.ai",
             )
+            doc_rec = _make_document_record(rec["id"], rec["owner_uid"], rec["engine_output"], demo)
             self._items[rec["id"]] = rec
-            self._persist(rec)
+            self._documents[rec["id"]] = doc_rec
+            self._fs_set(COLLECTION_APPLICATIONS, rec["id"], rec)
+            self._fs_set(COLLECTION_DOCUMENTS, doc_rec["id"], doc_rec)
 
         for extra in _EXTRA_SYNTHETIC_SEEDS:
             rec = _make_application_record(
@@ -310,26 +377,104 @@ class ApplicationStore:
                 raw_business=extra,
                 language=extra.get("language", "en"),
                 seed_label="SYNTHETIC GENERATED",
+                owner_uid="demo-owner",
+                owner_email="demo.owner@easyloan.ai",
             )
+            doc_rec = _make_document_record(rec["id"], rec["owner_uid"], rec["engine_output"], extra)
             self._items[rec["id"]] = rec
-            self._persist(rec)
+            self._documents[rec["id"]] = doc_rec
+            self._fs_set(COLLECTION_APPLICATIONS, rec["id"], rec)
+            self._fs_set(COLLECTION_DOCUMENTS, doc_rec["id"], doc_rec)
 
     def get_info(self) -> Dict[str, Any]:
+        apps = self.list_applications()
+        decisions = self.list_decisions()
         with self._lock:
             return {
                 "mode": self._mode,
-                "collection": self._collection_name if self._mode == "firestore" else None,
-                "applications_count": len(self._items),
+                "collections": [
+                    COLLECTION_USERS,
+                    COLLECTION_APPLICATIONS,
+                    COLLECTION_DOCUMENTS,
+                    COLLECTION_DECISIONS,
+                ],
+                "applications_count": len(apps),
+                "decisions_count": len(decisions),
                 "note": self._fallback_reason,
             }
 
+    # --- Users collection ---
+    def get_user(self, uid: str) -> Optional[Dict[str, Any]]:
+        if self._mode == "firestore" and self._fs_client is not None:
+            try:
+                snap = self._fs_client.collection(COLLECTION_USERS).document(uid).get()
+                if snap.exists:
+                    data = snap.to_dict()
+                    if data:
+                        with self._lock:
+                            self._users[uid] = data
+                        return deepcopy(data)
+            except Exception:
+                pass
+        with self._lock:
+            u = self._users.get(uid)
+            return deepcopy(u) if u else None
+
+    def get_user_by_email(self, email: str) -> Optional[Dict[str, Any]]:
+        norm = email.strip().lower()
+        loaded = self._fs_load_collection(COLLECTION_USERS)
+        if loaded is not None:
+            with self._lock:
+                self._users = loaded
+        with self._lock:
+            for u in self._users.values():
+                if str(u.get("email", "")).strip().lower() == norm:
+                    return deepcopy(u)
+        return None
+
+    def upsert_user(self, user_doc: Dict[str, Any]) -> Dict[str, Any]:
+        uid = str(user_doc["uid"])
+        with self._lock:
+            self._users[uid] = deepcopy(user_doc)
+        self._fs_set(COLLECTION_USERS, uid, user_doc)
+        return deepcopy(user_doc)
+
+    # --- Documents collection ---
+    def get_document_record(self, app_id: str) -> Optional[Dict[str, Any]]:
+        if self._mode == "firestore" and self._fs_client is not None:
+            try:
+                snap = self._fs_client.collection(COLLECTION_DOCUMENTS).document(app_id).get()
+                if snap.exists:
+                    data = snap.to_dict()
+                    if data:
+                        with self._lock:
+                            self._documents[app_id] = data
+                        return deepcopy(data)
+            except Exception:
+                pass
+        with self._lock:
+            d = self._documents.get(app_id)
+            return deepcopy(d) if d else None
+
+    # --- Applications collection ---
     def list_applications(
         self,
         status: Optional[str] = None,
         language: Optional[str] = None,
+        owner_uid: Optional[str] = None,
+        include_synthetic: bool = True,
     ) -> List[Dict[str, Any]]:
+        loaded = self._fs_load_collection(COLLECTION_APPLICATIONS)
+        if loaded is not None:
+            with self._lock:
+                self._items = loaded
         with self._lock:
             rows = list(self._items.values())
+
+        if owner_uid:
+            rows = [r for r in rows if r.get("owner_uid") == owner_uid]
+        if not include_synthetic:
+            rows = [r for r in rows if not r.get("is_synthetic", False)]
         if status:
             st = status.upper()
             rows = [
@@ -338,10 +483,36 @@ class ApplicationStore:
             ]
         if language:
             rows = [r for r in rows if r["language"] == language]
-        rows.sort(key=lambda r: (r["is_synthetic"], r["submitted_at"]), reverse=False)
-        return deepcopy(rows)
+
+        # Real owner submissions first (newest first), then synthetic seeded rows
+        rows.sort(
+            key=lambda r: (
+                0 if not r.get("is_synthetic", False) else 1,
+                r.get("submitted_at", ""),
+            ),
+            reverse=False,
+        )
+        # Keep non-synthetic newest first
+        real_rows = sorted(
+            [r for r in rows if not r.get("is_synthetic", False)],
+            key=lambda r: r.get("submitted_at", ""),
+            reverse=True,
+        )
+        syn_rows = [r for r in rows if r.get("is_synthetic", False)]
+        return deepcopy(real_rows + syn_rows)
 
     def get_application(self, app_id: str) -> Optional[Dict[str, Any]]:
+        if self._mode == "firestore" and self._fs_client is not None:
+            try:
+                snap = self._fs_client.collection(COLLECTION_APPLICATIONS).document(app_id).get()
+                if snap.exists:
+                    data = snap.to_dict()
+                    if data:
+                        with self._lock:
+                            self._items[app_id] = data
+                        return deepcopy(data)
+            except Exception:
+                pass
         with self._lock:
             item = self._items.get(app_id)
             return deepcopy(item) if item else None
@@ -351,27 +522,49 @@ class ApplicationStore:
         raw_business: Dict[str, Any],
         language: str = "en",
         owner_notes: str = "",
+        owner_uid: str = "demo-owner",
+        owner_email: str = "demo.owner@easyloan.ai",
     ) -> Dict[str, Any]:
         app_id = f"app-{uuid.uuid4().hex[:8]}"
+        is_syn = bool(raw_business.get("is_synthetic", False))
         rec = _make_application_record(
             app_id=app_id,
             raw_business=raw_business,
             language=language,
             owner_notes=owner_notes,
-            seed_label="SYNTHETIC DEMO" if raw_business.get("is_synthetic") else "OWNER SUBMITTED",
+            seed_label="SYNTHETIC DEMO" if is_syn else "OWNER SUBMITTED",
+            owner_uid=owner_uid,
+            owner_email=owner_email,
+            initial_queue_status="HOLD" if score_business(raw_business)["held"] else "PENDING_REVIEW",
         )
         rec["audit_trail"].append(
             {
                 "timestamp": _now_iso(),
                 "action": "SUBMITTED_BY_OWNER",
-                "actor": rec["business_name"],
-                "note": f"Submitted to bank queue (language: {rec['language']}).",
+                "actor": owner_email or rec["business_name"],
+                "note": f"Submitted to bank queue with status {rec['queue_status']} (language: {rec['language']}).",
             }
         )
+        doc_rec = _make_document_record(app_id, owner_uid, rec["engine_output"], raw_business)
         with self._lock:
             self._items[app_id] = rec
-        self._persist(rec)
+            self._documents[app_id] = doc_rec
+        self._fs_set(COLLECTION_APPLICATIONS, app_id, rec)
+        self._fs_set(COLLECTION_DOCUMENTS, app_id, doc_rec)
         return deepcopy(rec)
+
+    # --- Decisions (audit log) collection ---
+    def list_decisions(self, app_id: Optional[str] = None) -> List[Dict[str, Any]]:
+        loaded = self._fs_load_collection(COLLECTION_DECISIONS)
+        if loaded is not None:
+            with self._lock:
+                self._decisions = loaded
+        with self._lock:
+            rows = list(self._decisions.values())
+        if app_id:
+            rows = [d for d in rows if d.get("application_id") == app_id]
+        rows.sort(key=lambda d: d.get("timestamp", ""), reverse=True)
+        return deepcopy(rows)
 
     def record_decision(
         self,
@@ -379,6 +572,7 @@ class ApplicationStore:
         decision: str,
         reason: str,
         manager_name: str = "Branch Manager",
+        manager_id: str = "demo-manager",
     ) -> Dict[str, Any]:
         norm = decision.strip().upper()
         if norm not in {"APPROVED", "HOLD", "REJECTED"}:
@@ -387,29 +581,53 @@ class ApplicationStore:
         if not clean_reason:
             raise ValueError("A decision reason is required for the audit log.")
 
-        with self._lock:
-            item = self._items.get(app_id)
-            if item is None:
-                raise KeyError(f"Application not found: {app_id}")
-            ts = _now_iso()
-            item["queue_status"] = norm
-            item["manager_decision"] = {
-                "decision": norm,
-                "reason": clean_reason,
-                "decided_by": manager_name.strip() or "Branch Manager",
-                "decided_at": ts,
+        item = self.get_application(app_id)
+        if item is None:
+            raise KeyError(f"Application not found: {app_id}")
+
+        ts = _now_iso()
+        dec_id = f"dec-{uuid.uuid4().hex[:10]}"
+        mgr_display = manager_name.strip() or "Branch Manager"
+        mgr_uid = manager_id.strip() or "demo-manager"
+
+        decision_doc = {
+            "id": dec_id,
+            "application_id": app_id,
+            "business_name": item["business_name"],
+            "decision": norm,
+            "reason": clean_reason,
+            "manager_id": mgr_uid,
+            "manager_name": mgr_display,
+            "timestamp": ts,
+            "score_at_decision": item["engine_output"]["total_score"],
+        }
+
+        item["queue_status"] = norm
+        item["manager_decision"] = {
+            "decision_id": dec_id,
+            "decision": norm,
+            "reason": clean_reason,
+            "manager_id": mgr_uid,
+            "decided_by": mgr_display,
+            "decided_at": ts,
+        }
+        item["audit_trail"].append(
+            {
+                "decision_id": dec_id,
+                "timestamp": ts,
+                "action": f"MANAGER_{norm}",
+                "actor": mgr_display,
+                "manager_id": mgr_uid,
+                "note": clean_reason,
             }
-            item["audit_trail"].append(
-                {
-                    "timestamp": ts,
-                    "action": f"MANAGER_{norm}",
-                    "actor": manager_name.strip() or "Branch Manager",
-                    "note": clean_reason,
-                }
-            )
-            snapshot = deepcopy(item)
-        self._persist(snapshot)
-        return snapshot
+        )
+
+        with self._lock:
+            self._items[app_id] = deepcopy(item)
+            self._decisions[dec_id] = deepcopy(decision_doc)
+        self._fs_set(COLLECTION_APPLICATIONS, app_id, item)
+        self._fs_set(COLLECTION_DECISIONS, dec_id, decision_doc)
+        return deepcopy(item)
 
     def get_analytics(self) -> Dict[str, Any]:
         apps = self.list_applications()
@@ -517,6 +735,7 @@ class ApplicationStore:
             "language_counts": lang_counts,
             "avg_amount_by_score_band": avg_amount_by_band,
             "persistence_mode": self._mode,
+            "decisions_count": len(self.list_decisions()),
         }
 
 
