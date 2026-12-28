@@ -40,6 +40,11 @@
   - White `#FFFFFF` + warm grey `#F7F5F2` + near-black `#141414` + single `#C7302B` accent + soft green/amber/red status chips only; `18px` rounded cards, soft shadows, focus rings, AA contrast, Urdu RTL.
   - Complete screens: Landing (hero wash + Kirana SVG + 1-2-3 story + live stats + sample downloads), Split-Screen Login (role cards with SVG avatars + 1-click Demo buttons), Owner Sidebar Dashboard (Overview with 4 KPI cards/ring/sparkline, My Application with status timeline, Documents masked checklist, Sample Packs, Settings), Manager Sidebar Dashboard (Analytics with mini SVG charts + Risk Mix SVG Donut, Approval Queue with owner avatars + slide-over Application Detail Drawer + Decisions audit log + Settings), Topbar search, Avatar dropdown, Toasts, and Mobile Bottom Navigation.
 - Verified **33/33 pytest passed** with **zero backend diffs** (`risk_engine.py`, `demo_data.py`, `app.py`, `store.py`, `auth.py`, `documents.py`, `gemini_client.py` untouched).
+
+### P4-M3: Mobile Responsive Polish, Live Cloud Run Deploy & 14-Screen Verification ✅
+- Tightened `@media (max-width: 640px)` rules (`overflow-x: hidden`, `min-width: 0`, full-width mobile CTAs, bottom nav flex truncation, full-viewport drawer) after visual screenshot review.
+- Deployed `phase4` to Cloud Run `asia-south1`: https://easyloan-ai-136069590387.asia-south1.run.app
+- Verified live `/health` (`persistence: firestore`, `gemini_configured: true`, `mode: live`), both demo logins, live sample PDF extraction (`sri_lakshmi_kirana_pack.pdf` -> exact **88 / Rs 14.9 lakh / 36m**), and captured desktop + mobile screenshots across all 7 views.
 ### P2-M1: Persistence Store & Government Document Checklist ✅
 - `store.py`: Firestore (when `FIRESTORE_ENABLED=true` & reachable) with automatic in-memory fallback. Seeds 5 canonical demos + 7 generated SYNTHETIC applications across Indian languages.
 - Timestamped audit trail on every score, submission, and manager decision (`APPROVED` / `HOLD` / `REJECTED` with required reason).
