@@ -168,8 +168,8 @@
       <div class="card stagger-item" style="margin-bottom:0;--stagger-i:5;">
         <div class="card-head">
           <div>
-            <h2 class="card-title">${ELIcon('gauge', 18, 'anim-gauge')}EMI Affordability &amp; What-If Simulator</h2>
-            <p class="card-sub">Deterministic reducing-balance formula at illustrative 14% p.a. (zero LLM)</p>
+            <h2 class="card-title">${ELIcon('gauge', 18, 'anim-gauge')}Monthly Payment &amp; Comfort Calculator</h2>
+            <p class="card-sub">Slide to see your estimated monthly payment at an illustrative 14% yearly rate</p>
           </div>
           <span class="chip">Illustrative 14% p.a.</span>
         </div>

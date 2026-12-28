@@ -231,14 +231,14 @@
         <div class="card-head">
           <div>
             <h2 class="card-title">${ELIcon('sparkles', 18, 'anim-shield')}Built for Indian Credit Committees &amp; Shop Owners</h2>
-            <p class="card-sub">Interactive Bento architecture combining cited Gemini extraction with deterministic Python risk rules.</p>
+            <p class="card-sub">Five everyday business health checks backed by your uploaded statements.</p>
           </div>
         </div>
         <div class="bento-grid">
           <div class="bento-card spotlight-card bento-span-7 stagger-item" style="--stagger-i:0;">
-            <div class="eyebrow" style="margin-bottom:8px;">Deterministic Trust</div>
-            <h3 style="margin:0 0 8px;font-size:20px;">Pure Python 0–100 Risk Engine (Never LLM)</h3>
-            <p class="card-sub" style="font-size:13.5px;max-width:520px;margin-bottom:16px;">Every loan score uses locked 25/25/20/15/15 weights with GST–bank reconciliation. Gaps above 25% trigger an automatic HOLD for verification — never silent guesswork.</p>
+            <div class="eyebrow" style="margin-bottom:8px;">Clear &amp; Fair</div>
+            <h3 style="margin:0 0 8px;font-size:20px;">Easy-to-Understand 0–100 Readiness Score</h3>
+            <p class="card-sub" style="font-size:13.5px;max-width:520px;margin-bottom:16px;">Every score checks five everyday business signs — steady sales, repayment comfort, customer spread, cheque discipline, and clean paperwork.</p>
             <div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap;">
               ${glowingScoreRing(88, false, 68)}
               <div>
@@ -282,7 +282,7 @@
             <div class="cell-person">${ELAvatar('seeded-manager', 38, 'Anitha Reddy')}<div><strong>Anitha Reddy</strong><div class="card-sub">Branch Manager · Deccan MSME Bank</div></div></div>
           </div>
           <div class="testimonial-card stagger-item" style="--stagger-i:2;">
-            <p style="margin:0;font-size:13.5px;">&ldquo;Oversight across 10,000+ accounts and 25 banks feels instant, with zero ability for anyone to silently override deterministic scores.&rdquo;</p>
+            <p style="margin:0;font-size:13.5px;">&ldquo;Oversight across 10,000+ accounts and 25 banks feels instant, with clear records and full accountability for every review.&rdquo;</p>
             <div class="cell-person">${ELAvatar('seeded-admin', 38, 'Vikramaditya Sharma')}<div><strong>Vikramaditya Sharma</strong><div class="card-sub">Platform Oversight · Audit Desk</div></div></div>
           </div>
         </div>

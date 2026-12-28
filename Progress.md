@@ -134,3 +134,14 @@
   - Live `/api/extract` (`sri_lakshmi_kirana_pack.pdf`): **`mode: live`**, score **`88`**, `APPROVED`, **`Rs 14.9 lakh / 36 months`**.
 - Re-captured & verified all 4 crisp live screenshots (`01_owner_analytics_full.png`, `02_manager_analytics_full.png`, `03_mobile_owner.png`, `04_mobile_manager.png`).
 - **51/51 tests passing**; scoring weights and all 5 hero demo scores unchanged.
+
+
+## Phase 8 — Public Product Polish (branch `phase8`)
+- Adapted `fxemoji:moneybag` SVG logo into header, sidebar, login panel, `static/favicon.svg`, PWA icon, and splash loading screen (zero React/shadcn).
+- Replaced heavy black banners with warm deep maroon-ink `#2B1B20` + radial glow + dot-grid texture; added dot-grid/diagonal/blob patterns to Mint/Lavender/Amber/Coral pastel KPI cards.
+- Replaced cartoon avatars with realistic portrait photos (`randomuser.me`) inside colourful role-coded rings (Mint Applicants, Lavender Bank Managers, Amber Admin) with graceful initials fallback.
+- Added consumer-first Homepage (`static/phase8_home.js`): problem → moneylender trap → family pressure story, 1-2-3 steps, outcomes number tickers, trust section, photo testimonials, sample downloads, and simple-language FAQ accordion — **zero tech jargon** (`Python`/`Gemini`/`LLM`/`Firestore`/`API`) on public screens.
+- Redesigned Login page: rich maroon-ink left panel with floating pastel cards + realistic avatar cluster; right half strict order (1. Sign in form, 2. Continue with Google using real multicolour Google G logo, 3. `"Just exploring?"` segregated soft-grey Demo box + collapsed `"Demo accounts"` toggle).
+- Renamed roles across all 13 Indian languages: `Business Applicant`, `Bank Manager`, `Admin` (internal keys untouched).
+- Added mounted shell navigation (`swapShellContentOnly` — zero white flash, scroll preserved per route, nav hover prefetch), replaced raw JSON box with readable labelled rows + `source_page` chips, and expanded animated SVG icons (`prefers-reduced-motion` respected).
+- Added `tests/test_phase8_polish.py` (**56/56 passing**; all 5 demo scores unchanged: `88 / 68 / 64 / 41 / 62-HELD`).

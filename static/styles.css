@@ -1484,3 +1484,249 @@ td { border-bottom: 1px dashed var(--border); }
 }
 .chk-pill.ok { background: var(--green-bg); border-color: var(--green-border); color: var(--green-text); }
 .chk-pill.miss { background: var(--red-bg); border-color: var(--red-border); color: var(--red-text); }
+
+
+/* ==================== PHASE 8: MAROON-INK THEME, PATTERNED KPIS, REAL PHOTOS & SMOOTH SHELL ==================== */
+:root {
+  --maroon-ink: #2B1B20;
+  --maroon-ink-soft: #3D272E;
+  --text: #24191D;
+}
+
+/* Loading Splash Screen */
+.splash-loader {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: #FAF8F5;
+}
+.splash-bag { animation: p8BagBounce 1.1s ease-in-out infinite; }
+@keyframes p8BagBounce { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-9px) scale(1.06); } }
+
+/* Money-bag logo hover bounce */
+.moneybag-logo { display: inline-block; flex-shrink: 0; transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1); }
+.brand:hover .moneybag-logo, .moneybag-hover:hover { transform: translateY(-2px) rotate(-6deg) scale(1.08); }
+
+/* Replace heavy black banners everywhere with deep warm maroon-ink #2B1B20 + soft radial glow + dot grid */
+.welcome-banner, .maroon-banner {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 85% 15%, rgba(199, 48, 43, 0.34), transparent 46%),
+    radial-gradient(circle at 12% 88%, rgba(255, 171, 0, 0.16), transparent 45%),
+    var(--maroon-ink) !important;
+  color: #ffffff;
+  border-radius: 22px;
+  box-shadow: 0 12px 32px rgba(43, 27, 32, 0.18);
+}
+.welcome-banner::before, .maroon-banner::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+  background-size: 16px 16px;
+  pointer-events: none;
+}
+.welcome-banner > *, .maroon-banner > * { position: relative; z-index: 1; }
+.welcome-banner p { color: #e6d8dc !important; }
+
+/* Primary red / secondary outlined / maroon buttons */
+.btn-maroon { background: var(--maroon-ink); border-color: var(--maroon-ink); color: #fff; }
+.btn-maroon:hover { background: var(--maroon-ink-soft); border-color: var(--maroon-ink-soft); }
+.btn-accent { background: #C7302B; border-color: #C7302B; color: #fff; }
+.btn-accent:hover { background: #a52520; border-color: #a52520; }
+
+/* Outcomes tiles inside maroon banner */
+.outcome-tile {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 16px;
+  padding: 16px 18px;
+  backdrop-filter: blur(6px);
+}
+.outcome-tile strong { display: block; font-size: 24px; font-weight: 800; color: #fff; letter-spacing: -0.02em; }
+.outcome-tile span { font-size: 12px; color: #eddce0; }
+
+/* Patterned Pastel KPI Cards (dot grid top-right + diagonal texture + soft corner blob) */
+.pastel-kpi {
+  position: relative;
+  overflow: hidden;
+}
+.pastel-kpi::before {
+  background-image:
+    radial-gradient(rgba(20, 20, 20, 0.07) 1.2px, transparent 1.2px),
+    repeating-linear-gradient(-45deg, transparent, transparent 12px, rgba(255,255,255,0.22) 12px, rgba(255,255,255,0.22) 13px);
+  background-size: 14px 14px, auto;
+  opacity: 0.72;
+}
+.pastel-kpi::after {
+  content: "";
+  position: absolute;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  top: -30px;
+  inset-inline-end: -28px;
+  background: rgba(255, 255, 255, 0.36);
+  pointer-events: none;
+}
+
+/* Realistic Portrait Avatars with Colourful Role-Coded Rings */
+.el-avatar-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  overflow: hidden;
+  flex-shrink: 0;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  box-sizing: border-box;
+}
+.el-avatar-wrap img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  opacity: 0;
+  transition: opacity 220ms ease;
+}
+.avatar-ring-applicant { box-shadow: 0 0 0 2.5px #00A76F, 0 2px 8px rgba(0, 167, 111, 0.22); }
+.avatar-ring-manager   { box-shadow: 0 0 0 2.5px #7635DC, 0 2px 8px rgba(118, 53, 220, 0.22); }
+.avatar-ring-admin     { box-shadow: 0 0 0 2.5px #FFAB00, 0 2px 8px rgba(255, 171, 0, 0.26); }
+
+.avatar-cluster { display: inline-flex; align-items: center; }
+.avatar-cluster .el-avatar-wrap { margin-inline-start: -10px; border: 2px solid #2B1B20; }
+.avatar-cluster .el-avatar-wrap:first-child { margin-inline-start: 0; }
+
+/* Rich Maroon-Ink Login Left Panel */
+.login-left-maroon {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 80% 10%, rgba(199, 48, 43, 0.42), transparent 48%),
+    radial-gradient(circle at 18% 82%, rgba(118, 53, 220, 0.25), transparent 46%),
+    var(--maroon-ink);
+  color: #fff;
+  padding: 44px 48px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 28px;
+}
+.login-left-maroon::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1.1px, transparent 1.1px);
+  background-size: 18px 18px;
+  pointer-events: none;
+}
+.login-left-maroon > * { position: relative; z-index: 1; }
+.login-left-maroon h1 { margin: 0 0 12px; font-size: clamp(26px, 3vw, 34px); font-weight: 700; line-height: 1.18; letter-spacing: -0.025em; }
+.login-left-maroon p { margin: 0; color: #e7d9dc; font-size: 14.5px; max-width: 430px; }
+
+.login-float-stage { display: flex; flex-direction: column; gap: 12px; max-width: 370px; }
+.lf-card {
+  display: flex; align-items: center; gap: 12px;
+  padding: 13px 16px; border-radius: 16px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.22);
+}
+.lf-card strong { display: block; font-size: 13.5px; line-height: 1.25; }
+.lf-card span { font-size: 11.5px; opacity: 0.85; }
+.lf-mint { background: #E3F8EC; color: #004B50; transform: translateX(0); }
+.lf-lav  { background: #EFE4FD; color: #27097A; transform: translateX(22px); }
+.lf-amber { background: #FFF3D4; color: #7A4100; transform: translateX(8px); }
+.lf-ring {
+  width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0;
+  background: #fff; border: 3.5px solid #00A76F;
+  display: grid; place-items: center; font-weight: 800; font-size: 13px; color: #007867;
+}
+.login-steps-mini { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: #f0e4e7; }
+.login-steps-mini strong {
+  display: inline-grid; place-items: center; width: 20px; height: 20px;
+  border-radius: 50%; background: #C7302B; color: #fff; font-size: 11px; margin-inline-end: 5px;
+}
+
+/* Segregated Demo Section on Login Card */
+.demo-seg-box {
+  margin-top: 14px;
+  padding: 14px;
+  background: #F4F2EE;
+  border: 1px solid #E4E0D8;
+  border-radius: 16px;
+}
+.google-real-btn {
+  width: 100%;
+  appearance: none;
+  background: #fff;
+  color: #1f1f1f;
+  border: 1px solid #dadce0;
+  border-radius: 12px;
+  padding: 10px 16px;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  cursor: pointer;
+  transition: background 150ms ease, box-shadow 150ms ease;
+}
+.google-real-btn:hover { background: #f8f9fa; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08); }
+
+/* FAQ Accordion */
+.faq-list { display: flex; flex-direction: column; gap: 10px; }
+.faq-item {
+  background: #fff; border: 1px solid var(--border); border-radius: 16px;
+  padding: 0 18px; transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+.faq-item[open] { border-color: #d6c8cc; box-shadow: var(--shadow-xs); }
+.faq-item summary {
+  list-style: none; cursor: pointer; padding: 16px 0;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  font-weight: 600; font-size: 14.5px;
+}
+.faq-item summary::-webkit-details-marker { display: none; }
+.faq-item p { margin: 0 0 16px; color: var(--muted); font-size: 13.5px; line-height: 1.65; }
+
+.section-head { max-width: 680px; margin-bottom: 22px; }
+.section-head h2 { margin: 6px 0 0; font-size: clamp(22px, 3vw, 30px); letter-spacing: -0.025em; line-height: 1.22; }
+
+/* Smooth Content Cross-Fade inside Mounted Shell (zero white flash!) */
+.shell-content-swap { animation: p8SwapIn 220ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+@keyframes p8SwapIn { from { opacity: 0.72; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+/* Extra Animated SVG Icons (Phase 8 allsvgicons suite) */
+@keyframes p8GearTurn { from { transform: rotate(0deg); } to { transform: rotate(90deg); } }
+@keyframes p8LogoutSlide { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(3px); } }
+@keyframes p8BarsGrow { 0% { transform: scaleY(0.5); } 100% { transform: scaleY(1); } }
+@keyframes p8UsersPop { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+@keyframes p8ScanMove { 0%, 100% { transform: translateY(-3px); } 50% { transform: translateY(3px); } }
+
+button:hover .anim-gear, .side-item.active .anim-gear { transform-origin: center; animation: p8GearTurn 420ms ease both; }
+button:hover .anim-logout .logout-arrow { animation: p8LogoutSlide 420ms ease both; }
+button:hover .anim-users, .side-item.active .anim-users { transform-origin: center; animation: p8UsersPop 360ms ease both; }
+.anim-scan .scan-beam { animation: p8ScanMove 1.8s ease-in-out infinite; }
+.anim-bars .bar-grow-1, .anim-bars .bar-grow-2, .anim-bars .bar-grow-3 {
+  transform-origin: bottom; animation: p8BarsGrow 550ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.anim-bars .bar-grow-2 { animation-delay: 80ms; }
+.anim-bars .bar-grow-3 { animation-delay: 160ms; }
+
+@media (max-width: 900px) {
+  .login-left-maroon { padding: 28px 20px; }
+  .lf-lav, .lf-amber { transform: none; }
+}
+@media (max-width: 640px) {
+  .live-stats { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .splash-bag, .anim-scan .scan-beam, .anim-bars path, .shell-content-swap { animation: none !important; }
+}

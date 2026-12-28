@@ -1,4 +1,4 @@
-/* EasyLoan AI — Phase 5 Controller (Minimals.cc Addendum + 3-Role Auth + Super Admin Oversight) */
+/* EasyLoan AI — Phase 5 Controller (Minimals.cc Addendum + 3-Role Auth + Admin Oversight) */
 (function () {
   const TOKEN_KEY = 'easyloan_token';
   const USER_KEY = 'easyloan_user';
@@ -64,6 +64,9 @@
     adminMgrsBank: '',
     lastLatencyMs: null,
     langSpin: false,
+    demoAccExpanded: false,
+    scrollByRoute: {},
+    mountedRole: null,
     ownerAnalytics: null,
     whatIfAmt: null,
     whatIfTenure: 36,
@@ -132,10 +135,7 @@
   function brandMark() {
     return `
       <span class="brand" data-nav="landing" tabindex="0" role="button" aria-label="EasyLoan AI Home">
-        <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
-          <rect x="1" y="1" width="26" height="26" rx="8" fill="#141414"/>
-          <path d="M15.8 5.5L8.5 15.2H13.7L12.2 22.5L19.5 12.8H14.3L15.8 5.5Z" fill="#C7302B"/>
-        </svg>
+        ${ELMoneyBagLogo(30, 'moneybag-hover')}
         <span class="brand-name">EasyLoan <span>AI</span></span>
       </span>`;
   }
@@ -153,10 +153,7 @@
 
   function modeChipHTML() {
     if (!state.health) return `<span class="chip"><span class="pill-dot"></span>${esc(t('mode_checking'))}</span>`;
-    if (state.health.gemini_configured) {
-      return `<span class="chip live"><span class="pill-dot"></span>${esc(t('mode_live'))} · ${esc(state.health.gemini_model)}</span>`;
-    }
-    return `<span class="chip">${ELIcon('shield-check', 13, 'anim-shield')}${esc(t('mode_demo'))}</span>`;
+    return `<span class="chip ${state.health.gemini_configured ? 'live' : ''}">${ELIcon('shield-check', 13, 'anim-shield')}${esc(state.health.gemini_configured ? t('mode_live') : t('mode_demo'))}</span>`;
   }
 
   function statusChip(st) {
@@ -278,114 +275,31 @@
       </div>`).join('');
   }
 
-  // ==================== 1. LANDING VIEW ====================
+  // ==================== 1. CONSUMER HOMEPAGE (ZERO TECH JARGON) ====================
   function renderLanding() {
-    const totalApps = (state.analytics && state.analytics.total_received) || (state.health && state.health.persistence && state.health.persistence.applications_count) || 12;
-    const sampleCards = state.samples.map((s) => `
-      <div class="sample-card">
-        <div class="demo-head">
-          <strong class="demo-title">${esc(s.title)}</strong>
-          <span class="chip ${s.expected_status === 'HOLD' ? 'chip-red' : 'chip-green'}">${s.expected_score}/100</span>
-        </div>
-        <div class="demo-sub">${esc(s.filename)} · ${esc(s.expected_offer)}</div>
-        <div style="display:flex;gap:8px;margin-top:auto;padding-top:6px;">
-          <a class="btn btn-outline btn-sm" href="${esc(s.download_url)}" download="${esc(s.filename)}">${ELIcon('download', 14)}${esc(t('btn_download'))}</a>
-          <button type="button" class="btn btn-sm" data-run-sample="${esc(s.filename)}">${ELIcon('scan-line', 14)}${esc(t('btn_test_sample'))}</button>
-        </div>
-      </div>`).join('');
-
-    return `
-      <header class="pub-header">
-        <div class="pub-header-inner">
-          ${brandMark()}
-          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-            ${langPickerHTML()}
-            ${modeChipHTML()}
-            <button type="button" class="btn btn-outline btn-sm" data-nav="login">${ELIcon('users', 15)}${esc(t('btn_signin'))}</button>
-          </div>
-        </div>
-      </header>
-
-      <section class="hero-wash">
-        <div class="landing-wrap">
-          <div class="hero-grid">
-            <div>
-              <div class="eyebrow">${esc(t('landing_eyebrow'))}</div>
-              <h1 class="hero-title">${esc(t('hero_headline'))}</h1>
-              <p class="hero-desc">${esc(t('hero_sub'))}</p>
-              <div class="hero-ctas">
-                <span class="cta-glow-wrap"><button type="button" class="btn btn-accent" data-demo="business_owner">${ELIcon('store', 17)}${esc(t('btn_demo_owner'))}</button></span>
-                <button type="button" class="btn" data-demo="bank_manager">${ELIcon('landmark', 17)}${esc(t('btn_demo_manager'))}</button>
-                <button type="button" class="btn btn-outline" data-nav="login">${esc(t('btn_signin'))}${ELIcon('arrow-right', 15)}</button>
-              </div>
-              <p class="hero-note">${esc(t('hero_note'))}</p>
-            </div>
-            <div>${ELIllustrations.kiranaHero()}</div>
-          </div>
-        </div>
-      </section>
-
-      <div class="landing-wrap">
-        <section class="section-pad">
-          <div class="story-3">
-            <article class="story-card stagger-item" style="--stagger-i:0;"><div class="story-step">01 / PROBLEM</div><h3>${esc(t('beat1_title'))}</h3><p>${esc(t('beat1_desc'))}</p></article>
-            <article class="story-card stagger-item" style="--stagger-i:1;"><div class="story-step">02 / SOLUTION</div><h3>${esc(t('beat2_title'))}</h3><p>${esc(t('beat2_desc'))}</p></article>
-            <article class="story-card stagger-item" style="--stagger-i:2;"><div class="story-step">03 / IMPACT</div><h3>${esc(t('beat3_title'))}</h3><p>${esc(t('beat3_desc'))}</p></article>
-          </div>
-          <div class="source-strip">${esc(t('source_line'))}</div>
-          <div class="live-stats">
-            <div class="stat-tile stagger-item" style="--stagger-i:0;"><strong class="countup" data-target="10000">10,000</strong><span>Users Indexed (8.5K Owners · 1.4K Mgrs)</span></div>
-            <div class="stat-tile stagger-item" style="--stagger-i:1;"><strong class="countup" data-target="12000">12,000</strong><span>MSME Applications Analyzed</span></div>
-            <div class="stat-tile stagger-item" style="--stagger-i:2;"><strong class="countup" data-target="25">25</strong><span>Indian Partner Banks Connected</span></div>
-            <div class="stat-tile stagger-item" style="--stagger-i:3;"><strong class="countup" data-target="13">13</strong><span>${esc(t('stat_langs'))} + Urdu RTL</span></div>
-          </div>
-        </section>
-
-        ${window.ELPhase6 ? window.ELPhase6.landingExtrasHTML() : ''}
-
-        <section class="section-pad" style="padding-top:8px;">
-          <div class="card-head"><div><h2 class="card-title">${ELIcon('file-text', 18)}${esc(t('step_samples'))}</h2><p class="card-sub">${esc(t('samples_sub'))}</p></div></div>
-          <div class="sample-3">${sampleCards}</div>
-        </section>
-
-        <footer class="pub-footer">
-          <span>${esc(t('source_line'))}</span>
-          <span>${esc(t('footer_note'))}</span>
-        </footer>
-      </div>`;
+    return window.ELPhase8.renderHomepage({
+      t,
+      brandMark,
+      langPickerHTML,
+      samples: state.samples,
+    });
   }
 
-  // ==================== 2. SPLIT-SCREEN LOGIN + ROLE SIGNUP ====================
+  // ==================== 2. SPLIT-SCREEN LOGIN (MAROON-INK + REAL GOOGLE G + SEGREGATED DEMO) ====================
   function renderLogin() {
     const seeded = (state.authConfig && state.authConfig.seeded_demo_accounts) || [
-      { email: 'owner@demo.easyloan.ai', password_hint: 'demo1234', role: 'business_owner', label: 'Sri Lakshmi Kirana (Score 88)' },
-      { email: 'manager@demo.easyloan.ai', password_hint: 'demo1234', role: 'bank_manager', label: 'Hyderabad Branch Manager' },
-      { email: 'admin@demo.easyloan.ai', password_hint: 'demo1234', role: 'super_admin', label: 'Super Admin Oversight' },
+      { email: 'owner@demo.easyloan.ai', password_hint: 'demo1234', role: 'business_owner', label: 'Business Applicant · Score 88' },
+      { email: 'manager@demo.easyloan.ai', password_hint: 'demo1234', role: 'bank_manager', label: 'Bank Manager · Hyderabad Branch' },
+      { email: 'admin@demo.easyloan.ai', password_hint: 'demo1234', role: 'super_admin', label: 'Admin · Oversight Desk' },
     ];
     const langOpts = (window.EASYLOAN_LANGUAGES || []).map((l) => `<option value="${l.code}" ${l.code === state.lang ? 'selected' : ''}>${esc(l.native)}</option>`).join('');
-
-    const demoAccountsBox = `
-      <div class="demo-accounts-box">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-          <span style="font-size:10.5px;font-weight:700;letter-spacing:0.06em;color:var(--accent);">${esc(t('demo_accounts_lbl'))}</span>
-          <span class="chip" style="padding:1px 7px;font-size:10px;">pw: demo1234</span>
-        </div>
-        ${seeded.map((a) => `
-          <div class="demo-acc-row">
-            <div style="min-width:0;">
-              <strong style="display:block;font-size:12px;">${esc(a.email)}</strong>
-              <span class="card-sub" style="font-size:11px;">${esc(a.label)}</span>
-            </div>
-            <button type="button" class="btn btn-outline btn-sm" data-seeded-login="${esc(a.email)}">${esc(t('btn_fill_login'))}</button>
-          </div>`).join('')}
-      </div>`;
 
     let formBody = '';
     if (state.authMode === 'forgot') {
       formBody = `
         <form id="forgotForm" style="display:flex;flex-direction:column;gap:10px;">
           <input class="input" id="forgotIdent" type="text" required placeholder="Registered email or mobile number" />
-          <button type="submit" class="btn btn-full">${ELIcon('key-round', 15)}Send Reset Instructions</button>
+          <button type="submit" class="btn btn-accent btn-full">${ELIcon('key-round', 15)}Send Reset Instructions</button>
           <button type="button" class="btn btn-ghost btn-sm" data-auth-mode="signin">Back to Sign In</button>
         </form>`;
     } else if (state.authMode === 'signup' && state.loginRole === 'business_owner') {
@@ -393,20 +307,20 @@
         <form id="ownerSignupForm" style="display:flex;flex-direction:column;gap:8px;">
           <div class="form-grid-2">
             <input class="input" id="ownName" required placeholder="Full name *" />
-            <input class="input" id="ownMobile" required placeholder="Mobile (OTP-ready) *" />
+            <input class="input" id="ownMobile" required placeholder="Mobile number *" />
           </div>
           <div class="form-grid-2">
             <input class="input" id="ownEmail" type="email" required placeholder="Email address *" />
             <input class="input" id="ownPass" type="password" minlength="6" required placeholder="Password (min 6) *" />
           </div>
           <div class="form-grid-2">
-            <input class="input" id="ownBiz" required placeholder="Business name *" />
+            <input class="input" id="ownBiz" required placeholder="Shop / Business name *" />
             <select class="input" id="ownType" aria-label="Business type">
               <option value="kirana">Kirana / Grocery</option>
               <option value="retail">Retail / Boutique</option>
               <option value="manufacturing">Manufacturing</option>
               <option value="services">Services</option>
-              <option value="other">Other MSME</option>
+              <option value="other">Other Small Business</option>
             </select>
           </div>
           <div class="form-grid-2">
@@ -420,9 +334,9 @@
           <select class="input" id="ownLang" aria-label="Preferred language">${langOpts}</select>
           <label style="display:flex;align-items:flex-start;gap:8px;font-size:12px;color:var(--muted);cursor:pointer;">
             <input type="checkbox" id="ownConsent" style="margin-top:3px;" />
-            <span>I consent to cashflow analysis &amp; masked KYC verification (last 4 digits shown only).</span>
+            <span>I agree to review of my uploaded statements with my ID numbers masked.</span>
           </label>
-          <button type="submit" class="btn btn-accent btn-full">${ELIcon('store', 15)}Create Business Owner Account</button>
+          <button type="submit" class="btn btn-accent btn-full">${ELIcon('store', 15)}Create Business Applicant Account</button>
         </form>`;
     } else if (state.authMode === 'signup' && state.loginRole === 'bank_manager') {
       formBody = `
@@ -445,36 +359,47 @@
           </div>
           <select class="input" id="mgrRole" aria-label="Bank role">
             <option value="loan_officer">Loan Officer</option>
-            <option value="branch_manager">Branch Manager</option>
+            <option value="branch_manager">Bank Manager</option>
           </select>
-          <button type="submit" class="btn btn-full">${ELIcon('landmark', 15)}Create Bank Manager Account</button>
+          <button type="submit" class="btn btn-maroon btn-full">${ELIcon('landmark', 15)}Create Bank Manager Account</button>
         </form>`;
     } else {
       formBody = `
         <form id="loginForm" style="display:flex;flex-direction:column;gap:9px;">
           <input class="input" id="loginIdent" type="text" required placeholder="Email or mobile number" aria-label="Email or mobile" />
           <input class="input" id="loginPass" type="password" required minlength="6" placeholder="${esc(t('login_pass_ph'))}" aria-label="Password" />
-          <div style="display:flex;justify-content:flex-end;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <button type="button" class="btn btn-ghost btn-sm" style="padding:2px 6px;" data-auth-mode="signup">${esc(t('tab_signup'))}</button>
             <button type="button" class="btn btn-ghost btn-sm" style="padding:2px 6px;" data-auth-mode="forgot">${esc(t('forgot_pw'))}</button>
           </div>
-          <button type="submit" class="btn btn-full">${esc(t('tab_signin'))}</button>
+          <button type="submit" class="btn btn-accent btn-full">${esc(t('tab_signin'))}</button>
         </form>`;
     }
 
+    const demoAccountsCollapsed = `
+      <details class="faq-item" style="margin-top:10px;background:#fff;border-radius:12px;" ${state.demoAccExpanded ? 'open' : ''}>
+        <summary style="padding:10px 12px;font-size:12px;">
+          <span>${esc(t('demo_accounts_toggle'))}</span>
+          ${ELIcon('chevron-down', 14)}
+        </summary>
+        <div style="padding:0 12px 10px;">
+          ${seeded.map((a) => `
+            <div class="demo-acc-row">
+              <div style="min-width:0;">
+                <strong style="display:block;font-size:11.5px;">${esc(a.email)}</strong>
+                <span class="card-sub" style="font-size:10.5px;">${esc(a.label)} · pw: demo1234</span>
+              </div>
+              <button type="button" class="btn btn-outline btn-sm" data-seeded-login="${esc(a.email)}">${esc(t('btn_fill_login'))}</button>
+            </div>`).join('')}
+        </div>
+      </details>`;
+
     return `
       <div class="login-screen">
-        <aside class="login-left">
-          <div>
-            ${brandMark()}
-            <h1>${esc(t('login_left_title'))}</h1>
-            <p>${esc(t('login_left_sub'))}</p>
-          </div>
-          <div style="display:flex;justify-content:center;">${ELIllustrations.loginBrand()}</div>
-          <div class="source-strip" style="margin-top:0;background:#fff;">${esc(t('source_line'))}</div>
-        </aside>
+        ${window.ELPhase8.renderLoginLeftPanel({ brandMark, t })}
 
         <main class="login-right">
-          <div class="login-card" style="max-width:500px;">
+          <div class="login-card" style="max-width:480px;">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
               <button type="button" class="btn btn-ghost btn-sm" data-nav="landing">${ELIcon('home', 14)}${esc(t('nav_home'))}</button>
               ${langPickerHTML()}
@@ -482,43 +407,45 @@
             <h2>${esc(t('login_title'))}</h2>
             <p class="sub">${esc(t('login_sub'))}</p>
 
-            ${demoAccountsBox}
-
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;">
-              <button type="button" class="btn btn-accent btn-sm" data-demo="business_owner">${ELIcon('store', 14)}${esc(t('btn_demo_owner'))}</button>
-              <button type="button" class="btn btn-sm" data-demo="bank_manager">${ELIcon('landmark', 14)}${esc(t('btn_demo_manager'))}</button>
-            </div>
-
-            <div class="kpi-label" style="margin-bottom:0;">${esc(t('login_role_lbl'))}</div>
-            <div class="role-cards-3" role="radiogroup" aria-label="Role selector">
+            ${state.authMode === 'signup' ? `
+            <div class="role-cards-3" role="radiogroup" aria-label="Role selector" style="margin-bottom:12px;">
               <button type="button" class="role-card ${state.loginRole === 'business_owner' ? 'active' : ''}" data-pick-role="business_owner">
-                ${ELAvatar('business_owner', 34, 'Business Owner')}
+                ${ELAvatar('business_owner', 32, 'Business Applicant', 'applicant')}
                 <strong>${esc(t('role_owner_title'))}</strong>
-                <small>${esc(t('role_owner_desc'))}</small>
               </button>
               <button type="button" class="role-card ${state.loginRole === 'bank_manager' ? 'active' : ''}" data-pick-role="bank_manager">
-                ${ELAvatar('bank_manager', 34, 'Bank Manager')}
+                ${ELAvatar('bank_manager', 32, 'Bank Manager', 'manager')}
                 <strong>${esc(t('role_mgr_title'))}</strong>
-                <small>${esc(t('role_mgr_desc'))}</small>
               </button>
               <button type="button" class="role-card ${state.loginRole === 'super_admin' ? 'active' : ''}" data-pick-role="super_admin">
-                ${ELAvatar('super_admin', 34, 'Super Admin')}
+                ${ELAvatar('super_admin', 32, 'Admin', 'admin')}
                 <strong>${esc(t('role_admin_title'))}</strong>
-                <small>${esc(t('role_admin_desc'))}</small>
               </button>
-            </div>
+            </div>` : ''}
 
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
-              <div class="segmented">
-                <button type="button" class="${state.authMode === 'signin' ? 'active' : ''}" data-auth-mode="signin">${esc(t('tab_signin'))}</button>
-                ${state.loginRole !== 'super_admin' ? `<button type="button" class="${state.authMode === 'signup' ? 'active' : ''}" data-auth-mode="signup">${esc(t('tab_signup'))}</button>` : ''}
-              </div>
-              <button type="button" class="btn btn-outline btn-sm" id="googleLoginBtn">${ELIcon('shield-check', 14)}Google</button>
-            </div>
-            ${state.loginRole === 'super_admin' ? `<div class="card-sub" style="margin-bottom:8px;">${esc(t('admin_no_signup'))}</div>` : ''}
             ${state.authError ? `<div class="field-err" role="alert">${esc(state.authError)}</div>` : ''}
             ${state.authNotice ? `<div class="oversight-banner" role="status" style="margin:8px 0 10px;font-size:12px;">${ELIcon('shield-check', 15)}<span>${esc(state.authNotice)}</span></div>` : ''}
+
+            <!-- 1) Sign In / Sign Up Form -->
             ${formBody}
+            ${state.authMode === 'signup' ? `<div style="text-align:center;margin-top:8px;"><button type="button" class="btn btn-ghost btn-sm" data-auth-mode="signin">Already have an account? Sign In</button></div>` : ''}
+
+            <!-- 2) Continue with Google (REAL multicolour Google G logo) -->
+            <div class="divider">or</div>
+            <button type="button" class="google-real-btn" id="googleLoginBtn">
+              ${ELGoogleGLogo(18)}<span>Continue with Google</span>
+            </button>
+
+            <!-- 3) Segregated Demo Section -->
+            <div class="divider">${esc(t('just_exploring'))}</div>
+            <div class="demo-seg-box">
+              <div style="display:grid;grid-template-columns:1fr;gap:7px;">
+                <button type="button" class="btn btn-outline btn-sm btn-full" style="justify-content:flex-start;" data-demo="business_owner">${ELIcon('store', 15)}${esc(t('btn_demo_owner'))}</button>
+                <button type="button" class="btn btn-outline btn-sm btn-full" style="justify-content:flex-start;" data-demo="bank_manager">${ELIcon('landmark', 15)}${esc(t('btn_demo_manager'))}</button>
+                <button type="button" class="btn btn-outline btn-sm btn-full" style="justify-content:flex-start;" data-demo="super_admin">${ELIcon('shield-check', 15)}${esc(t('btn_demo_admin'))}</button>
+              </div>
+              ${demoAccountsCollapsed}
+            </div>
           </div>
         </main>
       </div>`;
@@ -581,9 +508,9 @@
           <strong>${esc(user.display_name || user.email)}</strong>
           <small>${esc(user.email)}</small>
         </div>
-        <button type="button" class="menu-item" data-seeded-login="owner@demo.easyloan.ai">${ELIcon('store', 15)}Switch: Demo Owner</button>
-        <button type="button" class="menu-item" data-seeded-login="manager@demo.easyloan.ai">${ELIcon('landmark', 15)}Switch: Demo Manager</button>
-        <button type="button" class="menu-item" data-seeded-login="admin@demo.easyloan.ai">${ELIcon('shield-check', 15)}Switch: Super Admin</button>
+        <button type="button" class="menu-item" data-seeded-login="owner@demo.easyloan.ai">${ELIcon('store', 15)}Switch: Business Applicant</button>
+        <button type="button" class="menu-item" data-seeded-login="manager@demo.easyloan.ai">${ELIcon('landmark', 15)}Switch: Bank Manager</button>
+        <button type="button" class="menu-item" data-seeded-login="admin@demo.easyloan.ai">${ELIcon('shield-check', 15)}Switch: Admin</button>
         <button type="button" class="menu-item" data-subtab="settings">${ELIcon('settings', 15)}${esc(t('nav_settings'))}</button>
         <button type="button" class="menu-item" id="menuSignOut">${ELIcon('log-out', 15)}${esc(t('btn_signout'))}</button>
       </div>` : '';
@@ -627,7 +554,7 @@
             </div>
           </header>
 
-          <main class="dash-content page-enter">${bodyHTML}${renderStatusFooter()}</main>
+          <main class="dash-content shell-content-swap" id="shellMain">${bodyHTML}${renderStatusFooter()}</main>
         </div>
 
         <nav class="mobile-nav" aria-label="Mobile navigation">${bottomButtons}</nav>
@@ -635,19 +562,14 @@
   }
 
   function renderStatusFooter() {
-    const h = state.health || {};
-    const p = h.persistence || {};
-    const sc = h.scale || {};
     return `
       <footer class="app-status-footer">
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-          <span class="chip chip-green" style="padding:2px 8px;font-size:11px;">${ELIcon('activity', 12)}System Healthy</span>
-          <span>DB: <strong>${esc(p.mode || 'in_memory')}</strong></span>
-          <span>Model: <strong>${esc(h.gemini_model || 'gemini-3.8-flash')}</strong></span>
-          <span>Indexed: <strong>${(sc.users_indexed || 10000).toLocaleString('en-IN')}</strong> users · <strong>${(sc.applications_indexed || 12000).toLocaleString('en-IN')}</strong> apps</span>
-          ${state.lastLatencyMs != null ? `<span>API: <strong>${state.lastLatencyMs}ms</strong></span>` : ''}
+          <span class="chip chip-green" style="padding:2px 8px;font-size:11px;">${ELIcon('shield-check', 12)}Private &amp; Secure</span>
+          <span>ID numbers masked (last 4 only)</span>
+          <span>13 Indian languages</span>
         </div>
-        <span>EasyLoan AI · Deterministic 25/25/20/15/15 Risk Engine · Illustrative 14% p.a.</span>
+        <span>EasyLoan AI · Fair Loans · Clear Terms · Illustrative 14% yearly rate</span>
       </footer>`;
   }
 
@@ -695,7 +617,7 @@
           </div>
           <div class="cmdk-results">
             ${appsHTML ? `<div class="cmdk-group-lbl">Applications (Pinned + 12K Scale)</div>${appsHTML}` : ''}
-            ${ownersHTML ? `<div class="cmdk-group-lbl">Business Owners (8,500+)</div>${ownersHTML}` : ''}
+            ${ownersHTML ? `<div class="cmdk-group-lbl">Business Applicants (8,500+)</div>${ownersHTML}` : ''}
             ${banksHTML ? `<div class="cmdk-group-lbl">Partner Banks (25)</div>${banksHTML}` : ''}
             ${!appsHTML && !ownersHTML && !banksHTML ? `<div class="card-sub" style="padding:18px;text-align:center;">Type a business name (e.g. Kirana), city, owner, or bank name.</div>` : ''}
           </div>
@@ -982,7 +904,7 @@
         <button type="button" class="btn btn-outline btn-sm" data-quick-lang="${l.code}">Preview UI in ${esc(l.native)}</button>
       </div>`).join('');
     return `
-      <div class="page-head"><div><h1>13 Indian Languages</h1><p>Full UI translation + Gemini vernacular owner memos with Urdu RTL</p></div></div>
+      <div class="page-head"><div><h1>13 Indian Languages</h1><p>Full UI translation + EasyLoan AI vernacular owner memos with Urdu RTL</p></div></div>
       <div class="sample-3">${cards}</div>`;
   }
 
@@ -1014,9 +936,9 @@
 
     const stepperHTML = state.extractStage > 0 ? `
       <div class="stepper">
-        <span class="step-pill ${state.extractStage > 1 ? 'done' : 'active'}">${ELIcon('file-text', 13)}1. Reading PDF</span>
-        <span class="step-pill ${state.extractStage > 2 ? 'done' : (state.extractStage === 2 ? 'active' : '')}">${ELIcon('scan-line', 13)}2. Gemini Cited Extraction</span>
-        <span class="step-pill ${state.extractStage === 3 ? 'done' : ''}">${ELIcon('shield-check', 13)}3. Python 0-100 Score</span>
+        <span class="step-pill ${state.extractStage > 1 ? 'done' : 'active'}">${ELIcon('file-text', 13)}1. Reading Papers</span>
+        <span class="step-pill ${state.extractStage > 2 ? 'done' : (state.extractStage === 2 ? 'active' : '')}">${ELIcon('scan-line', 13)}2. Checking Figures</span>
+        <span class="step-pill ${state.extractStage === 3 ? 'done' : ''}">${ELIcon('shield-check', 13)}3. Readiness Score</span>
       </div>` : '';
 
     const factorRows = res ? (res.factors || []).map((f) => {
@@ -1117,9 +1039,9 @@
           <div class="welcome-banner">
             <div>
               <span class="chip" style="background:rgba(0,167,111,0.22);color:#9bf0c9;border-color:rgba(0,167,111,0.4);margin-bottom:10px;">
-                ${ELIcon('store', 13)}${esc((res && res.business_name) || (state.user && state.user.business_name) || 'Business Owner')}
+                ${ELIcon('store', 13)}${esc((res && res.business_name) || (state.user && state.user.business_name) || 'Business Applicant')}
               </span>
-              <h2>Namaste, ${esc((state.user && state.user.display_name) || 'Business Owner')}</h2>
+              <h2>Namaste, ${esc((state.user && state.user.display_name) || 'Business Applicant')}</h2>
               <p>${res ? (res.held ? `Score ${res.total_score}/100 — HELD for GST–bank verification (${Math.round(res.gst_bank_mismatch_pct)}% gap).` : `Score ${res.total_score}/100 (${res.risk_band} Risk) · Safe working capital offer: ${rec ? rec.recommended_amount_display : '—'} for ${rec ? rec.tenure_months : 0} months.`) : 'Upload your bank statement, GST return & UPI export for an instant 0–100 score.'}</p>
               <div style="display:flex;gap:10px;flex-wrap:wrap;">
                 <button type="button" class="btn btn-accent btn-sm" id="heroUploadCta">${ELIcon('upload', 14)}Upload new statement</button>
@@ -1540,19 +1462,19 @@
             </div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button type="button" class="btn btn-outline btn-sm" data-seeded-login="owner@demo.easyloan.ai">Owner Demo</button>
-            <button type="button" class="btn btn-outline btn-sm" data-seeded-login="manager@demo.easyloan.ai">Manager Demo</button>
-            <button type="button" class="btn btn-outline btn-sm" data-seeded-login="admin@demo.easyloan.ai">Super Admin Demo</button>
+            <button type="button" class="btn btn-outline btn-sm" data-seeded-login="owner@demo.easyloan.ai">Business Applicant</button>
+            <button type="button" class="btn btn-outline btn-sm" data-seeded-login="manager@demo.easyloan.ai">Bank Manager</button>
+            <button type="button" class="btn btn-outline btn-sm" data-seeded-login="admin@demo.easyloan.ai">Admin</button>
             <button type="button" class="btn btn-sm" id="settingsSignOut">${ELIcon('log-out', 14)}${esc(t('btn_signout'))}</button>
           </div>
         </div>
         <div class="card">
           <div class="card-head"><h2 class="card-title">${ELIcon('shield-check', 18)}Live Platform Telemetry</h2></div>
           <div class="card-sub" style="line-height:1.9;">
-            <div>Version: <strong>${esc(h.version || '3.0.0')}</strong></div>
-            <div>Database Mode: <strong>${esc(p.mode || 'in_memory')}</strong> (${esc((p.collections || []).join(', '))})</div>
-            <div>Gemini Engine: <strong>${h.gemini_configured ? `LIVE (${esc(h.gemini_model)})` : 'Synthetic Fallback'}</strong></div>
-            <div>Auth Mode: <strong>${esc((state.authConfig && state.authConfig.mode) || 'session_fallback')}</strong></div>
+            <div>Service Status: <strong style="color:#007867;">Healthy &amp; Ready</strong></div>
+            <div>Privacy Protection: <strong>ID numbers masked (last 4 only)</strong></div>
+            <div>Languages Supported: <strong>13 Indian languages (incl. Urdu RTL)</strong></div>
+            <div>Partner Network: <strong>25 Banks across India</strong></div>
           </div>
         </div>
       </div>`;
@@ -1571,7 +1493,7 @@
         <div class="factor-row">
           <div class="factor-top"><span class="factor-name">${factorIcon(f.key)}${esc(f.label)}</span><strong>${f.score}/${f.max_score}</strong></div>
           <div class="factor-meta"><span>${esc(formatFactorMetrics(f))}</span><span class="src-badge">${esc(f.source_page || '—')}</span></div>
-        </div>`).join('') + `<pre class="json-box">${esc(JSON.stringify(rec.extracted_json || {}, null, 2))}</pre>`;
+        </div>`).join('') + (window.ELPhase8 ? window.ELPhase8.renderReadableExtractedDetails(rec.extracted_json, eo.factors) : '');
     } else if (state.drawerTab === 'docs') {
       const items = (rec.checklist && rec.checklist.items) || [];
       tabBody = `<div class="table-wrap"><table><thead><tr><th>Doc</th><th>Status</th><th>Masked ID</th></tr></thead><tbody>${items.map((i) => `<tr><td><strong>${esc(i.name)}</strong></td><td>${statusChip(i.status)}</td><td class="masked-id">${esc(i.masked_id || '—')}</td></tr>`).join('')}</tbody></table></div>`;
@@ -1646,6 +1568,26 @@
   }
 
   // ==================== RENDER & EVENTS ====================
+  function swapShellContentOnly(bodyHTML) {
+    const main = document.getElementById('shellMain');
+    if (!main) return false;
+    main.classList.remove('shell-content-swap');
+    void main.offsetWidth;
+    main.innerHTML = bodyHTML + renderStatusFooter();
+    main.classList.add('shell-content-swap');
+    document.querySelectorAll('.side-item[data-subtab]').forEach((b) => {
+      b.classList.toggle('active', b.dataset.subtab === state.subTab);
+    });
+    document.querySelectorAll('.mobile-nav button[data-subtab]').forEach((b) => {
+      b.classList.toggle('active', b.dataset.subtab === state.subTab);
+    });
+    bindEvents();
+    renderDrawer();
+    renderCmdK();
+    if (window.ELPhase6) window.ELPhase6.runPostRenderMotion();
+    return true;
+  }
+
   function render() {
     applyDirAndLang();
     const root = document.getElementById('appRoot');
@@ -1728,7 +1670,16 @@
     document.querySelectorAll('[data-nav]').forEach((el) => { el.onclick = () => navigate(el.dataset.nav); });
     document.querySelectorAll('[data-demo]').forEach((el) => { el.onclick = () => demoSignIn(el.dataset.demo); });
     document.querySelectorAll('[data-seeded-login]').forEach((el) => { el.onclick = () => loginSeeded(el.dataset.seededLogin); });
-    document.querySelectorAll('[data-subtab]').forEach((el) => { el.onclick = () => switchSubTab(el.dataset.subtab); });
+    document.querySelectorAll('[data-subtab]').forEach((el) => {
+      el.onclick = () => switchSubTab(el.dataset.subtab);
+      el.onmouseenter = () => {
+        const tab = el.dataset.subtab;
+        if (state.route === 'admin' && tab === 'applications' && !state.adminAppsData) loadAdminApplications();
+        if (state.route === 'admin' && tab === 'owners' && !state.adminOwnersData) loadAdminOwners();
+        if (state.route === 'admin' && tab === 'managers' && !state.adminMgrsData) loadAdminManagers();
+        if (state.route === 'manager' && tab === 'queue' && !state.mgrQueueData) loadManagerQueue();
+      };
+    });
     document.querySelectorAll('[data-select-demo]').forEach((el) => { el.onclick = () => selectDemo(el.dataset.selectDemo); });
     document.querySelectorAll('[data-run-sample]').forEach((el) => { el.onclick = () => runSample(el.dataset.runSample); });
     document.querySelectorAll('[data-open-drawer]').forEach((el) => { el.onclick = () => openDrawer(el.dataset.openDrawer, false); });
@@ -1864,7 +1815,7 @@
     const heroUp = document.getElementById('heroUploadCta');
     if (heroUp) heroUp.onclick = () => { const fi2 = document.getElementById('ownerFileInput'); if (fi2) fi2.click(); };
 
-    // Phase 7 deterministic What-If Slider (live EMI + gauge update, zero LLM)
+    // Phase 7 deterministic What-If Slider (live EMI + gauge update, zero guesswork)
     const wiSlider = document.getElementById('whatIfAmtSlider');
     const updateWhatIfUI = (amt, ten) => {
       if (!window.ELPhase7 || !state.ownerAnalytics) return;
@@ -1959,12 +1910,19 @@
   }
 
   async function switchSubTab(tab) {
-    runWithViewTransition(() => {
-      state.subTab = tab;
-      state.avatarMenuOpen = false;
-      state.notifOpen = false;
+    const prevKey = `${state.route}/${state.subTab}`;
+    state.scrollByRoute[prevKey] = window.scrollY || 0;
+    state.subTab = tab;
+    state.avatarMenuOpen = false;
+    state.notifOpen = false;
+    const html = state.route === 'owner' ? renderOwnerBody()
+      : (state.route === 'manager' ? renderManagerBody()
+      : (state.route === 'admin' ? renderAdminBody() : null));
+    if (html && swapShellContentOnly(html)) {
+      window.scrollTo(0, state.scrollByRoute[`${state.route}/${tab}`] || 0);
+    } else {
       render();
-    });
+    }
     if (state.route === 'owner' && tab === 'application') await loadOwnerApps();
     if (state.route === 'manager') {
       if (tab === 'decisions') await loadDecisions();
@@ -2343,7 +2301,7 @@
 
   async function downloadAdminCsv() {
     const r = await fetch('/api/admin/export.csv', { headers: authHeaders() });
-    if (!r.ok) { toast('CSV export requires Super Admin role.', true); return; }
+    if (!r.ok) { toast('CSV export requires Admin role.', true); return; }
     const blob = await r.blob();
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -2360,7 +2318,7 @@
     const r = await fetch(url, { headers: authHeaders() });
     if (!r.ok) { toast('Could not load application details', true); return; }
     state.drawerApp = await r.json();
-    if (isAdmin) toast('Admin oversight inspection recorded in audit log');
+    if (isAdmin) toast('View recorded in audit log');
     renderDrawer();
   }
 
