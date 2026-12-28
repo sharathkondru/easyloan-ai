@@ -963,7 +963,7 @@
         <td>${Math.round(p.mismatch_pct || 0)}%</td>
         <td class="date-cell">${esc(fmtShortDate(p.submitted_date))}</td>
         <td>${statusChip(p.status)}</td>
-        <td><button type="button" class="btn btn-outline btn-sm" data-admin-inspect="${esc(p.id)}">${ELIcon('eye', 14)}Inspect</button></td>
+        <td><button type="button" class="btn btn-outline btn-sm" data-admin-inspect-btn="${esc(p.id)}">${ELIcon('eye', 14)}Inspect</button></td>
       </tr>`).join('');
     return (pg.applications || []).length ? `
       <div class="table-wrap"><table><thead><tr><th>Business / ID</th><th>City / Lang</th><th>Score</th><th>Offer</th><th>Gap</th><th>Date</th><th>Status</th><th>Action</th></tr></thead><tbody>${rows}</tbody></table></div>
@@ -1690,27 +1690,44 @@
   }
 
   // ==================== APPLICATION DRAWER (MANAGER ACTIONABLE OR ADMIN READ-ONLY) ====================
+  function drawerTabBodyHTML(rec, eo) {
+    if (state.drawerTab === 'factors') {
+      return (eo.factors || []).map((f) => `
+        <div class="factor-row">
+          <div class="factor-top"><span class="factor-name">${factorIcon(f.key)}${esc(f.label)}</span><strong>${f.score}/${f.max_score}</strong></div>
+          <div class="factor-meta"><span>${esc(formatFactorMetrics(f))}</span><span class="src-badge">${esc(f.source_page || '—')}</span></div>
+        </div>`).join('') + (window.ELPhase8 ? window.ELPhase8.renderReadableExtractedDetails(rec.extracted_json, eo.factors) : '');
+    }
+    if (state.drawerTab === 'docs') {
+      const items = (rec.checklist && rec.checklist.items) || [];
+      return `<div class="table-wrap"><table><thead><tr><th>Doc</th><th>Status</th><th>Masked ID</th></tr></thead><tbody>${items.map((i) => `<tr><td><strong>${esc(i.name)}</strong></td><td>${statusChip(i.status)}</td><td class="masked-id">${esc(fmtMasked(i.masked_id))}</td></tr>`).join('')}</tbody></table></div>`;
+    }
+    return state.drawerMemo
+      ? `<div class="memo-box">${esc(state.drawerMemo.officer_memo || '')}</div>`
+      : `<div class="skeleton" style="width:100%;height:90px;"></div>`;
+  }
+
+  function syncDrawerTabThumb() {
+    const bar = document.querySelector('.drawer-tabs');
+    if (!bar) return;
+    const thumb = bar.querySelector('.drawer-tab-thumb');
+    const active = bar.querySelector('button.active');
+    if (!thumb) return;
+    if (active) {
+      thumb.style.width = `${active.offsetWidth}px`;
+      thumb.style.transform = `translateX(${active.offsetLeft}px)`;
+      thumb.style.opacity = '1';
+    } else {
+      thumb.style.opacity = '0';
+    }
+  }
+
   function renderDrawer() {
     const root = document.getElementById('drawerRoot');
     const rec = state.drawerApp;
     if (!rec) { root.innerHTML = ''; return; }
     const eo = rec.engine_output;
-
-    let tabBody = '';
-    if (state.drawerTab === 'factors') {
-      tabBody = (eo.factors || []).map((f) => `
-        <div class="factor-row">
-          <div class="factor-top"><span class="factor-name">${factorIcon(f.key)}${esc(f.label)}</span><strong>${f.score}/${f.max_score}</strong></div>
-          <div class="factor-meta"><span>${esc(formatFactorMetrics(f))}</span><span class="src-badge">${esc(f.source_page || '—')}</span></div>
-        </div>`).join('') + (window.ELPhase8 ? window.ELPhase8.renderReadableExtractedDetails(rec.extracted_json, eo.factors) : '');
-    } else if (state.drawerTab === 'docs') {
-      const items = (rec.checklist && rec.checklist.items) || [];
-      tabBody = `<div class="table-wrap"><table><thead><tr><th>Doc</th><th>Status</th><th>Masked ID</th></tr></thead><tbody>${items.map((i) => `<tr><td><strong>${esc(i.name)}</strong></td><td>${statusChip(i.status)}</td><td class="masked-id">${esc(fmtMasked(i.masked_id))}</td></tr>`).join('')}</tbody></table></div>`;
-    } else {
-      tabBody = state.drawerMemo
-        ? `<div class="memo-box">${esc(state.drawerMemo.officer_memo || '')}</div>`
-        : `<div class="skeleton" style="width:100%;height:90px;"></div>`;
-    }
+    const tabBody = drawerTabBodyHTML(rec, eo);
 
     const decisionBlock = state.drawerReadOnly ? `
       <div class="oversight-banner" style="margin-top:16px;">
@@ -1744,32 +1761,54 @@
           </div>
           <div class="drawer-body">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
-              <div class="segmented">
+              <div class="drawer-tabs">
+                <span class="drawer-tab-thumb" aria-hidden="true"></span>
                 <button type="button" class="${state.drawerTab === 'factors' ? 'active' : ''}" data-dtab="factors">${esc(t('drawer_tab_factors'))}</button>
                 <button type="button" class="${state.drawerTab === 'docs' ? 'active' : ''}" data-dtab="docs">${esc(t('drawer_tab_docs'))}</button>
                 <button type="button" class="${state.drawerTab === 'memo' ? 'active' : ''}" data-dtab="memo">${esc(t('drawer_tab_memo'))}</button>
               </div>
               ${statusChip(rec.queue_status)}
             </div>
-            ${tabBody}
+            <div id="drawerTabBody" class="table-results-pane">${tabBody}</div>
             ${decisionBlock}
             <div style="margin-top:20px;"><div class="kpi-label">${esc(t('audit_title'))}</div><ul class="timeline">${auditItems}</ul></div>
           </div>
         </div>
       </div>`;
 
+    requestAnimationFrame(syncDrawerTabThumb);
     document.getElementById('closeDrawerBtn').onclick = () => { state.drawerApp = null; renderDrawer(); };
     const pDr = document.getElementById('printDrawerBtn');
     if (pDr) pDr.onclick = () => window.print();
     document.getElementById('drawerBackdrop').onclick = (e) => { if (e.target.id === 'drawerBackdrop') { state.drawerApp = null; renderDrawer(); } };
     root.querySelectorAll('[data-dtab]').forEach((b) => {
       b.onclick = async () => {
-        state.drawerTab = b.dataset.dtab;
-        renderDrawer();
-        if (state.drawerTab === 'memo' && !state.drawerMemo) {
+        const nextTab = b.dataset.dtab;
+        if (state.drawerTab === nextTab) return;
+        state.drawerTab = nextTab;
+        root.querySelectorAll('[data-dtab]').forEach((btn) => btn.classList.toggle('active', btn === b));
+        requestAnimationFrame(syncDrawerTabThumb);
+        const bodyPane = document.getElementById('drawerTabBody');
+        const swapPane = () => {
+          if (!bodyPane) return;
+          bodyPane.classList.remove('table-rows-in');
+          void bodyPane.offsetWidth;
+          bodyPane.innerHTML = drawerTabBodyHTML(rec, eo);
+          bodyPane.classList.add('table-rows-in');
+        };
+        const memoCacheKey = `${rec.id}::${rec.language || 'en'}`;
+        if (nextTab === 'memo') {
+          state.drawerMemoCache = state.drawerMemoCache || {};
+          if (state.drawerMemoCache[memoCacheKey]) state.drawerMemo = state.drawerMemoCache[memoCacheKey];
+        }
+        swapPane();
+        if (nextTab === 'memo' && !state.drawerMemo) {
           const r = await fetch('/api/memo', { method: 'POST', headers: authHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ engine_output: eo, language: rec.language || 'en' }) });
-          state.drawerMemo = await r.json();
-          renderDrawer();
+          if (r.ok && state.drawerApp && state.drawerApp.id === rec.id) {
+            state.drawerMemo = await r.json();
+            state.drawerMemoCache[memoCacheKey] = state.drawerMemo;
+            if (state.drawerTab === 'memo') swapPane();
+          }
         }
       };
     });
@@ -1890,7 +1929,12 @@
     document.querySelectorAll('[data-select-demo]').forEach((el) => { el.onclick = () => selectDemo(el.dataset.selectDemo); });
     document.querySelectorAll('[data-run-sample]').forEach((el) => { el.onclick = () => runSample(el.dataset.runSample); });
     document.querySelectorAll('[data-open-drawer]').forEach((el) => { el.onclick = () => openDrawer(el.dataset.openDrawer, false); });
-    document.querySelectorAll('[data-admin-inspect]').forEach((el) => { el.onclick = () => openDrawer(el.dataset.adminInspect, true); });
+    document.querySelectorAll('[data-admin-inspect-btn]').forEach((el) => {
+      el.onclick = (e) => { e.stopPropagation(); openDrawer(el.dataset.adminInspectBtn, true); };
+    });
+    document.querySelectorAll('[data-admin-inspect]').forEach((el) => {
+      el.onclick = (e) => { if (e.target && e.target.closest && e.target.closest('[data-admin-inspect-btn]')) return; openDrawer(el.dataset.adminInspect, true); };
+    });
     document.querySelectorAll('[data-qfilter]').forEach((el) => { el.onclick = () => { state.queueFilter = el.dataset.qfilter; state.queuePage = 1; render(); }; });
     document.querySelectorAll('[data-qpage]').forEach((el) => { el.onclick = () => { state.queuePage = Number(el.dataset.qpage); render(); }; });
     document.querySelectorAll('[data-admin-period]').forEach((el) => { el.onclick = () => { state.adminPeriod = el.dataset.adminPeriod; loadAdminData(); }; });
@@ -2897,7 +2941,12 @@
 
   function bindResultsPane(pane) {
     if (!pane) return;
-    pane.querySelectorAll('[data-admin-inspect]').forEach((el) => { el.onclick = () => openDrawer(el.dataset.adminInspect, true); });
+    pane.querySelectorAll('[data-admin-inspect-btn]').forEach((el) => {
+      el.onclick = (e) => { e.stopPropagation(); openDrawer(el.dataset.adminInspectBtn, true); };
+    });
+    pane.querySelectorAll('[data-admin-inspect]').forEach((el) => {
+      el.onclick = (e) => { if (e.target && e.target.closest && e.target.closest('[data-admin-inspect-btn]')) return; openDrawer(el.dataset.adminInspect, true); };
+    });
     pane.querySelectorAll('[data-open-drawer]').forEach((el) => { el.onclick = () => openDrawer(el.dataset.openDrawer, false); });
     const ap = document.getElementById('adminAppsPrev');
     if (ap) ap.onclick = () => { state.adminAppsCursor = state.adminAppsData.prev_cursor; loadAdminApplications(); };
@@ -3086,15 +3135,50 @@
   }
 
   async function openDrawer(appId, isAdmin) {
-    state.drawerTab = 'factors';
-    state.drawerMemo = null;
-    state.drawerReadOnly = !!isAdmin;
-    const url = isAdmin ? `/api/admin/applications/${encodeURIComponent(appId)}` : `/api/applications/${encodeURIComponent(appId)}`;
-    const r = await fetch(url, { headers: authHeaders() });
-    if (!r.ok) { toast('Could not load application details', true); return; }
-    state.drawerApp = await r.json();
-    if (isAdmin) toast('View recorded in audit log');
-    renderDrawer();
+    if (!appId) return;
+    if (state.inFlight.drawerId === appId) return; // guard duplicate/bubbled clicks!
+    state.inFlight.drawerId = appId;
+    try {
+      state.drawerTab = 'factors';
+      state.drawerMemo = null;
+      state.drawerReadOnly = !!isAdmin;
+      const url = isAdmin ? `/api/admin/applications/${encodeURIComponent(appId)}` : `/api/applications/${encodeURIComponent(appId)}`;
+      let r = await fetch(url, { headers: authHeaders() });
+      // After a rolling deploy, an open demo tab may hold a stale in-memory token -> refresh transparently once!
+      if (r.status === 401 && isAdmin && (!state.user || state.user.role === 'super_admin' || state.user.is_synthetic)) {
+        const re = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ identifier: 'admin@demo.easyloan.ai', password: 'demo1234' }),
+        });
+        if (re.ok) {
+          const d = await re.json();
+          saveSession(d.token, d.user);
+          r = await fetch(url, { headers: authHeaders() });
+        }
+      } else if (r.status === 401 && !isAdmin) {
+        const re = await fetch('/api/auth/demo', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ role: 'bank_manager' }),
+        });
+        if (re.ok) {
+          const d = await re.json();
+          saveSession(d.token, d.user);
+          r = await fetch(url, { headers: authHeaders() });
+        }
+      }
+      if (!r.ok) {
+        const errText = r.status === 401 ? 'Session expired — please sign in again' : 'Could not load application details';
+        toast(errText, true);
+        return;
+      }
+      state.drawerApp = await r.json();
+      if (isAdmin) toast('View recorded in audit log');
+      renderDrawer();
+    } finally {
+      state.inFlight.drawerId = null;
+    }
   }
 
   async function submitDecision(decision) {

@@ -2553,6 +2553,58 @@ html { scrollbar-gutter: stable; }
   .coin-blast-layer { display: none !important; }
   .extract-celebrate-badge { transition: none !important; }
 }
+
+/* ==================== SMOOTH SLIDING PILL ON DRAWER TABS ==================== */
+.drawer-tabs {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  background: var(--warm);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 3px;
+}
+.drawer-tab-thumb {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 0;
+  border-radius: 999px;
+  background: #2B1B20;
+  box-shadow: 0 2px 8px rgba(43, 27, 32, 0.18);
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+              width 280ms cubic-bezier(0.22, 1, 0.36, 1),
+              opacity 180ms ease;
+}
+.drawer-tabs button {
+  position: relative;
+  z-index: 1;
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 6px 13px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 200ms ease;
+}
+.drawer-tabs button:hover {
+  color: var(--text);
+}
+.drawer-tabs button.active {
+  color: #FFFFFF;
+}
+@media (prefers-reduced-motion: reduce) {
+  .drawer-tab-thumb, .drawer-tabs button { transition: none !important; }
+}
 .date-range-pill {
   display: inline-flex;
   align-items: center;
