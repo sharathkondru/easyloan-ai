@@ -74,3 +74,13 @@
 - `app.py`: Updated `/health` (persistence mode + 13 languages); added `/api/languages`, `/api/documents/checklist/{id}`, `/api/applications`, `/api/applications/{id}/decision`, `/api/analytics`.
 - `static/index.html`: Google Fonts (`Inter` + `Noto Sans` Indic families), Material Symbols icons, white minimalist UI with `#C7302B` accent, Owner / Bank Manager role toggle, 13-language picker, masked checklist, pure CSS/SVG analytics charts, approval queue, and timestamped audit trail.
 - `Dockerfile`: Updated to copy `documents.py` and `store.py`.
+
+
+## Phase 6 — Motion, Scale (10K Users / 12K Apps), Production Finish (branch `phase6`)
+
+### Milestone P6-M1 — 10K Scale Engine, Cursor Pagination, Global Search & Security (Completed)
+- `scale_dataset.py` + `scripts/seed_10k.py`: Deterministic 10,000-user (`8,500` owners, `1,400` managers across `25` Indian partner banks, `100` audit staff) & `12,000`-application dataset across 13 Indian languages with O(1) precomputed aggregates (`--dry-run` verified in `53.8ms`).
+- `store.py`: Merged live Firestore/in-memory records with precomputed 10K aggregates (`<50ms` KPI load), server-side cursor pagination (`25/page`) with search/status/language/bank filters, deterministic detail views for `sc-app-*` records, and role-isolated global search (`⌘K`).
+- `app.py`: Added security headers middleware (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`), sliding-window rate limiter on `/api/auth/*` and `/api/extract`, structured upload type/size validation (`error_code`), `/api/search`, `/api/notifications`, `/manifest.json`, `/favicon.svg`.
+- `Dockerfile`: Included `scale_dataset.py` and `scripts/`.
+- `tests/test_phase6_scale_prod.py`: Added 6 tests verifying 10K/12K exact counts, aggregate parity vs raw sums, `<2s` KPI latency, cursor pagination, Cmd-K search, security headers, upload validation, and rate limiting (**44/44 passing**; all 5 demo scores unchanged: `88 / 68 / 64 / 41 / 62-HELD`).

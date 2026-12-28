@@ -10,7 +10,8 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY app.py auth.py risk_engine.py gemini_client.py demo_data.py documents.py store.py generate_samples.py ./
+COPY app.py auth.py risk_engine.py gemini_client.py demo_data.py documents.py store.py scale_dataset.py generate_samples.py ./
+COPY scripts ./scripts
 COPY static ./static
 COPY sample_docs ./sample_docs
 
