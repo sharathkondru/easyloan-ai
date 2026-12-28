@@ -99,6 +99,7 @@
     const rec = eo.loan_recommendation || null;
     const held = !!eo.held;
     const status = String(opts.queueStatus || eo.status || (held ? 'HOLD' : 'APPROVED')).toUpperCase();
+    const statusLabel = status.replace(/_/g, ' ');
     const bizName = opts.businessName || eo.business_name || 'Business Applicant';
     const ownerName = opts.ownerName || 'Verified Applicant';
     const sector = opts.sector || eo.sector || 'MSME';
@@ -118,28 +119,28 @@
     const factorBars = factors.map((f, i) => {
       const pct = Math.max(4, Math.min(100, Math.round((Number(f.score || 0) / Math.max(1, Number(f.max_score || 1))) * 100)));
       const color = (held && f.key === 'documentation_integrity') ? '#C7302B' : FACTOR_COLORS[i % FACTOR_COLORS.length];
-      return `<div style="margin-bottom:7px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;font-size:8.8px;margin-bottom:3px;">
-          <span style="font-weight:600;color:#1F1E1C;">${esc(f.label)} <span style="background:#F3F1EC;color:#5C5954;border-radius:4px;padding:1px 5px;font-size:7.2px;font-weight:600;margin-left:4px;">${esc(f.source_page || '—')}</span></span>
-          <strong style="color:#141414;">${f.score} / ${f.max_score}</strong>
+      return `<div style="margin-bottom:5.5px;">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:8.4px;margin-bottom:2.5px;">
+          <span style="font-weight:600;color:#1F1E1C;min-width:0;">${esc(f.label)} <span style="background:#F3F1EC;color:#5C5954;border-radius:4px;padding:1px 4.5px;font-size:6.8px;font-weight:600;margin-left:3px;display:inline-block;">${esc(f.source_page || '—')}</span></span>
+          <strong style="color:#141414;white-space:nowrap;flex-shrink:0;">${f.score} / ${f.max_score}</strong>
         </div>
-        <div style="height:6.5px;background:#EFEDE7;border-radius:999px;overflow:hidden;">
+        <div style="height:6px;background:#EFEDE7;border-radius:999px;overflow:hidden;">
           <div style="height:100%;width:${pct}%;background:${color};border-radius:999px;"></div>
         </div>
       </div>`;
     }).join('');
 
     const docRows = checklist.map((it, idx) => `<tr>
-      <td style="padding:4.5px 7px;border-bottom:1px solid #ECE9E2;color:#6E6A63;">${idx + 1}</td>
-      <td style="padding:4.5px 7px;border-bottom:1px solid #ECE9E2;font-weight:600;color:#141414;">${esc(it.name)}</td>
-      <td style="padding:4.5px 7px;border-bottom:1px solid #ECE9E2;font-family:monospace;font-size:8px;color:#444;">${esc(fmtMasked(it.masked_id))}</td>
-      <td style="padding:4.5px 7px;border-bottom:1px solid #ECE9E2;"><span style="display:inline-block;padding:1.5px 7px;border-radius:999px;font-size:7.2px;font-weight:700;${statusStyle(it.status)}">${esc(it.status)}</span></td>
-      <td style="padding:4.5px 7px;border-bottom:1px solid #ECE9E2;color:#5C5954;font-size:7.6px;">${esc(it.score_impact || '—')}</td>
+      <td style="padding:3.2px 7px;border-bottom:1px solid #ECE9E2;color:#6E6A63;">${idx + 1}</td>
+      <td style="padding:3.2px 7px;border-bottom:1px solid #ECE9E2;font-weight:600;color:#141414;">${esc(it.name)}</td>
+      <td style="padding:3.2px 7px;border-bottom:1px solid #ECE9E2;font-family:monospace;font-size:7.6px;color:#444;">${esc(fmtMasked(it.masked_id))}</td>
+      <td style="padding:3.2px 7px;border-bottom:1px solid #ECE9E2;"><span style="display:inline-block;padding:1.2px 6.5px;border-radius:999px;font-size:6.9px;font-weight:700;${statusStyle(it.status)}">${esc(it.status)}</span></td>
+      <td style="padding:3.2px 7px;border-bottom:1px solid #ECE9E2;color:#5C5954;font-size:7.2px;line-height:1.28;">${esc(it.score_impact || '—')}</td>
     </tr>`).join('');
 
-    const auditRows = audit.map((ev) => `<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:3.5px 0;border-bottom:1px dashed #ECE9E2;font-size:7.8px;">
+    const auditRows = audit.map((ev) => `<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:2.6px 0;border-bottom:1px dashed #ECE9E2;font-size:7.4px;">
       <span><strong style="color:#141414;">${esc(ev.action || ev.decision)}</strong> · <span style="color:#5C5954;">${esc(ev.actor || ev.manager_name || 'System')}</span> — ${esc(String(ev.note || ev.reason || '').slice(0, 82))}</span>
-      <span style="white-space:nowrap;color:#6E6A63;font-size:7.2px;">${esc(fmtDateIST(ev.timestamp))}</span>
+      <span style="white-space:nowrap;color:#6E6A63;font-size:6.9px;">${esc(fmtDateIST(ev.timestamp))}</span>
     </div>`).join('');
 
     return `<!doctype html>
@@ -164,31 +165,31 @@
     .hero-band {
       background: linear-gradient(125deg, #2B1B20 0%, #3F2028 58%, #592127 100%);
       color: #FFFFFF;
-      border-radius: 14px;
-      padding: 15px 18px;
+      border-radius: 13px;
+      padding: 12px 16px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       position: relative;
       overflow: hidden;
-      margin-bottom: 10px;
+      margin-bottom: 7px;
     }
-    .hero-stripe { height: 3.5px; width: 100%; background: linear-gradient(90deg, #F6C945 0%, #E6A12E 45%, #C7302B 100%); border-radius: 99px; margin-bottom: 10px; }
+    .hero-stripe { height: 3px; width: 100%; background: linear-gradient(90deg, #F6C945 0%, #E6A12E 45%, #C7302B 100%); border-radius: 99px; margin-bottom: 8px; }
     .card-box {
       border: 1px solid #E6E2DA;
-      border-radius: 12px;
-      padding: 10px 12px;
+      border-radius: 11px;
+      padding: 8px 11px;
       background: #FFFFFF;
-      margin-bottom: 9px;
+      margin-bottom: 7px;
       break-inside: avoid;
     }
     .sec-title {
-      font-size: 8.4px;
+      font-size: 8px;
       font-weight: 800;
       text-transform: uppercase;
       letter-spacing: 0.06em;
       color: #C7302B;
-      margin: 0 0 7px;
+      margin: 0 0 5px;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -196,16 +197,16 @@
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
-      margin-bottom: 9px;
+      gap: 7px;
+      margin-bottom: 7px;
     }
     .kpi {
-      border-radius: 12px;
-      padding: 9px 11px;
+      border-radius: 11px;
+      padding: 8px 10px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      min-height: 68px;
+      min-height: 60px;
     }
     .kpi-mint  { background: linear-gradient(135deg, #E3F8EC, #C8F2DC); color: #004B50; }
     .kpi-lav   { background: linear-gradient(135deg, #EFE4FD, #E0CDFC); color: #27097A; }
@@ -214,29 +215,29 @@
     .kpi-lbl { font-size: 7.4px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.8; }
     .kpi-val { font-size: 15px; font-weight: 800; letter-spacing: -0.02em; margin-top: 2px; white-space: nowrap; }
     .kpi-sub { font-size: 7.2px; opacity: 0.85; font-weight: 600; }
-    .two-col { display: grid; grid-template-columns: 0.92fr 1.08fr; gap: 9px; margin-bottom: 9px; }
+    .two-col { display: grid; grid-template-columns: 0.92fr 1.08fr; gap: 8px; margin-bottom: 7px; }
     .hold-strip {
       background: #FDECEC;
       border: 1px solid #F3B6B4;
       border-left: 4px solid #C7302B;
       border-radius: 8px;
-      padding: 7px 10px;
-      margin-bottom: 9px;
-      font-size: 8.4px;
+      padding: 5.5px 10px;
+      margin-bottom: 7px;
+      font-size: 7.9px;
       color: #7D1B18;
     }
-    table { width: 100%; border-collapse: collapse; font-size: 8.2px; }
+    table { width: 100%; border-collapse: collapse; font-size: 8px; }
     th {
-      text-align: left; font-size: 7.2px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
-      color: #6E6A63; padding: 4px 7px; background: #F7F5F2; border-bottom: 1px solid #E6E2DA;
+      text-align: left; font-size: 7px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
+      color: #6E6A63; padding: 3.5px 7px; background: #F7F5F2; border-bottom: 1px solid #E6E2DA;
     }
-    .memo-grid { display: grid; grid-template-columns: 1.25fr 0.75fr; gap: 9px; margin-bottom: 9px; }
-    .memo-pane { background: #FBF9F6; border: 1px solid #EAE6DE; border-radius: 10px; padding: 9px 11px; font-size: 8px; line-height: 1.5; color: #2B2825; }
-    .sign-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; padding-top: 8px; margin-top: 6px; border-top: 1px solid #E6E2DA; }
-    .sign-line { border-top: 1px dashed #B9B3A8; margin-top: 18px; padding-top: 3px; font-size: 7.6px; color: #5C5954; display: flex; justify-content: space-between; }
+    .memo-grid { display: grid; grid-template-columns: 1.25fr 0.75fr; gap: 8px; margin-bottom: 7px; }
+    .memo-pane { background: #FBF9F6; border: 1px solid #EAE6DE; border-radius: 10px; padding: 8px 10px; font-size: 7.7px; line-height: 1.44; color: #2B2825; }
+    .sign-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; padding-top: 6px; margin-top: 4px; border-top: 1px solid #E6E2DA; }
+    .sign-line { border-top: 1px dashed #B9B3A8; margin-top: 13px; padding-top: 3px; font-size: 7.4px; color: #5C5954; display: flex; justify-content: space-between; }
     .foot {
-      margin-top: 7px; padding-top: 6px; border-top: 1px solid #ECE9E2;
-      display: flex; justify-content: space-between; font-size: 7.2px; color: #6E6A63;
+      margin-top: 5px; padding-top: 5px; border-top: 1px solid #ECE9E2;
+      display: flex; justify-content: space-between; font-size: 7px; color: #6E6A63;
     }
   </style>
 </head>
@@ -252,7 +253,7 @@
         </div>
       </div>
       <div style="text-align:right;">
-        <div style="display:inline-block;padding:3px 10px;border-radius:999px;font-size:8.2px;font-weight:800;${statusStyle(status)}">${esc(status)}</div>
+        <div style="display:inline-block;padding:3px 10px;border-radius:999px;font-size:8.2px;font-weight:800;${statusStyle(status)}">${esc(statusLabel)}</div>
         <div style="font-size:7.6px;color:rgba(255,255,255,0.78);margin-top:4px;">Report ID: <strong style="color:#fff;">${esc(reportId)}</strong></div>
         <div style="font-size:7.2px;color:rgba(255,255,255,0.68);">Generated: ${esc(fmtDateIST())} IST</div>
       </div>
