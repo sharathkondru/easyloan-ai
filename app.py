@@ -755,13 +755,16 @@ def api_owner_analytics(
     if demo is None:
         raise HTTPException(status_code=404, detail=f"Unknown demo_id: {target_id}")
     eo = score_business(demo)
+    eo["owner_name"] = demo.get("owner_name", "")
     chk = build_document_checklist(
         business_id=target_id,
         docs_submitted_count=int(demo.get("docs_submitted_count", 3)),
         held=eo["held"],
     )
     apps = [a for a in store.list_applications() if a.get("business_name") == demo["business_name"]][:3]
-    return store.build_owner_analytics(eo, checklist=chk, owner_apps=apps, app_id=target_id)
+    out = store.build_owner_analytics(eo, checklist=chk, owner_apps=apps, app_id=target_id)
+    out["owner_name"] = demo.get("owner_name", "")
+    return out
 
 
 @app.get("/api/manager/analytics")

@@ -237,22 +237,22 @@
         </div>
 
         <div class="login-float-stage" aria-hidden="true">
-          <div class="lf-card lf-mint hero-float-card">
+          <div class="lf-card lf-mint">
             <div class="lf-ring">88</div>
             <div>
               <strong>Sri Lakshmi Kirana</strong>
               <span>Ready to borrow · Low Risk</span>
             </div>
           </div>
-          <div class="lf-card lf-lav hero-float-pill">
-            ${ELIcon('wallet', 18)}
+          <div class="lf-card lf-lav">
+            <div class="lf-icon-col" style="color:#5B21B6;">${ELIcon('wallet', 18)}</div>
             <div>
               <strong>Rs 14.9 lakh Approved</strong>
               <span>36 months · Comfortable EMI</span>
             </div>
           </div>
           <div class="lf-card lf-amber">
-            ${ELIcon('languages', 18)}
+            <div class="lf-icon-col" style="color:#92400E;">${ELIcon('languages', 18)}</div>
             <div>
               <strong>తెలుగు వివరణ సిద్ధంగా ఉంది</strong>
               <span>Clear memo in 13 languages</span>

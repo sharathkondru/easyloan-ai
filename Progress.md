@@ -159,3 +159,11 @@
 - Decisions table: fixed column widths, no-wrap `"28 Dec 2026, 2:23 PM"` timestamps (`fmtDecisionTime`), capped 2-line reason column (`.reason-cap`).
 - Single-line KPI numbers (`white-space: nowrap`, responsive `clamp`), widened search box (`Search name, city, status...`), warm `#F9F6F2` table row hover tint, consistent `XXXX1234` masked IDs (`fmtMasked`).
 - Added `tests/test_phase9_polish.py` (**60/60 passing**; all 5 demo scores unchanged).
+
+
+## Phase 10 — Identity Consistency, Click Integrity & Alignment (branch `phase10`)
+- **Single Identity Source of Truth:** Added `window.ELIdentities` + `ELIdentityByFilename` (`static/avatars.js`), `owner_name` in `/api/owner/analytics` (`store.py`, `app.py`), and `resolveActiveApplicantIdentity()` (`static/app.js`). Greeting (`Namaste, ...`), sidebar workspace, avatar, banner chip, and application now switch **atomically** — Ravi Traders always shows **`Ravi Kumar`** (score `41`), never `Vikramaditya Sharma`!
+- **Instant Reflection:** Added `ownerScoreCache` / `ownerAnalyticsCache` with `prefetchAllDemos()` and optimistic switching on demo card click / Sample Pack upload (`<50ms`), keeping extraction progress solely inside the upload stepper.
+- **Click Integrity & Jerk Elimination:** Debounced nav clicks (`150ms`), toast deduplication (`1200ms`), `inFlight` + `data-busy` button locking with `Idempotency-Key` on submit/decision POSTs, `.no-replay` class on revisited views, fixed `min-height` reservations, and global `scrollbar-gutter: stable`.
+- **Login Floating Cards Alignment:** Removed ragged horizontal `translateX` offsets; locked all 3 pastel cards into a strict single-column grid (`max-width: 440px`, fixed `40px` icon column, aligned left & right edges with heading, avatar cluster, 1-2-3 steps, and SIDBI source box).
+- Added `tests/test_phase10_integrity.py` (**64/64 passing**; all 5 demo scores unchanged).

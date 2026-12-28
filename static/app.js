@@ -68,6 +68,14 @@
     scrollByRoute: {},
     mountedRole: null,
     ownerAnalytics: null,
+    ownerScoreCache: {},
+    ownerAnalyticsCache: {},
+    lastNavTs: 0,
+    lastToastMsg: '',
+    lastToastTs: 0,
+    inFlight: {},
+    animatedViews: {},
+    prefetchedDemos: false,
     whatIfAmt: null,
     whatIfTenure: 36,
     mgrAnalyticsV7: null,
@@ -123,7 +131,39 @@
     return h;
   }
 
+  function resolveActiveApplicantIdentity() {
+    // 1. Canonical match by activeDemoId (highest priority for instant atomic demo switching)
+    if (state.activeDemoId && window.ELIdentities && window.ELIdentities[state.activeDemoId]) {
+      return window.ELIdentities[state.activeDemoId];
+    }
+    // 2. Match by activeBusinessData / currentResult business_name
+    const bname = String((state.activeBusinessData && state.activeBusinessData.business_name) || (state.currentResult && state.currentResult.business_name) || '').toLowerCase();
+    if (bname && window.ELIdentities) {
+      const match = Object.values(window.ELIdentities).find((x) => x.business_name.toLowerCase() === bname);
+      if (match) return match;
+    }
+    // 3. Real signed-in applicant (never leak Admin/Manager names!)
+    const u = state.user;
+    if (u && u.role === 'business_owner' && !u.is_demo) {
+      return {
+        id: u.uid || 'applicant',
+        business_name: u.business_name || (state.currentResult && state.currentResult.business_name) || 'My Business',
+        owner_name: u.display_name || 'Business Applicant',
+      };
+    }
+    // 4. Default canonical demo identity
+    return (window.ELIdentities && window.ELIdentities['sri-lakshmi-kirana']) || {
+      id: 'sri-lakshmi-kirana',
+      business_name: 'Sri Lakshmi Kirana',
+      owner_name: 'Lakshmi Narayana Rao',
+    };
+  }
+
   function toast(msg, isError = false) {
+    const now = Date.now();
+    if (msg === state.lastToastMsg && (now - state.lastToastTs) < 1200) return;
+    state.lastToastMsg = msg;
+    state.lastToastTs = now;
     const stack = document.getElementById('toastStack');
     if (!stack) return;
     const el = document.createElement('div');
@@ -479,14 +519,18 @@
   // ==================== SHARED MINIMALS.CC SHELL (GROUPED SIDEBAR + ⌘K TOPBAR) ====================
   function renderShell(role, navGroups, bodyHTML) {
     const fallbackName = role === 'admin' ? 'Vikramaditya Sharma' : (role === 'manager' ? 'Anitha Reddy' : 'Lakshmi Narayana Rao');
-    const user = state.user || {
+    const appIdent = role === 'owner' ? resolveActiveApplicantIdentity() : null;
+    const baseUser = state.user || {
       uid: role === 'admin' ? 'seeded-admin' : (role === 'manager' ? 'seeded-manager' : 'seeded-owner'),
       display_name: fallbackName,
       email: role === 'admin' ? 'admin@demo.easyloan.ai' : (role === 'manager' ? 'manager@demo.easyloan.ai' : 'owner@demo.easyloan.ai'),
       role: role === 'admin' ? 'super_admin' : (role === 'manager' ? 'bank_manager' : 'business_owner'),
       is_demo: true,
     };
-    const avatarKey = user.uid || (role === 'admin' ? 'super_admin' : (role === 'manager' ? 'bank_manager' : 'business_owner'));
+    const user = (role === 'owner' && appIdent)
+      ? { ...baseUser, uid: appIdent.id, display_name: appIdent.owner_name, business_name: appIdent.business_name }
+      : baseUser;
+    const avatarKey = (role === 'owner' && appIdent) ? appIdent.id : (user.uid || (role === 'admin' ? 'super_admin' : (role === 'manager' ? 'bank_manager' : 'business_owner')));
     const heldCount = (state.adminOverview && state.adminOverview.kpis.held_count)
       || (state.analytics && state.analytics.held_count) || 0;
 
@@ -548,7 +592,7 @@
             ${ELAvatar(avatarKey, 40, user.display_name)}
             <div style="min-width:0;">
               <strong style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(user.display_name)}</strong>
-              <span>${role === 'admin' ? esc(t('role_admin_title')) : (role === 'manager' ? esc(t('role_mgr_title')) : esc(t('role_owner_title')))}</span>
+              <span>${role === 'admin' ? esc(t('role_admin_title')) : (role === 'manager' ? esc(t('role_mgr_title')) : esc((appIdent && appIdent.business_name) || t('role_owner_title')))}</span>
             </div>
           </div>
           <nav class="side-nav">${sideHTML}</nav>
@@ -1064,9 +1108,9 @@
           <div class="welcome-banner">
             <div>
               <span class="chip" style="background:rgba(0,167,111,0.22);color:#9bf0c9;border-color:rgba(0,167,111,0.4);margin-bottom:10px;">
-                ${ELIcon('store', 13)}${esc((res && res.business_name) || (state.user && state.user.business_name) || 'Business Applicant')}
+                ${ELIcon('store', 13)}${esc(resolveActiveApplicantIdentity().business_name)}
               </span>
-              <h2>Namaste, ${esc((state.user && state.user.display_name) || 'Business Applicant')}</h2>
+              <h2>Namaste, ${esc(resolveActiveApplicantIdentity().owner_name)}</h2>
               <p>${res ? (res.held ? `Score ${res.total_score}/100 — HELD for GST–bank verification (${Math.round(res.gst_bank_mismatch_pct)}% gap).` : `Score ${res.total_score}/100 (${res.risk_band} Risk) · Safe working capital offer: ${rec ? rec.recommended_amount_display : '—'} for ${rec ? rec.tenure_months : 0} months.`) : 'Upload your bank statement, GST return & UPI export for an instant 0–100 score.'}</p>
               <div style="display:flex;gap:10px;flex-wrap:wrap;">
                 <button type="button" class="btn btn-accent btn-sm" id="heroUploadCta">${ELIcon('upload', 14)}Upload new statement</button>
@@ -1599,6 +1643,9 @@
     main.classList.remove('shell-content-swap');
     void main.offsetWidth;
     main.innerHTML = bodyHTML + renderStatusFooter();
+    const vKey = `${state.route}/${state.subTab}`;
+    main.classList.toggle('no-replay', !!state.animatedViews[vKey]);
+    state.animatedViews[vKey] = true;
     main.classList.add('shell-content-swap');
     document.querySelectorAll('.side-item[data-subtab]').forEach((b) => {
       b.classList.toggle('active', b.dataset.subtab === state.subTab);
@@ -1937,6 +1984,9 @@
   }
 
   async function switchSubTab(tab) {
+    const now = Date.now();
+    if ((now - state.lastNavTs) < 150) return;
+    state.lastNavTs = now;
     const prevKey = `${state.route}/${state.subTab}`;
     state.scrollByRoute[prevKey] = window.scrollY || 0;
     state.subTab = tab;
@@ -2126,23 +2176,54 @@
     render();
   }
 
+  async function prefetchAllDemos() {
+    if (state.prefetchedDemos || !state.demos.length) return;
+    state.prefetchedDemos = true;
+    await Promise.all(state.demos.map(async (d) => {
+      try {
+        const [sR, aR] = await Promise.all([
+          fetch('/api/score', { method: 'POST', headers: authHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ demo_id: d.id }) }),
+          fetch(`/api/owner/analytics?demo_id=${encodeURIComponent(d.id)}`, { headers: authHeaders() }),
+        ]);
+        if (sR.ok) state.ownerScoreCache[d.id] = await sR.json();
+        if (aR.ok) state.ownerAnalyticsCache[d.id] = await aR.json();
+      } catch (_) {}
+    }));
+  }
+
   async function selectDemo(id) {
     state.activeDemoId = id;
     state.activeBusinessData = null;
     state.extractStage = 0;
-    const [r, oaR] = await Promise.all([
-      fetch('/api/score', { method: 'POST', headers: authHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ demo_id: id }) }),
-      fetch(`/api/owner/analytics?demo_id=${encodeURIComponent(id)}`, { headers: authHeaders() }),
-    ]);
-    state.currentResult = await r.json();
-    if (oaR.ok) {
-      state.ownerAnalytics = await oaR.json();
+
+    // Instant optimistic swap from cache (<10ms!)
+    if (state.ownerScoreCache[id]) state.currentResult = state.ownerScoreCache[id];
+    if (state.ownerAnalyticsCache[id]) {
+      state.ownerAnalytics = state.ownerAnalyticsCache[id];
       if (state.ownerAnalytics.emi_gauge) {
         state.whatIfAmt = state.ownerAnalytics.emi_gauge.default_amount;
         state.whatIfTenure = state.ownerAnalytics.emi_gauge.default_tenure || 36;
       }
     }
     state.memo = null;
+    render();
+    prefetchAllDemos();
+
+    const [r, oaR] = await Promise.all([
+      fetch('/api/score', { method: 'POST', headers: authHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ demo_id: id }) }),
+      fetch(`/api/owner/analytics?demo_id=${encodeURIComponent(id)}`, { headers: authHeaders() }),
+    ]);
+    if (state.activeDemoId !== id) return; // guard stale response
+    state.currentResult = await r.json();
+    state.ownerScoreCache[id] = state.currentResult;
+    if (oaR.ok) {
+      state.ownerAnalytics = await oaR.json();
+      state.ownerAnalyticsCache[id] = state.ownerAnalytics;
+      if (state.ownerAnalytics.emi_gauge) {
+        state.whatIfAmt = state.ownerAnalytics.emi_gauge.default_amount;
+        state.whatIfTenure = state.ownerAnalytics.emi_gauge.default_tenure || 36;
+      }
+    }
     render();
     await loadMemo(state.currentResult);
   }
@@ -2174,8 +2255,10 @@
         };
         throw new Error(mapped[code] || (typeof d === 'string' ? d : (d && d.message)) || 'Extraction failed');
       }
-      state.activeDemoId = null;
-      state.activeBusinessData = extData.extracted || extData;
+      const extBiz = extData.extracted || extData;
+      const matchedId = (window.ELIdentities && Object.values(window.ELIdentities).find((x) => String(extBiz.business_name || '').toLowerCase() === x.business_name.toLowerCase()));
+      state.activeDemoId = matchedId ? matchedId.id : null;
+      state.activeBusinessData = extBiz;
       const scR = await fetch('/api/score', { method: 'POST', headers: authHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify(state.activeBusinessData) });
       state.currentResult = await scR.json();
       state.extractStage = 3;
@@ -2190,24 +2273,49 @@
   async function runSample(filename) {
     const s = state.samples.find((x) => x.filename === filename);
     if (!s) return;
-    if (state.route !== 'owner' || state.subTab !== 'overview') { state.route = 'owner'; state.subTab = 'overview'; render(); }
-    const pdfR = await fetch(s.download_url);
-    const blob = await pdfR.blob();
-    const file = new File([blob], s.filename, { type: 'application/pdf' });
-    state.selectedFiles = [file];
-    await extractFiles([file]);
+    if (state.inFlight.sample) return;
+    state.inFlight.sample = true;
+    try {
+      const ident = window.ELIdentityByFilename ? window.ELIdentityByFilename(filename) : null;
+      if (ident) {
+        state.activeDemoId = ident.id;
+        // Optimistic instant identity + score switch (<50ms)
+        if (state.ownerScoreCache[ident.id]) state.currentResult = state.ownerScoreCache[ident.id];
+        if (state.ownerAnalyticsCache[ident.id]) state.ownerAnalytics = state.ownerAnalyticsCache[ident.id];
+      }
+      state.route = 'owner';
+      state.subTab = 'overview';
+      state.extractStage = 1;
+      render();
+      if (ident && !state.ownerScoreCache[ident.id]) {
+        await selectDemo(ident.id);
+      }
+      const pdfR = await fetch(s.download_url);
+      const blob = await pdfR.blob();
+      const file = new File([blob], s.filename, { type: 'application/pdf' });
+      state.selectedFiles = [file];
+      await extractFiles([file]);
+    } finally {
+      state.inFlight.sample = false;
+    }
   }
 
   async function submitOwnerApp() {
-    const noteEl = document.getElementById('ownerSubmitNote');
+    if (state.inFlight.submit) return;
+    state.inFlight.submit = true;
+    const subBtn = document.getElementById('ownerSubmitBtn');
+    if (subBtn) subBtn.dataset.busy = '1';
+    try {
+      const noteEl = document.getElementById('ownerSubmitNote');
     const payload = state.activeDemoId
       ? { demo_id: state.activeDemoId, language: state.lang, owner_notes: noteEl ? noteEl.value : '' }
       : { business_data: state.activeBusinessData, language: state.lang, owner_notes: noteEl ? noteEl.value : '' };
-    const r = await fetch('/api/applications', { method: 'POST', headers: authHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify(payload) });
+    const r = await fetch('/api/applications', { method: 'POST', headers: authHeaders({ 'Content-Type': 'application/json', 'Idempotency-Key': `sub-${Date.now()}-${state.activeDemoId || 'custom'}` }), body: JSON.stringify(payload) });
     const rec = await r.json();
     if (!r.ok) { toast(rec.detail || 'Submission failed', true); return; }
     toast(`Submitted ${rec.business_name} (${rec.id}) to Bank Queue`);
     await switchSubTab('application');
+    } finally { state.inFlight.submit = false; if (subBtn) delete subBtn.dataset.busy; }
   }
 
   async function loadOwnerApps() {
@@ -2350,19 +2458,22 @@
   }
 
   async function submitDecision(decision) {
-    if (!state.drawerApp) return;
+    if (!state.drawerApp || state.inFlight.decision) return;
+    state.inFlight.decision = true;
+    try {
     const reason = (document.getElementById('drawerReason') || {}).value || '';
     if (!reason.trim()) { toast('Please enter a decision reason for the audit log.', true); return; }
     const r = await fetch(`/api/applications/${encodeURIComponent(state.drawerApp.id)}/decision`, {
       method: 'POST',
-      headers: authHeaders({ 'Content-Type': 'application/json' }),
-      body: JSON.stringify({ decision, reason: reason.trim(), manager_name: (state.user && state.user.display_name) || 'Branch Manager' }),
+      headers: authHeaders({ 'Content-Type': 'application/json', 'Idempotency-Key': `dec-${state.drawerApp.id}-${decision}-${Date.now()}` }),
+      body: JSON.stringify({ decision, reason: reason.trim(), manager_name: (state.user && state.user.display_name) || 'Bank Manager' }),
     });
     const data = await r.json();
     if (!r.ok) { toast(data.detail || 'Decision failed', true); return; }
     toast(`Recorded ${decision} for ${data.business_name}`);
     await loadManagerData();
     await openDrawer(data.id, false);
+    } finally { state.inFlight.decision = false; }
   }
 
   // Cmd/Ctrl + K opens global Command Palette across 12K apps / owners / 25 banks

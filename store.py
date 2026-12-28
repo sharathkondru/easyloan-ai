@@ -1511,6 +1511,7 @@ class ApplicationStore:
         return {
             "application_id": app_id,
             "business_name": engine_output.get("business_name", "MSME Business"),
+            "owner_name": engine_output.get("owner_name") or "",
             "sector": engine_output.get("sector", "MSME"),
             "location": engine_output.get("location", "India"),
             "kpis": {

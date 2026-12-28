@@ -71,6 +71,58 @@
     return `https://randomuser.me/api/portraits/${gender}/${idx}.jpg`;
   }
 
+  window.ELIdentities = {
+    'sri-lakshmi-kirana': {
+      id: 'sri-lakshmi-kirana',
+      business_name: 'Sri Lakshmi Kirana',
+      owner_name: 'Lakshmi Narayana Rao',
+      sample_filename: 'sri_lakshmi_kirana_pack.pdf',
+      score: 88,
+    },
+    'ananya-textiles': {
+      id: 'ananya-textiles',
+      business_name: 'Ananya Textiles',
+      owner_name: 'Ananya Reddy',
+      sample_filename: 'ananya_textiles_pack.pdf',
+      score: 68,
+    },
+    'city-mobile-accessories': {
+      id: 'city-mobile-accessories',
+      business_name: 'City Mobile Accessories',
+      owner_name: 'Imran Shaik',
+      sample_filename: 'city_mobile_accessories_pack.pdf',
+      score: 64,
+    },
+    'ravi-traders': {
+      id: 'ravi-traders',
+      business_name: 'Ravi Traders',
+      owner_name: 'Ravi Kumar',
+      sample_filename: 'ravi_traders_pack.pdf',
+      score: 41,
+    },
+    'quickdeals-wholesale': {
+      id: 'quickdeals-wholesale',
+      business_name: 'QuickDeals Wholesale',
+      owner_name: 'Srinivas Prasad',
+      sample_filename: 'quickdeals_wholesale_pack.pdf',
+      score: 62,
+    },
+    'kaveri-agro': {
+      id: 'kaveri-agro',
+      business_name: 'Kaveri Agro Supplies',
+      owner_name: 'Padma Venkat',
+      sample_filename: 'kaveri_agro_pack.pdf',
+      score: 92,
+    },
+  };
+
+  window.ELIdentityByFilename = function (filename) {
+    const fn = String(filename || '').toLowerCase();
+    return Object.values(window.ELIdentities).find(
+      (x) => fn && (x.sample_filename === fn || fn.includes(x.id.replace(/-/g, '_')) || fn.includes(x.id))
+    ) || null;
+  };
+
   window.ELAvatar = function (seed, size = 38, alt = '', roleHint = '') {
     const rType = detectRoleType(seed, roleHint);
     const pal = ROLE_PALETTES[rType];
