@@ -3004,18 +3004,42 @@
     if (mn) mn.onclick = () => { state.mgrQueueCursor = state.mgrQueueData.next_cursor; loadManagerQueue(); };
   }
 
+  const _filterSeq = { adminApps: 0, mq: 0, dec: 0 };
+  const _filterCtrl = { adminApps: null, mq: null, dec: null };
+
   function swapResultsPane(paneId, html) {
     const pane = document.getElementById(paneId);
     if (!pane) return false;
-    pane.classList.remove('is-loading', 'table-rows-in');
-    void pane.offsetWidth;
+    pane.classList.remove('is-loading');
+    const curTbody = pane.querySelector('table > tbody');
+    const curFooter = pane.querySelector('.table-footer');
+    // Fast in-place tbody + footer swap: keeps <thead> mounted so zero header flash or vertical jerk!
+    if (curTbody && curFooter && html.includes('<tbody>')) {
+      const tpl = document.createElement('template');
+      tpl.innerHTML = html.trim();
+      const nextTbody = tpl.content.querySelector('table > tbody');
+      const nextFooter = tpl.content.querySelector('.table-footer');
+      if (nextTbody && nextFooter) {
+        curTbody.innerHTML = nextTbody.innerHTML;
+        curFooter.innerHTML = nextFooter.innerHTML;
+        curTbody.classList.remove('table-rows-in');
+        requestAnimationFrame(() => curTbody.classList.add('table-rows-in'));
+        bindResultsPane(pane);
+        return true;
+      }
+    }
     pane.innerHTML = html;
-    pane.classList.add('table-rows-in');
+    pane.classList.remove('table-rows-in');
+    requestAnimationFrame(() => pane.classList.add('table-rows-in'));
     bindResultsPane(pane);
     return true;
   }
 
   async function loadManagerQueue() {
+    const seq = ++_filterSeq.mq;
+    if (_filterCtrl.mq) { try { _filterCtrl.mq.abort(); } catch (_) {} }
+    const ctrl = new AbortController();
+    _filterCtrl.mq = ctrl;
     const pane = document.getElementById('mqResults');
     if (pane) pane.classList.add('is-loading');
     const p = new URLSearchParams({ limit: '25' });
@@ -3028,9 +3052,17 @@
     if (state.mgrQueueDateFrom) p.set('date_from', state.mgrQueueDateFrom);
     if (state.mgrQueueDateTo) p.set('date_to', state.mgrQueueDateTo);
     const t0 = performance.now();
-    const r = await fetch(`/api/manager/queue?${p.toString()}`, { headers: authHeaders() });
-    state.lastLatencyMs = Math.round(performance.now() - t0);
-    if (r.ok) state.mgrQueueData = await r.json();
+    try {
+      const r = await fetch(`/api/manager/queue?${p.toString()}`, { headers: authHeaders(), signal: ctrl.signal });
+      if (seq !== _filterSeq.mq) return;
+      state.lastLatencyMs = Math.round(performance.now() - t0);
+      if (r.ok) state.mgrQueueData = await r.json();
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;
+      if (pane && seq === _filterSeq.mq) pane.classList.remove('is-loading');
+      return;
+    }
+    if (seq !== _filterSeq.mq) return;
     const lbl = document.getElementById('mqTotalLbl');
     if (lbl && state.mgrQueueData) lbl.textContent = (state.mgrQueueData.total || 0).toLocaleString('en-IN');
     if (state.mgrQueueData && swapResultsPane('mqResults', mqResultsInner(state.mgrQueueData))) return;
@@ -3093,6 +3125,10 @@
   }
 
   async function loadAdminApplications() {
+    const seq = ++_filterSeq.adminApps;
+    if (_filterCtrl.adminApps) { try { _filterCtrl.adminApps.abort(); } catch (_) {} }
+    const ctrl = new AbortController();
+    _filterCtrl.adminApps = ctrl;
     const pane = document.getElementById('adminAppsResults');
     if (pane) pane.classList.add('is-loading');
     const p = new URLSearchParams({ limit: '25' });
@@ -3103,9 +3139,17 @@
     if (state.adminAppsDateFrom) p.set('date_from', state.adminAppsDateFrom);
     if (state.adminAppsDateTo) p.set('date_to', state.adminAppsDateTo);
     const t0 = performance.now();
-    const r = await fetch(`/api/admin/applications?${p.toString()}`, { headers: authHeaders() });
-    state.lastLatencyMs = Math.round(performance.now() - t0);
-    if (r.ok) state.adminAppsData = await r.json();
+    try {
+      const r = await fetch(`/api/admin/applications?${p.toString()}`, { headers: authHeaders(), signal: ctrl.signal });
+      if (seq !== _filterSeq.adminApps) return;
+      state.lastLatencyMs = Math.round(performance.now() - t0);
+      if (r.ok) state.adminAppsData = await r.json();
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;
+      if (pane && seq === _filterSeq.adminApps) pane.classList.remove('is-loading');
+      return;
+    }
+    if (seq !== _filterSeq.adminApps) return;
     const lbl = document.getElementById('adminAppsTotalLbl');
     if (lbl && state.adminAppsData) lbl.textContent = (state.adminAppsData.total || 0).toLocaleString('en-IN');
     if (state.adminAppsData && swapResultsPane('adminAppsResults', adminAppsResultsInner(state.adminAppsData))) return;
@@ -3157,14 +3201,26 @@
   }
 
   async function loadDecisions() {
+    const seq = ++_filterSeq.dec;
+    if (_filterCtrl.dec) { try { _filterCtrl.dec.abort(); } catch (_) {} }
+    const ctrl = new AbortController();
+    _filterCtrl.dec = ctrl;
     const pane = document.getElementById('decResults');
     if (pane) pane.classList.add('is-loading');
     const p = new URLSearchParams();
     if (state.decDateFrom) p.set('date_from', state.decDateFrom);
     if (state.decDateTo) p.set('date_to', state.decDateTo);
     const qs = p.toString();
-    const r = await fetch(`/api/decisions${qs ? '?' + qs : ''}`, { headers: authHeaders() });
-    if (r.ok) state.decisions = (await r.json()).decisions || [];
+    try {
+      const r = await fetch(`/api/decisions${qs ? '?' + qs : ''}`, { headers: authHeaders(), signal: ctrl.signal });
+      if (seq !== _filterSeq.dec) return;
+      if (r.ok) state.decisions = (await r.json()).decisions || [];
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;
+      if (pane && seq === _filterSeq.dec) pane.classList.remove('is-loading');
+      return;
+    }
+    if (seq !== _filterSeq.dec) return;
     if (swapResultsPane('decResults', decResultsInner())) return;
     renderMountedOrFull();
   }
