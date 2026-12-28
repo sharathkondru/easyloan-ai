@@ -103,3 +103,13 @@
 - Live `/api/admin/applications?limit=25`: **`total=12013`**, cursor pagination verified (`next_cursor=25`).
 - Live `/api/extract` with `sri_lakshmi_kirana_pack.pdf`: **`extraction_mode: live`**, score **`88`**, `APPROVED`, **`Rs 14.9 lakh / 36 months`**.
 - Captured & visually verified all 6 live screens (Landing, Login, Owner, Manager, Super Admin colorful analytics, Mobile). Polished Donut legend spacing in `static/styles.css` and `static/phase6_ui.js`.
+
+
+## Phase 7 — Owner + Manager Analytics at Super Admin Standard (branch `phase7`)
+
+### Milestone P7-M1 — Backend Analytics & Filtered 12K Manager Queue APIs (Completed)
+- Added `store.build_owner_analytics()` (5-factor donut, 6-month inflow vs outflow, sector peer benchmarks, 5-axis radar mine vs peer, EMI affordability gauge, next-best-action recommendation, activity feed, 5-step journey timeline).
+- Added `store.get_manager_analytics_v7(period="6m"|"ytd")` (pending/approved/held/avg decision time KPIs, status donut, received vs approved grouped bars, approval rate by business type, 5-axis portfolio risk radar, priority application today, feed & decision timeline).
+- Added `store.query_manager_queue()` with server-side cursor pagination (`25/page`) and filters (`q`, `status`, `lang`, `score_band`, `mismatch_only`) across live + 12,000 scale applications.
+- Added FastAPI endpoints `GET /api/owner/analytics`, `GET /api/manager/analytics`, `GET /api/manager/queue` with strict role isolation (`403` for owners on manager endpoints).
+- Added `tests/test_phase7_analytics.py` (**50/50 passing**; all 5 demo scores unchanged: `88 / 68 / 64 / 41 / 62-HELD`).

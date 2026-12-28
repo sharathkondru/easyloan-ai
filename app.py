@@ -715,6 +715,103 @@ def api_notifications(authorization: Optional[str] = Header(default=None)) -> Di
     return {"unread_count": sum(1 for n in items if n["unread"]), "notifications": items}
 
 
+# ---------------- Phase 7: Owner Analytics + Manager Analytics v7 & Filtered Queue ----------------
+
+@app.get("/api/owner/analytics")
+def api_owner_analytics(
+    demo_id: Optional[str] = Query(default=None),
+    authorization: Optional[str] = Header(default=None),
+) -> Dict[str, Any]:
+    """Return Super Admin-standard Owner Analytics strictly for the signed-in owner (or pinned demo)."""
+    user = auth.resolve_user_from_header(authorization, store)
+    is_real_owner = bool(user and user.get("role") == "business_owner" and not user.get("is_demo"))
+
+    if is_real_owner:
+        my_apps = store.list_applications(owner_uid=user["uid"], include_synthetic=False)
+        if my_apps:
+            latest = my_apps[0]
+            eo = latest["engine_output"]
+            doc_rec = store.get_document_record(latest["id"])
+            chk = (
+                doc_rec["checklist"]
+                if doc_rec and doc_rec.get("checklist")
+                else build_document_checklist(
+                    business_id=latest["id"],
+                    docs_submitted_count=eo["factors"][-1]["metrics"]["docs_submitted_count"],
+                    held=eo["held"],
+                )
+            )
+            return store.build_owner_analytics(eo, checklist=chk, owner_apps=my_apps, app_id=latest["id"])
+        # Real owner with no submissions yet gets an honest empty state
+        return {
+            "empty": True,
+            "business_name": user.get("business_name") or user.get("display_name") or "My Business",
+            "message": "Upload your bank statement, GST return, and UPI export to unlock your analytics.",
+        }
+
+    # Demo / seeded owner (or guest preview): Sri Lakshmi Kirana default or requested demo_id
+    target_id = demo_id or "sri-lakshmi-kirana"
+    demo = get_demo_by_id(target_id)
+    if demo is None:
+        raise HTTPException(status_code=404, detail=f"Unknown demo_id: {target_id}")
+    eo = score_business(demo)
+    chk = build_document_checklist(
+        business_id=target_id,
+        docs_submitted_count=int(demo.get("docs_submitted_count", 3)),
+        held=eo["held"],
+    )
+    apps = [a for a in store.list_applications() if a.get("business_name") == demo["business_name"]][:3]
+    return store.build_owner_analytics(eo, checklist=chk, owner_apps=apps, app_id=target_id)
+
+
+@app.get("/api/manager/analytics")
+def api_manager_analytics(
+    period: str = Query(default="6m"),
+    authorization: Optional[str] = Header(default=None),
+) -> Dict[str, Any]:
+    """Super Admin-standard Manager Analytics restricted to bank_manager & super_admin."""
+    user = auth.resolve_user_from_header(authorization, store)
+    if user and user.get("role") == "business_owner":
+        raise HTTPException(status_code=403, detail="Manager analytics are restricted to bank staff.")
+    return store.get_manager_analytics_v7(period="ytd" if period == "ytd" else "6m")
+
+
+@app.get("/api/manager/queue")
+def api_manager_queue(
+    cursor: Optional[str] = Query(default=None),
+    limit: int = Query(default=25, ge=1, le=100),
+    q: str = Query(default=""),
+    status: str = Query(default=""),
+    lang: str = Query(default=""),
+    score_band: str = Query(default=""),
+    mismatch_only: bool = Query(default=False),
+    authorization: Optional[str] = Header(default=None),
+) -> Dict[str, Any]:
+    """Server-side filtered + cursor-paginated Manager Approval Queue across live + 12K scale apps."""
+    user = auth.resolve_user_from_header(authorization, store)
+    if user and user.get("role") == "business_owner":
+        raise HTTPException(status_code=403, detail="Approval queue is restricted to bank staff.")
+    page = store.query_manager_queue(
+        cursor=cursor,
+        limit=limit,
+        q=q,
+        status=status,
+        lang=lang,
+        score_band=score_band,
+        mismatch_only=mismatch_only,
+    )
+    return {
+        "count": len(page["items"]),
+        "total": page["total"],
+        "page": page["page"],
+        "total_pages": page["total_pages"],
+        "limit": page["limit"],
+        "next_cursor": page["next_cursor"],
+        "prev_cursor": page["prev_cursor"],
+        "applications": page["items"],
+    }
+
+
 # ---------------- Super Admin Oversight Endpoints (Read-Only + Audit) ----------------
 
 def _require_super_admin(authorization: Optional[str]) -> Dict[str, Any]:
