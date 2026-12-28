@@ -27,6 +27,8 @@ class TestPhase11NoJerkAndRaceSafety(unittest.TestCase):
         p6 = self.client.get("/static/phase6_ui.js").text
         app_js = self.client.get("/static/app.js").text
         self.assertIn("const inDashboard = !!document.getElementById('shellMain');", p6)
+        self.assertIn("isAdminAnalytics", p6)
+        self.assertIn("(inDashboard && !isAdminAnalytics)", p6)
         self.assertNotIn('class="countup" data-target="${pct}"', p6)
         self.assertNotIn('pastel-num countup" data-target="${res.total_score}"', app_js)
 

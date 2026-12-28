@@ -2430,11 +2430,12 @@
     const { seq, signal } = ownSwitch;
     try {
       if (seq !== state.switchSeq) return;
-      state.extractStage = 1; render();
+      state.extractStage = 1;
       const fd = new FormData();
       files.forEach((f) => fd.append('files', f));
       if (seq !== state.switchSeq) return;
-      state.extractStage = 2; render();
+      state.extractStage = 2;
+      renderMountedOrFull();
       const extR = await fetch('/api/extract', { method: 'POST', signal, headers: authHeaders(), body: fd });
       if (seq !== state.switchSeq) return;
       const extData = await extR.json();
@@ -2480,7 +2481,7 @@
     } catch (e) {
       if (e && e.name === 'AbortError') return;
       if (seq !== state.switchSeq) return;
-      state.extractStage = 0; toast(e.message || 'Extraction error', true, seq); render();
+      state.extractStage = 0; toast(e.message || 'Extraction error', true, seq); renderMountedOrFull();
     }
   }
 
@@ -2497,17 +2498,42 @@
       window.history.replaceState(null, '', '#owner/overview');
     }
     window.scrollTo(0, 0);
-    // Atomic optimistic commit for instant switch (<50ms)
+    const cachedScore = nextDemoId ? (state.ownerScoreCache[nextDemoId] || null) : null;
+    const cachedAnalytics = nextDemoId ? (state.ownerAnalyticsCache[nextDemoId] || null) : null;
+    // Atomic optimistic commit for instant identity + cached analytics (<50ms)
     commitBusinessState({
       seq,
       demoId: nextDemoId,
-      result: nextDemoId ? (state.ownerScoreCache[nextDemoId] || null) : null,
-      analytics: nextDemoId ? (state.ownerAnalyticsCache[nextDemoId] || null) : null,
+      result: cachedScore,
+      analytics: cachedAnalytics,
       businessData: null,
-      memo: null,
+      memo: nextDemoId ? (state.ownerMemoCache[`${nextDemoId}::${state.lang}`] || null) : null,
       extractStage: 1,
       selectedFiles: [],
     });
+
+    // Load analytics in parallel with PDF download/extraction so charts render in ~150ms!
+    if (nextDemoId && (!cachedScore || !cachedAnalytics)) {
+      Promise.all([
+        cachedScore ? Promise.resolve(null) : fetch('/api/score', { method: 'POST', signal, headers: authHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ demo_id: nextDemoId }) }),
+        cachedAnalytics ? Promise.resolve(null) : fetch(`/api/owner/analytics?demo_id=${encodeURIComponent(nextDemoId)}`, { signal, headers: authHeaders() }),
+      ]).then(async ([scR, oaR]) => {
+        if (seq !== state.switchSeq) return;
+        const freshScore = cachedScore || (scR && scR.ok ? await scR.json() : null);
+        const freshAnalytics = cachedAnalytics || (oaR && oaR.ok ? await oaR.json() : null);
+        if (seq !== state.switchSeq || !freshScore) return;
+        state.ownerScoreCache[nextDemoId] = freshScore;
+        if (freshAnalytics) state.ownerAnalyticsCache[nextDemoId] = freshAnalytics;
+        commitBusinessState({
+          seq,
+          demoId: nextDemoId,
+          result: freshScore,
+          analytics: freshAnalytics,
+          businessData: null,
+        });
+      }).catch(() => {});
+    }
+
     try {
       const pdfR = await fetch(s.download_url, { signal });
       if (seq !== state.switchSeq) return;

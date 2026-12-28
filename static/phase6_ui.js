@@ -333,7 +333,9 @@
       });
     });
 
-    // 3. KPI Numbers — Snap instantly to exact final value inside dashboards (zero lag / dual-number frames)
+    // 3. KPI Numbers — Smooth running count-up on Admin Analytics & Landing; instant snap on Owner/Manager (zero switch lag!)
+    const hash = window.location.hash || '';
+    const isAdminAnalytics = hash === '#admin' || hash.startsWith('#admin/analytics');
     const inDashboard = !!document.getElementById('shellMain');
     document.querySelectorAll('.countup[data-target]').forEach((el) => {
       const target = Number(el.dataset.target);
@@ -342,7 +344,7 @@
       const finalStr = isInt ? target.toLocaleString('en-IN') : target.toFixed(1);
       const key = _counterKey(el);
 
-      if (inDashboard || prefersReducedMotion() || _seenCounters.has(key)) {
+      if (prefersReducedMotion() || (inDashboard && !isAdminAnalytics) || (!isAdminAnalytics && _seenCounters.has(key))) {
         el.textContent = finalStr;
         el.dataset.counted = String(target);
         _seenCounters.add(key);
@@ -352,7 +354,7 @@
       _seenCounters.add(key);
       el.dataset.counted = String(target);
       const start = performance.now();
-      const dur = 420;
+      const dur = isAdminAnalytics ? 560 : 420;
       const step = (now) => {
         const p = Math.min(1, (now - start) / dur);
         const eased = 1 - Math.pow(1 - p, 3);
