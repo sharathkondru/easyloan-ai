@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import csv
 import io
 import os
@@ -407,7 +408,7 @@ async def api_extract(files: List[UploadFile] = File(...)) -> Dict[str, Any]:
             )
         file_tuples.append((fname, f.content_type or "", raw))
 
-    result = extract_financials(file_tuples)
+    result = await asyncio.to_thread(extract_financials, file_tuples)
     result["score_preview"] = score_business(result["extracted"])
     return result
 

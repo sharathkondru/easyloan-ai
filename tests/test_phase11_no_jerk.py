@@ -126,6 +126,11 @@ class TestPhase11NoJerkAndRaceSafety(unittest.TestCase):
         # Ensure hover does not fire redundant un-deduped API calls
         self.assertNotIn("el.onmouseenter = () => {", js)
 
+    def test_extract_offloaded_to_threadpool(self) -> None:
+        import inspect
+        src = inspect.getsource(app_mod.api_extract)
+        self.assertIn("asyncio.to_thread(extract_financials", src)
+
 
 if __name__ == "__main__":
     unittest.main()
