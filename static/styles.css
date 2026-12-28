@@ -1784,6 +1784,112 @@ button:hover .anim-users, .side-item.active .anim-users { transform-origin: cent
   .splash-bag, .anim-scan .scan-beam, .anim-bars path, .shell-content-swap { animation: none !important; }
 }
 
+/* ==================== UNIFIED SIDEBAR ANIMATED ICONS (ALLSVGICONS STYLE) ==================== */
+@keyframes sbDashTile {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  45% { transform: scale(0.84); opacity: 0.72; }
+}
+@keyframes sbBarWave {
+  0%, 100% { transform: scaleY(1); }
+  40% { transform: scaleY(0.45); }
+  70% { transform: scaleY(1.08); }
+}
+@keyframes sbStampDraw {
+  0%, 100% { stroke-dashoffset: 0; opacity: 1; }
+  35% { stroke-dashoffset: 18; opacity: 0.5; }
+  65% { stroke-dashoffset: 0; opacity: 1; }
+}
+@keyframes sbDocLine {
+  0%, 100% { transform: scaleX(1); opacity: 1; }
+  45% { transform: scaleX(0.45); opacity: 0.55; }
+}
+@keyframes sbBankRoof {
+  0%, 100% { transform: translateY(0); }
+  45% { transform: translateY(-1.8px); }
+}
+@keyframes sbBankPillar {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+@keyframes sbUsersPop {
+  0%, 100% { transform: scale(1); }
+  45% { transform: scale(1.13); }
+}
+@keyframes sbShieldPulse {
+  0%, 100% { stroke-dashoffset: 0; transform: scale(1); }
+  35% { stroke-dashoffset: 18; }
+  65% { stroke-dashoffset: 0; transform: scale(1.04); }
+}
+@keyframes sbFolderPeek {
+  0%, 100% { transform: rotate(0deg) translateY(0); }
+  45% { transform: rotate(-6deg) translateY(-1px); }
+}
+@keyframes sbGlobeTurn {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+@keyframes sbGearSpin {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(90deg); }
+}
+@keyframes sbLogoutSlide {
+  0%, 100% { transform: translateX(0); }
+  45% { transform: translateX(3px); }
+}
+
+.side-item .el-icon { will-change: transform; transform-origin: center; }
+
+/* Gentle continuous staggered life for EVERY left-sidebar icon */
+.sidebar .side-item .anim-dash .dash-t1,
+.sidebar .side-item .anim-dash .dash-t2,
+.sidebar .side-item .anim-dash .dash-t3,
+.sidebar .side-item .anim-dash .dash-t4 { transform-box: fill-box; transform-origin: center; animation: sbDashTile 3.2s ease-in-out infinite; }
+.sidebar .side-item .anim-dash .dash-t2 { animation-delay: 0.2s; }
+.sidebar .side-item .anim-dash .dash-t3 { animation-delay: 0.4s; }
+.sidebar .side-item .anim-dash .dash-t4 { animation-delay: 0.6s; }
+
+.sidebar .side-item .anim-bars .bar-grow-1,
+.sidebar .side-item .anim-bars .bar-grow-2,
+.sidebar .side-item .anim-bars .bar-grow-3 { transform-box: fill-box; transform-origin: bottom; animation: sbBarWave 2.8s ease-in-out infinite; }
+.sidebar .side-item .anim-bars .bar-grow-2 { animation-delay: 0.18s; }
+.sidebar .side-item .anim-bars .bar-grow-3 { animation-delay: 0.36s; }
+
+.sidebar .side-item .anim-stamp .shield-tick { stroke-dasharray: 20; animation: sbStampDraw 3.1s ease-in-out infinite; }
+.sidebar .side-item .anim-shield .shield-tick { stroke-dasharray: 20; animation: sbShieldPulse 3.3s ease-in-out infinite; }
+
+.sidebar .side-item .anim-doc .doc-l1,
+.sidebar .side-item .anim-doc .doc-l2,
+.sidebar .side-item .anim-doc .doc-l3 { transform-box: fill-box; transform-origin: left center; animation: sbDocLine 2.9s ease-in-out infinite; }
+.sidebar .side-item .anim-doc .doc-l2 { animation-delay: 0.22s; }
+.sidebar .side-item .anim-doc .doc-l3 { animation-delay: 0.44s; }
+
+.sidebar .side-item .anim-bank .bank-roof { animation: sbBankRoof 2.8s ease-in-out infinite; }
+.sidebar .side-item .anim-bank .bank-pillars { animation: sbBankPillar 2.8s ease-in-out infinite; }
+
+.sidebar .side-item .anim-users { transform-origin: center; animation: sbUsersPop 3.0s ease-in-out infinite; }
+.sidebar .side-item .anim-folder .folder-flap { transform-origin: 4px 18px; animation: sbFolderPeek 3.1s ease-in-out infinite; }
+.sidebar .side-item .anim-globe { transform-origin: center; animation: sbGlobeTurn 8s linear infinite; }
+.sidebar .side-item .anim-gear { transform-origin: center; animation: sbGearSpin 5s ease-in-out infinite; }
+.sidebar .side-item .anim-logout .logout-arrow { animation: sbLogoutSlide 2.6s ease-in-out infinite; }
+
+/* Snappier feedback on hover / active */
+.sidebar .side-item:hover .anim-bars .bar-grow-1,
+.sidebar .side-item:hover .anim-bars .bar-grow-2,
+.sidebar .side-item:hover .anim-bars .bar-grow-3 { animation-duration: 0.9s; }
+.sidebar .side-item:hover .anim-gear { animation-duration: 1.2s; }
+.sidebar .side-item:hover .anim-globe { animation-duration: 2.2s; }
+.sidebar .side-item:hover .anim-logout .logout-arrow { animation-duration: 0.85s; }
+.sidebar .side-item:hover .anim-bank .bank-roof,
+.sidebar .side-item:hover .anim-folder .folder-flap,
+.sidebar .side-item:hover .anim-users,
+.sidebar .side-item:hover .anim-stamp .shield-tick,
+.sidebar .side-item:hover .anim-shield .shield-tick { animation-duration: 1.05s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar .side-item .el-icon,
+  .sidebar .side-item .el-icon * { animation: none !important; }
+}
+
 
 /* ==================== PHASE 9: SMOOTHNESS, SPACING, SELECTS, LOGIN 100VH & TABLES ==================== */
 
