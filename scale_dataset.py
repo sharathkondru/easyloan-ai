@@ -28,7 +28,7 @@ SCALE_OWNER_COUNT = 8_500
 SCALE_MANAGER_COUNT = 1_400
 SCALE_ADMIN_COUNT = 100
 SCALE_TOTAL_USERS = SCALE_OWNER_COUNT + SCALE_MANAGER_COUNT + SCALE_ADMIN_COUNT  # 10,000
-SCALE_APPLICATION_COUNT = 12_000
+SCALE_APPLICATION_COUNT = 100_000  # 1 lakh MSME loan applications
 
 PARTNER_BANKS: List[Tuple[str, str]] = [
     ("Deccan MSME Bank", "Hyderabad"),
@@ -214,12 +214,13 @@ def build_scale_dataset() -> Dict[str, Any]:
             }
         )
 
-    # 4. 12,000 Applications + Precomputed Aggregates (exact parity with raw records)
+    # 4. 1,00,000 Applications + Precomputed Aggregates (exact parity with raw records)
     status_counts = {"APPROVED": 0, "CONDITIONAL": 0, "HOLD": 0, "PENDING_REVIEW": 0, "REJECTED": 0}
     score_dist = {"0-39": 0, "40-54": 0, "55-74": 0, "75-100": 0}
     risk_mix = {"LOW": 0, "MEDIUM": 0, "HIGH": 0, "VERY_HIGH": 0, "HOLD": 0}
     lang_counts: Dict[str, int] = {}
     state_stats: Dict[str, Dict[str, int]] = {}
+    sector_stats: Dict[str, List[int]] = {}  # [approved_or_cond, total]
     band_sums = {"40-54": [0, 0], "55-74": [0, 0], "75-100": [0, 0]}  # [sum, count]
     monthly_map: List[Dict[str, Any]] = [
         {"month": m, "approved": 0, "conditional": 0, "held": 0, "pending": 0, "rejected": 0}
@@ -284,6 +285,12 @@ def build_scale_dataset() -> Dict[str, Any]:
         st_rec["score_sum"] += score
         if status in {"APPROVED", "CONDITIONAL"}:
             st_rec["approved"] += 1
+
+        sec_name = owner["business_type"].title()
+        sec_rec = sector_stats.setdefault(sec_name, [0, 0])
+        sec_rec[1] += 1
+        if status in {"APPROVED", "CONDITIONAL"}:
+            sec_rec[0] += 1
 
         # Weight more recent months slightly higher for realistic growth curve
         m_idx = min(11, int((rng.random() ** 0.78) * 12))
@@ -353,6 +360,20 @@ def build_scale_dataset() -> Dict[str, Any]:
         reverse=True,
     )[:6]
 
+    approval_by_type = sorted(
+        [
+            {
+                "business_type": k,
+                "applications": v[1],
+                "approved_count": v[0],
+                "approval_rate_pct": round((v[0] / max(1, v[1])) * 100),
+            }
+            for k, v in sector_stats.items()
+        ],
+        key=lambda x: x["approval_rate_pct"],
+        reverse=True,
+    )[:6]
+
     radar_profile = {
         "Cashflow": round(factor_avgs[0] / SCALE_APPLICATION_COUNT),
         "Repayment": round(factor_avgs[1] / SCALE_APPLICATION_COUNT),
@@ -386,6 +407,7 @@ def build_scale_dataset() -> Dict[str, Any]:
             "active_banks_count": len(PARTNER_BANKS),
             "partner_banks": [b for b, _ in PARTNER_BANKS],
             "top_states": top_states,
+            "approval_by_type": approval_by_type,
             "radar_profile": radar_profile,
             "total_decisions": total_decisions,
         },

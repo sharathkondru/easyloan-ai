@@ -751,7 +751,7 @@
             <button type="button" class="btn btn-ghost btn-sm" id="cmdkCloseBtn">ESC</button>
           </div>
           <div class="cmdk-results">
-            ${appsHTML ? `<div class="cmdk-group-lbl">Applications (Pinned + 12K Scale)</div>${appsHTML}` : ''}
+            ${appsHTML ? `<div class="cmdk-group-lbl">Applications (Pinned + 1L Scale)</div>${appsHTML}` : ''}
             ${ownersHTML ? `<div class="cmdk-group-lbl">Business Applicants (8,500+)</div>${ownersHTML}` : ''}
             ${banksHTML ? `<div class="cmdk-group-lbl">Partner Banks (25)</div>${banksHTML}` : ''}
             ${!appsHTML && !ownersHTML && !banksHTML ? `<div class="card-sub" style="padding:18px;text-align:center;">Type a business name (e.g. Kirana), city, owner, or bank name.</div>` : ''}
@@ -832,7 +832,7 @@
       <li><span class="dot" style="border-color:#00A76F;background:#00A76F;"></span><strong>Sri Lakshmi Kirana · Score 88</strong><div class="card-sub">Low risk · Rs 14.9 lakh / 36m eligible</div></li>
       <li><span class="dot" style="border-color:#C7302B;background:#C7302B;"></span><strong>QuickDeals Wholesale · HELD</strong><div class="card-sub">GST Rs 55L vs Bank Rs 31L (44% gap)</div></li>
       <li><span class="dot" style="border-color:#FFAB00;background:#FFAB00;"></span><strong>Ananya Textiles · Score 68</strong><div class="card-sub">Conditional · 24m tenure</div></li>
-      <li><span class="dot" style="border-color:#006C9C;background:#006C9C;"></span><strong>12,000+ Apps Indexed</strong><div class="card-sub">O(1) precomputed aggregates active</div></li>`;
+      <li><span class="dot" style="border-color:#006C9C;background:#006C9C;"></span><strong>1,00,000+ Apps Indexed</strong><div class="card-sub">O(1) precomputed aggregates active</div></li>`;
 
     return `
       <div class="page-head">
@@ -842,7 +842,7 @@
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button type="button" class="btn btn-accent btn-sm" id="adminExportCsvBtn">${ELIcon('download', 14)}${esc(t('btn_export_csv'))}</button>
-          <button type="button" class="btn btn-outline btn-sm" data-subtab="applications">${ELIcon('clipboard-check', 14)}Browse 12K Apps</button>
+          <button type="button" class="btn btn-outline btn-sm" data-subtab="applications">${ELIcon('clipboard-check', 14)}Browse 1L Apps</button>
         </div>
       </div>
 
@@ -907,7 +907,7 @@
           <div class="card stagger-item" style="margin-bottom:0;--stagger-i:5;">
             <div class="card-head">
               <h2 class="card-title">${ELIcon('activity', 17)}Recent Applications Feed</h2>
-              <button type="button" class="btn btn-outline btn-sm" data-subtab="applications">View all 12,000+ ${ELIcon('chevron-right', 13)}</button>
+              <button type="button" class="btn btn-outline btn-sm" data-subtab="applications">View all 1,00,000+ ${ELIcon('chevron-right', 13)}</button>
             </div>
             ${activityFeed}
           </div>
@@ -1488,7 +1488,7 @@
         <div class="col-8">
           <div class="card stagger-item" style="height:100%;margin-bottom:0;--stagger-i:2;">
             <div class="card-head">
-              <div><h2 class="card-title">${ELIcon('bar-chart-3', 17)}Received vs Approved by Month</h2><p class="card-sub">Live branch queue + 12K portfolio flow</p></div>
+              <div><h2 class="card-title">${ELIcon('bar-chart-3', 17)}Received vs Approved by Month</h2><p class="card-sub">Live branch queue + 1L portfolio flow</p></div>
               <div class="segmented">
                 <button type="button" class="${state.mgrPeriod === '6m' ? 'active' : ''}" data-mgr-period="6m">6 Months</button>
                 <button type="button" class="${state.mgrPeriod === 'ytd' ? 'active' : ''}" data-mgr-period="ytd">YTD (12m)</button>
@@ -1503,7 +1503,7 @@
       <div class="grid-12">
         <div class="col-8">
           <div class="card stagger-item" style="height:100%;margin-bottom:0;--stagger-i:3;">
-            <div class="card-head"><h2 class="card-title">${ELIcon('building-2', 17)}Approval Rate by Business Type</h2><span class="chip chip-green">12K Portfolio</span></div>
+            <div class="card-head"><h2 class="card-title">${ELIcon('building-2', 17)}Approval Rate by Business Type</h2><span class="chip chip-green">1L Portfolio</span></div>
             ${P7.businessTypeBarsHTML(m.approval_by_type || [])}
           </div>
         </div>
@@ -1521,7 +1521,7 @@
           <div class="card stagger-item" style="height:100%;margin-bottom:0;--stagger-i:5;">
             <div class="card-head">
               <h2 class="card-title">${ELIcon('activity', 17)}Recent Applications Feed</h2>
-              <button type="button" class="btn btn-outline btn-sm" data-subtab="queue">Open 12K Queue ${ELIcon('chevron-right', 13)}</button>
+              <button type="button" class="btn btn-outline btn-sm" data-subtab="queue">Open 1L Queue ${ELIcon('chevron-right', 13)}</button>
             </div>
             ${recentFeed}
           </div>

@@ -932,7 +932,7 @@ class ApplicationStore:
                     "banks_total": agg["active_banks_count"],
                     "data_source_note": (
                         "Platform analytics combine live Firestore records with 10,000 synthetic Indian MSME users "
-                        "(8,500 owners, 1,400 managers across 25 banks, 100 audit staff) & 12,000 applications via "
+                        "(8,500 owners, 1,400 managers across 25 banks, 100 audit staff) & 1,00,000 applications via "
                         "O(1) precomputed aggregate counters. The 5 hero demo businesses remain pinned."
                     ),
                 },
@@ -1654,27 +1654,8 @@ class ApplicationStore:
         m12[-1]["held"] += live_status["HOLD"]
         monthly_series = m12 if period == "ytd" else m12[6:]
 
-        # Approval rate by business type (exact parity against 12,000 scale applications)
-        bt_stats: Dict[str, List[int]] = {}
-        for row in scale["applications"]:
-            sec = str(row.get("sector") or "Other").strip().title()
-            st = bt_stats.setdefault(sec, [0, 0])  # [approved_or_cond, total]
-            st[1] += 1
-            if row.get("status") in {"APPROVED", "CONDITIONAL"}:
-                st[0] += 1
-        approval_by_type = sorted(
-            [
-                {
-                    "business_type": k,
-                    "applications": v[1],
-                    "approved_count": v[0],
-                    "approval_rate_pct": round((v[0] / max(1, v[1])) * 100),
-                }
-                for k, v in bt_stats.items()
-            ],
-            key=lambda x: x["approval_rate_pct"],
-            reverse=True,
-        )[:6]
+        # Approval rate by business type — O(1) from precomputed 1L aggregates
+        approval_by_type = list(agg.get("approval_by_type") or [])
 
         # Priority application today (first HELD live app, else highest-score pending)
         held_live = [a for a in apps if a["engine_output"].get("held")]
