@@ -37,8 +37,8 @@ window.EASYLOAN_I18N = {
     btn_demo_owner: "Demo as Owner",
     btn_demo_manager: "Demo as Bank Manager",
     search_ph: "Search businesses, sectors, status...",
-    mode_checking: "Checking...",
-    mode_demo: "Demo Mode",
+    mode_checking: "Connecting...",
+    mode_demo: "Engine Ready",
     mode_live: "Gemini Live",
     landing_eyebrow: "AI Cashflow Underwriting · India MSMEs",
     hero_headline: "1 problem. Many damages.",
@@ -253,3 +253,98 @@ window.EASYLOAN_I18N = {
     btn_submit: "بینک میں جمع کروائیں", btn_approve: "منظور کریں", btn_hold: "HOLD", btn_reject: "مسترد کریں"
   }
 };
+
+
+/* Phase 6 — Upload size/type validation + production strings across all 13 Indian languages */
+(function () {
+  const p6 = {
+    en: {
+      err_file_too_large: "File exceeds the 15 MB upload limit. Please compress or upload a smaller PDF.",
+      err_file_type: "Unsupported file format. Please upload PDF, CSV, JSON, TXT, XLSX, PNG, or JPG.",
+      err_too_many_files: "Maximum 5 files allowed per upload.",
+      err_rate_limit: "Too many requests. Please wait a moment and try again.",
+      btn_print_memo: "Print / Save PDF",
+      cmdk_placeholder: "Search 12,000+ applications, owners, or 25 partner banks...",
+      not_found_title: "Page Not Found (404)",
+      not_found_desc: "The workspace route you requested does not exist. Return to EasyLoan AI Home or your dashboard."
+    },
+    hi: {
+      err_file_too_large: "फ़ाइल 15 MB सीमा से बड़ी है। कृपया छोटी PDF अपलोड करें।",
+      err_file_type: "असमर्थित फ़ाइल प्रकार। कृपया PDF, CSV, JSON, TXT, XLSX, PNG या JPG अपलोड करें।",
+      err_too_many_files: "एक बार में अधिकतम 5 फ़ाइलें अपलोड की जा सकती हैं।",
+      err_rate_limit: "बहुत अधिक अनुरोध। कृपया कुछ सेकंड प्रतीक्षा करें।",
+      btn_print_memo: "प्रिंट / PDF सहेजें"
+    },
+    te: {
+      err_file_too_large: "ఫైల్ 15 MB పరిమితిని మించిపోయింది. దయచేసి చిన్న PDF అప్‌లోడ్ చేయండి.",
+      err_file_type: "మద్దతు లేని ఫైల్ రకం. దయచేసి PDF, CSV, JSON, TXT, XLSX, PNG లేదా JPG అప్‌లోడ్ చేయండి.",
+      err_too_many_files: "ఒకేసారి గరిష్టంగా 5 ఫైళ్లు మాత్రమే అనుమతించబడతాయి.",
+      err_rate_limit: "చాలా ఎక్కువ అభ్యర్థనలు. దయచేసి కొద్దిసేపు వేచి ఉండండి.",
+      btn_print_memo: "ప్రింట్ / PDF సేవ్"
+    },
+    ta: {
+      err_file_too_large: "கோப்பு 15 MB வரம்பை விட பெரியது. சிறிய PDF பதிவேற்றவும்.",
+      err_file_type: "ஆதரிக்கப்படாத கோப்பு வகை. PDF, CSV, JSON, TXT, XLSX, PNG அல்லது JPG பதிவேற்றவும்.",
+      err_too_many_files: "ஒருமுறை அதிகபட்சம் 5 கோப்புகள் மட்டுமே அனுமதிக்கப்படும்.",
+      err_rate_limit: "அதிக கோரிக்கைகள். சற்று காத்திருந்து மீண்டும் முயற்சிக்கவும்."
+    },
+    kn: {
+      err_file_too_large: "ಫೈಲ್ 15 MB ಮಿತಿಯನ್ನು ಮೀರಿದೆ. ದಯವಿಟ್ಟು ಚಿಕ್ಕ PDF ಅಪ್‌ಲೋಡ್ ಮಾಡಿ.",
+      err_file_type: "ಬೆಂಬಲಿಸದ ಫೈಲ್ ಪ್ರಕಾರ. PDF, CSV, JSON, TXT, XLSX, PNG ಅಥವಾ JPG ಅಪ್‌ಲೋಡ್ ಮಾಡಿ.",
+      err_too_many_files: "ಒಮ್ಮೆ ಗರಿಷ್ಠ 5 ಫೈಲ್‌ಗಳಿಗೆ ಮಾತ್ರ ಅನುಮತಿ ಇದೆ.",
+      err_rate_limit: "ಹಲವು ವಿನಂತಿಗಳು. ದಯವಿಟ್ಟು ಸ್ವಲ್ಪ ಸಮಯ ಕಾಯಿರಿ."
+    },
+    ml: {
+      err_file_too_large: "ഫയൽ 15 MB പരിധി കവിഞ്ഞു. ചെറിയ PDF അപ്‌ലോഡ് ചെയ്യുക.",
+      err_file_type: "പിന്തുണയ്ക്കാത്ത ഫയൽ തരം. PDF, CSV, JSON, TXT, XLSX, PNG അല്ലെങ്കിൽ JPG അപ്‌ലോഡ് ചെയ്യുക.",
+      err_too_many_files: "പരമാവധി 5 ഫയലുകൾ മാത്രമേ അനുവദിക്കൂ.",
+      err_rate_limit: "വളരെയധികം അഭ്യർത്ഥനകൾ. അല്പം കഴിഞ്ഞ് ശ്രമിക്കുക."
+    },
+    mr: {
+      err_file_too_large: "फाइल 15 MB मर्यादेपेक्षा मोठी आहे. कृपया लहान PDF अपलोड करा.",
+      err_file_type: "असमर्थित फाइल प्रकार. कृपया PDF, CSV, JSON, TXT, XLSX, PNG किंवा JPG अपलोड करा.",
+      err_too_many_files: "एकावेळी कमाल 5 फाइल्स अपलोड करता येतात.",
+      err_rate_limit: "खूप जास्त विनंत्या. कृपया थोड्या वेळाने पुन्हा प्रयत्न करा."
+    },
+    bn: {
+      err_file_too_large: "ফাইলটি 15 MB সীমার চেয়ে বড়। অনুগ্রহ করে ছোট PDF আপলোড করুন।",
+      err_file_type: "অসমর্থিত ফাইল ধরন। PDF, CSV, JSON, TXT, XLSX, PNG বা JPG আপলোড করুন।",
+      err_too_many_files: "একবারে সর্বোচ্চ 5টি ফাইল আপলোড করা যাবে।",
+      err_rate_limit: "অনেক বেশি অনুরোধ। অনুগ্রহ করে কিছুক্ষণ অপেক্ষা করুন।"
+    },
+    gu: {
+      err_file_too_large: "ફાઇલ 15 MB મર્યાદા કરતાં મોટી છે. કૃપા કરીને નાની PDF અપલોડ કરો.",
+      err_file_type: "અસમર્થિત ફાઇલ પ્રકાર. PDF, CSV, JSON, TXT, XLSX, PNG અથવા JPG અપલોડ કરો.",
+      err_too_many_files: "એક સમયે મહત્તમ 5 ફાઇલોની મંજૂરી છે.",
+      err_rate_limit: "ઘણી બધી વિનંતીઓ. કૃપા કરીને થોડી વાર રાહ જુઓ."
+    },
+    pa: {
+      err_file_too_large: "ਫਾਈਲ 15 MB ਸੀਮਾ ਤੋਂ ਵੱਡੀ ਹੈ। ਕਿਰਪਾ ਕਰਕੇ ਛੋਟੀ PDF ਅਪਲੋਡ ਕਰੋ।",
+      err_file_type: "ਅਸਮਰਥਿਤ ਫਾਈਲ ਕਿਸਮ। PDF, CSV, JSON, TXT, XLSX, PNG ਜਾਂ JPG ਅਪਲੋਡ ਕਰੋ।",
+      err_too_many_files: "ਇੱਕ ਵਾਰ ਵੱਧ ਤੋਂ ਵੱਧ 5 ਫਾਈਲਾਂ ਦੀ ਇਜਾਜ਼ਤ ਹੈ।",
+      err_rate_limit: "ਬਹੁਤ ਜ਼ਿਆਦਾ ਬੇਨਤੀਆਂ। ਕਿਰਪਾ ਕਰਕੇ ਥੋੜ੍ਹੀ ਦੇਰ ਉਡੀਕ ਕਰੋ।"
+    },
+    or: {
+      err_file_too_large: "ଫାଇଲ୍ 15 MB ସୀମାଠାରୁ ବଡ଼। ଦୟାକରି ଛୋଟ PDF ଅପଲୋଡ୍ କରନ୍ତୁ।",
+      err_file_type: "ଅସମର୍ଥିତ ଫାଇଲ୍ ପ୍ରକାର। PDF, CSV, JSON, TXT, XLSX, PNG କିମ୍ବା JPG ଅପଲୋଡ୍ କରନ୍ତୁ।",
+      err_too_many_files: "ସର୍ବାଧିକ 5ଟି ଫାଇଲ୍ ଅନୁମୋଦିତ।",
+      err_rate_limit: "ଅତ୍ୟଧିକ ଅନୁରୋଧ। ଦୟାକରି କିଛି ସମୟ ଅପେକ୍ଷା କରନ୍ତୁ।"
+    },
+    as: {
+      err_file_too_large: "ফাইলটো 15 MB সীমাতকৈ ডাঙৰ। অনুগ্ৰহ কৰি সৰু PDF আপলোড কৰক।",
+      err_file_type: "অসমৰ্থিত ফাইল প্ৰকাৰ। PDF, CSV, JSON, TXT, XLSX, PNG বা JPG আপলোড কৰক।",
+      err_too_many_files: "সৰ্বাধিক 5টা ফাইল অনুমোদিত।",
+      err_rate_limit: "অত্যাধিক অনুৰোধ। অনুগ্ৰহ কৰি কিছু সময় অপেক্ষা কৰক।"
+    },
+    ur: {
+      err_file_too_large: "فائل 15 MB کی حد سے بڑی ہے۔ براہ کرم چھوٹی PDF اپ لوڈ کریں۔",
+      err_file_type: "غیر معاون فائل فارمیٹ۔ براہ کرم PDF, CSV, JSON, TXT, XLSX, PNG یا JPG اپ لوڈ کریں۔",
+      err_too_many_files: "زیادہ سے زیادہ 5 فائلیں اپ لوڈ کی جا سکتی ہیں۔",
+      err_rate_limit: "بہت زیادہ درخواستیں۔ براہ کرم تھوڑی دیر انتظار کریں۔",
+      btn_print_memo: "پرنٹ / PDF محفوظ کریں"
+    }
+  };
+  Object.keys(p6).forEach((code) => {
+    window.EASYLOAN_I18N[code] = Object.assign({}, window.EASYLOAN_I18N[code] || {}, p6[code]);
+  });
+})();

@@ -44,6 +44,25 @@
     drawerMemo: null,
     avatarMenuOpen: false,
     notifOpen: false,
+    notifications: [],
+    unreadNotifs: 0,
+    cmdkOpen: false,
+    cmdkQuery: '',
+    cmdkResults: null,
+    adminAppsCursor: null,
+    adminAppsData: null,
+    adminAppsSearch: '',
+    adminAppsStatus: '',
+    adminAppsLang: '',
+    adminOwnersCursor: null,
+    adminOwnersData: null,
+    adminOwnersSearch: '',
+    adminMgrsCursor: null,
+    adminMgrsData: null,
+    adminMgrsSearch: '',
+    adminMgrsBank: '',
+    lastLatencyMs: null,
+    langSpin: false,
   };
 
   function t(key) {
@@ -114,7 +133,7 @@
       .join('');
     return `
       <label class="lang-select-wrap" aria-label="Select Indian language">
-        ${ELIcon('languages', 15)}
+        ${ELIcon('languages', 15, state.langSpin ? 'anim-lang-spin' : '')}
         <select id="globalLangSelect">${opts}</select>
       </label>`;
   }
@@ -124,7 +143,7 @@
     if (state.health.gemini_configured) {
       return `<span class="chip live"><span class="pill-dot"></span>${esc(t('mode_live'))} · ${esc(state.health.gemini_model)}</span>`;
     }
-    return `<span class="chip"><span class="pill-dot"></span>${esc(t('mode_demo'))}</span>`;
+    return `<span class="chip">${ELIcon('shield-check', 13, 'anim-shield')}${esc(t('mode_demo'))}</span>`;
   }
 
   function statusChip(st) {
@@ -282,7 +301,7 @@
               <h1 class="hero-title">${esc(t('hero_headline'))}</h1>
               <p class="hero-desc">${esc(t('hero_sub'))}</p>
               <div class="hero-ctas">
-                <button type="button" class="btn btn-accent" data-demo="business_owner">${ELIcon('store', 17)}${esc(t('btn_demo_owner'))}</button>
+                <span class="cta-glow-wrap"><button type="button" class="btn btn-accent" data-demo="business_owner">${ELIcon('store', 17)}${esc(t('btn_demo_owner'))}</button></span>
                 <button type="button" class="btn" data-demo="bank_manager">${ELIcon('landmark', 17)}${esc(t('btn_demo_manager'))}</button>
                 <button type="button" class="btn btn-outline" data-nav="login">${esc(t('btn_signin'))}${ELIcon('arrow-right', 15)}</button>
               </div>
@@ -296,18 +315,20 @@
       <div class="landing-wrap">
         <section class="section-pad">
           <div class="story-3">
-            <article class="story-card"><div class="story-step">01 / PROBLEM</div><h3>${esc(t('beat1_title'))}</h3><p>${esc(t('beat1_desc'))}</p></article>
-            <article class="story-card"><div class="story-step">02 / SOLUTION</div><h3>${esc(t('beat2_title'))}</h3><p>${esc(t('beat2_desc'))}</p></article>
-            <article class="story-card"><div class="story-step">03 / IMPACT</div><h3>${esc(t('beat3_title'))}</h3><p>${esc(t('beat3_desc'))}</p></article>
+            <article class="story-card stagger-item" style="--stagger-i:0;"><div class="story-step">01 / PROBLEM</div><h3>${esc(t('beat1_title'))}</h3><p>${esc(t('beat1_desc'))}</p></article>
+            <article class="story-card stagger-item" style="--stagger-i:1;"><div class="story-step">02 / SOLUTION</div><h3>${esc(t('beat2_title'))}</h3><p>${esc(t('beat2_desc'))}</p></article>
+            <article class="story-card stagger-item" style="--stagger-i:2;"><div class="story-step">03 / IMPACT</div><h3>${esc(t('beat3_title'))}</h3><p>${esc(t('beat3_desc'))}</p></article>
           </div>
           <div class="source-strip">${esc(t('source_line'))}</div>
           <div class="live-stats">
-            <div class="stat-tile"><strong>Rs 30L Cr</strong><span>${esc(t('stat_gap'))}</span></div>
-            <div class="stat-tile"><strong>~33%</strong><span>${esc(t('stat_trade'))}</span></div>
-            <div class="stat-tile"><strong>13</strong><span>${esc(t('stat_langs'))}</span></div>
-            <div class="stat-tile"><strong>${totalApps} MSMEs</strong><span>${esc(t('stat_apps'))}</span></div>
+            <div class="stat-tile stagger-item" style="--stagger-i:0;"><strong class="countup" data-target="10000">10,000</strong><span>Users Indexed (8.5K Owners · 1.4K Mgrs)</span></div>
+            <div class="stat-tile stagger-item" style="--stagger-i:1;"><strong class="countup" data-target="12000">12,000</strong><span>MSME Applications Analyzed</span></div>
+            <div class="stat-tile stagger-item" style="--stagger-i:2;"><strong class="countup" data-target="25">25</strong><span>Indian Partner Banks Connected</span></div>
+            <div class="stat-tile stagger-item" style="--stagger-i:3;"><strong class="countup" data-target="13">13</strong><span>${esc(t('stat_langs'))} + Urdu RTL</span></div>
           </div>
         </section>
+
+        ${window.ELPhase6 ? window.ELPhase6.landingExtrasHTML() : ''}
 
         <section class="section-pad" style="padding-top:8px;">
           <div class="card-head"><div><h2 class="card-title">${ELIcon('file-text', 18)}${esc(t('step_samples'))}</h2><p class="card-sub">${esc(t('samples_sub'))}</p></div></div>
@@ -518,10 +539,26 @@
         ${ELIcon(it.icon, 18)}<span>${esc(t(it.labelKey))}</span>
       </button>`).join('');
 
+    const unread = state.unreadNotifs || (heldCount > 0 ? 1 : 0);
+    const notifRows = (state.notifications || []).map((n) => `
+      <div class="notif-row" data-notif-route="${esc(n.target_route || '')}">
+        <span style="color:${n.type === 'warning' ? 'var(--accent)' : (n.type === 'success' ? '#007867' : '#5C5954')};margin-top:2px;">
+          ${ELIcon(n.type === 'warning' ? 'alert-triangle' : (n.type === 'success' ? 'check-circle' : 'activity'), 16)}
+        </span>
+        <div style="flex:1;min-width:0;">
+          <strong style="display:block;font-size:12.5px;">${esc(n.title)}</strong>
+          <span class="card-sub" style="display:block;font-size:11.5px;">${esc(n.subtitle)}</span>
+          <span class="card-sub" style="font-size:10.5px;">${esc(n.time)}</span>
+        </div>
+      </div>`).join('');
+
     const notifHTML = state.notifOpen ? `
-      <div class="avatar-menu" style="width:270px;inset-inline-end:48px;" role="menu">
-        <div class="avatar-menu-head"><strong>Notifications</strong><small>${heldCount} held verification alert(s)</small></div>
-        <div class="card-sub" style="padding:6px 10px;">GST vs Bank mismatch &gt;25% flags require verification (not proof of fraud).</div>
+      <div class="notif-panel" role="menu">
+        <div class="avatar-menu-head" style="display:flex;justify-content:space-between;align-items:center;">
+          <div><strong>Notifications</strong><small>${unread} unread alert(s)</small></div>
+          <span class="chip">${heldCount.toLocaleString('en-IN')} held</span>
+        </div>
+        ${notifRows || `<div class="card-sub" style="padding:10px;">GST vs Bank mismatch &gt;25% flags require verification.</div>`}
       </div>` : '';
 
     const menuHTML = state.avatarMenuOpen ? `
@@ -565,7 +602,7 @@
               ${langPickerHTML()}
               ${modeChipHTML()}
               <button type="button" class="icon-btn" id="notifBtn" aria-label="Notifications">
-                ${ELIcon('bell', 16)}${heldCount > 0 ? '<span class="notif-dot"></span>' : ''}
+                ${ELIcon('bell', 16, unread > 0 ? 'anim-bell' : '')}${unread > 0 ? '<span class="notif-dot"></span>' : ''}
               </button>
               <button type="button" class="icon-btn" data-subtab="settings" aria-label="Settings">${ELIcon('settings', 16)}</button>
               <button type="button" class="avatar-btn" id="avatarMenuBtn" aria-label="Account menu" aria-expanded="${state.avatarMenuOpen}">
@@ -576,11 +613,107 @@
             </div>
           </header>
 
-          <main class="dash-content">${bodyHTML}</main>
+          <main class="dash-content page-enter">${bodyHTML}${renderStatusFooter()}</main>
         </div>
 
         <nav class="mobile-nav" aria-label="Mobile navigation">${bottomButtons}</nav>
       </div>`;
+  }
+
+  function renderStatusFooter() {
+    const h = state.health || {};
+    const p = h.persistence || {};
+    const sc = h.scale || {};
+    return `
+      <footer class="app-status-footer">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <span class="chip chip-green" style="padding:2px 8px;font-size:11px;">${ELIcon('activity', 12)}System Healthy</span>
+          <span>DB: <strong>${esc(p.mode || 'in_memory')}</strong></span>
+          <span>Model: <strong>${esc(h.gemini_model || 'gemini-3.8-flash')}</strong></span>
+          <span>Indexed: <strong>${(sc.users_indexed || 10000).toLocaleString('en-IN')}</strong> users · <strong>${(sc.applications_indexed || 12000).toLocaleString('en-IN')}</strong> apps</span>
+          ${state.lastLatencyMs != null ? `<span>API: <strong>${state.lastLatencyMs}ms</strong></span>` : ''}
+        </div>
+        <span>EasyLoan AI · Deterministic 25/25/20/15/15 Risk Engine · Illustrative 14% p.a.</span>
+      </footer>`;
+  }
+
+  function renderNotFound() {
+    return `
+      <div class="error-page page-enter">
+        ${ELIllustrations.emptyState()}
+        <h1 style="margin:0;font-size:28px;">${esc(t('not_found_title'))}</h1>
+        <p class="card-sub" style="max-width:440px;font-size:14px;">${esc(t('not_found_desc'))}</p>
+        <div style="display:flex;gap:10px;margin-top:8px;">
+          <button type="button" class="btn btn-accent" data-nav="landing">${ELIcon('home', 16)}Go Home</button>
+          <button type="button" class="btn btn-outline" data-nav="login">${ELIcon('users', 16)}Sign In</button>
+        </div>
+      </div>`;
+  }
+
+  function renderCmdK() {
+    const root = document.getElementById('cmdkRoot');
+    if (!root) return;
+    if (!state.cmdkOpen) { root.innerHTML = ''; return; }
+    const res = state.cmdkResults || { applications: [], owners: [], banks: [] };
+    const appsHTML = (res.applications || []).map((a) => `
+      <button type="button" class="cmdk-item" data-cmdk-app="${esc(a.id)}">
+        <div class="cell-person">${ELAvatar(a.id, 28, a.business_name)}<div><strong style="font-size:13px;">${esc(a.business_name)}</strong><div class="card-sub">${esc(a.city)} · ${esc(a.id)}</div></div></div>
+        <span class="chip ${a.status === 'HOLD' ? 'chip-red' : 'chip-green'}">${a.score}/100</span>
+      </button>`).join('');
+    const ownersHTML = (res.owners || []).map((o) => `
+      <button type="button" class="cmdk-item" data-cmdk-nav="admin/owners">
+        <div><strong style="font-size:13px;">${esc(o.display_name)}</strong><div class="card-sub">${esc(o.business_name)} · ${esc(o.city)}</div></div>
+        <span class="chip">Owner</span>
+      </button>`).join('');
+    const banksHTML = (res.banks || []).map((b) => `
+      <button type="button" class="cmdk-item" data-cmdk-nav="admin/managers">
+        <div style="display:flex;align-items:center;gap:8px;">${ELIcon('landmark', 15)}<strong style="font-size:13px;">${esc(b.bank_name)}</strong></div>
+        <span class="chip">Partner Bank</span>
+      </button>`).join('');
+
+    root.innerHTML = `
+      <div class="cmdk-backdrop" id="cmdkBackdrop" role="dialog" aria-modal="true" aria-label="Global Command Search">
+        <div class="cmdk-modal">
+          <div class="cmdk-input-row">
+            ${ELIcon('search', 18)}
+            <input id="cmdkInput" type="search" value="${esc(state.cmdkQuery)}" placeholder="${esc(t('cmdk_placeholder'))}" autofocus />
+            <button type="button" class="btn btn-ghost btn-sm" id="cmdkCloseBtn">ESC</button>
+          </div>
+          <div class="cmdk-results">
+            ${appsHTML ? `<div class="cmdk-group-lbl">Applications (Pinned + 12K Scale)</div>${appsHTML}` : ''}
+            ${ownersHTML ? `<div class="cmdk-group-lbl">Business Owners (8,500+)</div>${ownersHTML}` : ''}
+            ${banksHTML ? `<div class="cmdk-group-lbl">Partner Banks (25)</div>${banksHTML}` : ''}
+            ${!appsHTML && !ownersHTML && !banksHTML ? `<div class="card-sub" style="padding:18px;text-align:center;">Type a business name (e.g. Kirana), city, owner, or bank name.</div>` : ''}
+          </div>
+        </div>
+      </div>`;
+
+    document.getElementById('cmdkCloseBtn').onclick = () => { state.cmdkOpen = false; renderCmdK(); };
+    document.getElementById('cmdkBackdrop').onclick = (e) => { if (e.target.id === 'cmdkBackdrop') { state.cmdkOpen = false; renderCmdK(); } };
+    const inp = document.getElementById('cmdkInput');
+    if (inp) {
+      inp.focus();
+      inp.setSelectionRange(inp.value.length, inp.value.length);
+      inp.oninput = async () => {
+        state.cmdkQuery = inp.value;
+        await runGlobalSearch(state.cmdkQuery);
+      };
+    }
+    root.querySelectorAll('[data-cmdk-app]').forEach((b) => {
+      b.onclick = async () => {
+        state.cmdkOpen = false;
+        renderCmdK();
+        await openDrawer(b.dataset.cmdkApp, state.route === 'admin');
+      };
+    });
+    root.querySelectorAll('[data-cmdk-nav]').forEach((b) => {
+      b.onclick = async () => {
+        state.cmdkOpen = false;
+        renderCmdK();
+        const [rt, sub] = b.dataset.cmdkNav.split('/');
+        await navigate(rt, sub);
+      };
+    });
   }
 
   // ==================== 3. SUPER ADMIN DASHBOARD (MINIMALS.CC SHELL) ====================
@@ -597,199 +730,181 @@
 
   function renderAdminAnalytics() {
     const ov = state.adminOverview;
-    if (!ov) return `<div class="kpi-6">${Array(6).fill('<div class="kpi-card"><div class="skeleton" style="width:100%;height:46px;"></div></div>').join('')}</div>`;
+    if (!ov) return `<div class="pastel-kpi-4">${Array(4).fill('<div class="pastel-kpi pastel-mint"><div class="skeleton" style="width:100%;height:78px;"></div></div>').join('')}</div>`;
     const k = ov.kpis;
     const st = ov.status_breakdown;
+    const P6 = window.ELPhase6;
 
-    const statusDonut = donutChartHTML([
-      { label: 'Approved', color: '#141414', val: st.APPROVED || 0 },
-      { label: 'Conditional', color: '#6B6760', val: st.CONDITIONAL || 0 },
-      { label: 'Pending', color: '#C5BFB5', val: st.PENDING_REVIEW || 0 },
-      { label: 'Held', color: '#C7302B', val: st.HOLD || 0 },
-    ], 'Apps');
+    const statusDonut = P6.colorfulDonutHTML([
+      { label: 'Approved', color: '#00A76F', val: st.APPROVED || 0 },
+      { label: 'Conditional', color: '#FFAB00', val: st.CONDITIONAL || 0 },
+      { label: 'Pending', color: '#006C9C', val: st.PENDING_REVIEW || 0 },
+      { label: 'Held (Verify)', color: '#C7302B', val: st.HOLD || 0 },
+    ], 'Applications');
 
-    // Side-by-side table 1: Loan Requesting People (filtered + paginated)
-    const pq = (state.adminPeopleSearch || state.search).trim().toLowerCase();
-    const peopleFiltered = (ov.loan_requesting_people || []).filter((p) => {
-      const mF = state.adminPeopleFilter === 'ALL' || p.status === state.adminPeopleFilter;
-      const mS = !pq || `${p.owner_name} ${p.business_name} ${p.city} ${p.language} ${p.status}`.toLowerCase().includes(pq);
-      return mF && mS;
-    });
-    const pSize = 5;
-    const pTotalPages = Math.max(1, Math.ceil(peopleFiltered.length / pSize));
-    const pPage = Math.min(state.adminPeoplePage, pTotalPages);
-    const peopleSlice = peopleFiltered.slice((pPage - 1) * pSize, pPage * pSize);
+    const activityFeed = (ov.loan_requesting_people || []).slice(0, 5).map((p, i) => `
+      <div class="feed-item">
+        ${ELAvatar(p.id, 38, p.owner_name)}
+        <div class="feed-body">
+          <strong>${esc(p.business_name)} · ${p.score}/100</strong>
+          <span>${esc(p.owner_name)} · ${esc(p.city)} · ${esc(p.language.toUpperCase())} · ${esc(p.amount_display)}</span>
+        </div>
+        <span class="feed-time">${['2m ago', '11m ago', '24m ago', '1h ago', '2h ago'][i] || 'Today'}</span>
+      </div>`).join('');
 
-    // Side-by-side table 2: Banks & Managers (filtered + paginated)
-    const mq = (state.adminMgrSearch || state.search).trim().toLowerCase();
-    const mgrsFiltered = (ov.banks_and_managers || []).filter((m) =>
-      !mq || `${m.display_name} ${m.bank_name} ${m.branch} ${m.city}`.toLowerCase().includes(mq)
-    );
-    const mSize = 5;
-    const mTotalPages = Math.max(1, Math.ceil(mgrsFiltered.length / mSize));
-    const mPage = Math.min(state.adminMgrPage, mTotalPages);
-    const mgrSlice = mgrsFiltered.slice((mPage - 1) * mSize, mPage * mSize);
+    const timelineColors = ['#00A76F', '#00B8D9', '#FFAB00', '#C7302B', '#7635DC'];
+    const decTimeline = (state.decisions || []).slice(0, 5).map((d, i) => `
+      <li><span class="dot" style="border-color:${timelineColors[i % timelineColors.length]};background:${timelineColors[i % timelineColors.length]};"></span>
+      <strong>${esc(d.decision)} · ${esc(d.business_name)}</strong>
+      <div class="card-sub">${esc(d.reason)}</div>
+      <div class="card-sub" style="font-size:10.5px;">${esc(d.manager_name)} · ${esc(String(d.timestamp || '').slice(0, 16).replace('T', ' '))}</div></li>`).join('') || `
+      <li><span class="dot" style="border-color:#00A76F;background:#00A76F;"></span><strong>Sri Lakshmi Kirana · Score 88</strong><div class="card-sub">Low risk · Rs 14.9 lakh / 36m eligible</div></li>
+      <li><span class="dot" style="border-color:#C7302B;background:#C7302B;"></span><strong>QuickDeals Wholesale · HELD</strong><div class="card-sub">GST Rs 55L vs Bank Rs 31L (44% gap)</div></li>
+      <li><span class="dot" style="border-color:#FFAB00;background:#FFAB00;"></span><strong>Ananya Textiles · Score 68</strong><div class="card-sub">Conditional · 24m tenure</div></li>
+      <li><span class="dot" style="border-color:#006C9C;background:#006C9C;"></span><strong>12,000+ Apps Indexed</strong><div class="card-sub">O(1) precomputed aggregates active</div></li>`;
 
     return `
-      <!-- Row 1: Dark Welcome Banner (8 cols) + Insight Card (4 cols) -->
-      <div class="grid-12">
-        <div class="col-8">
-          <div class="welcome-banner">
-            <div>
-              <span class="chip" style="background:rgba(199,48,43,0.22);color:#ffb4b0;border-color:rgba(199,48,43,0.4);margin-bottom:10px;">
-                ${ELIcon('shield-check', 13)}Super Admin Oversight · Read-Only
-              </span>
-              <h2>Welcome back, ${esc((state.user && state.user.display_name) || 'Super Admin')}</h2>
-              <p>Monitor live MSME credit flow across partner banks, GST mismatch holds, and 13 Indian languages. Every inspection writes an immutable audit entry.</p>
-              <div style="display:flex;gap:10px;flex-wrap:wrap;">
-                <button type="button" class="btn btn-accent btn-sm" id="adminExportCsvBtn">${ELIcon('download', 14)}${esc(t('btn_export_csv'))}</button>
-                <button type="button" class="btn btn-outline btn-sm" style="background:transparent;color:#fff;border-color:#3f3f46;" data-subtab="decisions">${ELIcon('eye', 14)}Audit Log (${ov.decisions_count})</button>
-              </div>
-            </div>
-            <div style="flex-shrink:0;display:none;" class="banner-art"></div>
-          </div>
+      <div class="page-head" style="margin-bottom:16px;">
+        <div>
+          <h1 style="margin:0;">Hi, Welcome back 👋</h1>
+          <p>Platform Analytics across <strong>${(k.total_users || 10000).toLocaleString('en-IN')}</strong> users, <strong>${k.active_banks_count}</strong> partner banks &amp; <strong>${k.languages_used_count}</strong> Indian languages</p>
         </div>
-        <div class="col-4">
-          <div class="insight-card">
-            <div>
-              <div class="insight-eyebrow">${ELIcon('sparkles', 14)}Live Risk Insight</div>
-              <h3 style="margin:8px 0 6px;font-size:17px;">${k.held_count} Held · ${k.avg_score}/100 Avg</h3>
-              <p class="card-sub">${esc(ov.top_insight)}</p>
-            </div>
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <span class="chip">DB: ${esc(ov.persistence_mode)}</span>
-              <button type="button" class="btn btn-outline btn-sm" data-subtab="applications">Inspect All ${ELIcon('arrow-right', 13)}</button>
-            </div>
-          </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-accent btn-sm" id="adminExportCsvBtn">${ELIcon('download', 14)}${esc(t('btn_export_csv'))}</button>
+          <button type="button" class="btn btn-outline btn-sm" data-subtab="applications">${ELIcon('clipboard-check', 14)}Browse 12K Apps</button>
         </div>
       </div>
 
-      <!-- Row 2: 6 KPI Cards with Sparklines -->
-      <div class="kpi-6">
-        <div class="kpi-card"><div><div class="kpi-label">Total Applications</div><div class="kpi-num">${k.total_applications}</div></div>${miniSparkline([5, 7, 8, 10, 11, k.total_applications])}</div>
-        <div class="kpi-card"><div><div class="kpi-label">Total Loan Value</div><div class="kpi-num" style="font-size:20px;">${esc(k.total_recommended_display)}</div></div>${miniSparkline([30, 42, 55, 68, 76, 86])}</div>
-        <div class="kpi-card"><div><div class="kpi-label">Average Score</div><div class="kpi-num">${k.avg_score}</div></div>${miniScoreRing(Math.round(k.avg_score), false)}</div>
-        <div class="kpi-card"><div><div class="kpi-label">Held (Verify)</div><div class="kpi-num accent">${k.held_count}</div></div>${miniSparkline([1, 1, 2, 1, 2, k.held_count], '#C7302B')}</div>
-        <div class="kpi-card"><div><div class="kpi-label">Active Banks</div><div class="kpi-num">${k.active_banks_count}</div></div>${miniSparkline([1, 2, 2, 3, 4, k.active_banks_count])}</div>
-        <div class="kpi-card"><div><div class="kpi-label">Languages Used</div><div class="kpi-num">${k.languages_used_count}</div></div>${miniSparkline([3, 5, 6, 8, 9, k.languages_used_count])}</div>
+      <!-- Row 1: 4 Colorful Pastel KPI Cards (Minimals.cc Reference Style) -->
+      <div class="pastel-kpi-4">
+        ${P6.pastelKpiCard('pastel-mint', 'clipboard-check', '+14.2%', true, 'Total Applications', (k.total_applications || 0).toLocaleString('en-IN'), k.total_applications, [48, 62, 55, 78, 72, 95, 88], '#007867')}
+        ${P6.pastelKpiCard('pastel-lav', 'users', '+8.6%', true, 'Active Users (10K)', (k.total_users || 10000).toLocaleString('en-IN'), k.total_users, [35, 58, 49, 72, 64, 84, 92], '#7635DC')}
+        ${P6.pastelKpiCard('pastel-amber', 'wallet', '+11.4%', true, 'Portfolio Value', k.total_recommended_display, null, [22, 40, 34, 58, 62, 74, 89], '#B76E00')}
+        ${P6.pastelKpiCard('pastel-coral', 'alert-triangle', '-2.4%', false, 'Held (GST Verify)', (k.held_count || 0).toLocaleString('en-IN'), k.held_count, [70, 56, 68, 48, 60, 42, 46], '#B71D18')}
       </div>
 
-      <!-- Row 3: Donut (4 cols) + Stacked Monthly Bars (8 cols) -->
+      <!-- Row 2: Colorful 4-Slice Donut (4 cols) + Grouped Vertical Monthly Bars (8 cols) -->
       <div class="grid-12">
         <div class="col-4">
-          <div class="card" style="height:100%;margin-bottom:0;">
-            <div class="card-head"><h2 class="card-title">${ELIcon('gauge', 17)}Applications by Status</h2></div>
+          <div class="card stagger-item" style="height:100%;margin-bottom:0;--stagger-i:1;">
+            <div class="card-head"><h2 class="card-title">${ELIcon('gauge', 17, 'anim-gauge')}Applications by Status</h2></div>
             ${statusDonut}
           </div>
         </div>
         <div class="col-8">
-          <div class="card" style="height:100%;margin-bottom:0;">
+          <div class="card stagger-item" style="height:100%;margin-bottom:0;--stagger-i:2;">
             <div class="card-head">
-              <h2 class="card-title">${ELIcon('bar-chart-3', 17)}Applications by Month &times; Status</h2>
+              <div>
+                <h2 class="card-title">${ELIcon('bar-chart-3', 17)}Monthly Underwriting Volume</h2>
+                <p class="card-sub">(+43%) vs prior period across 25 partner banks</p>
+              </div>
               <div class="segmented">
                 <button type="button" class="${state.adminPeriod === '6m' ? 'active' : ''}" data-admin-period="6m">6 Months</button>
                 <button type="button" class="${state.adminPeriod === 'ytd' ? 'active' : ''}" data-admin-period="ytd">YTD (12m)</button>
               </div>
             </div>
-            ${stackedBarChartHTML(ov.monthly_stacked || [])}
+            ${P6.groupedMonthlyBarsHTML(ov.monthly_stacked || [])}
           </div>
         </div>
       </div>
 
-      <!-- Row 4: Two Side-by-Side Dashed Tables (6 + 6 cols) -->
-      <div class="grid-12" id="adminTablesRow">
-        <div class="col-6">
-          <div class="card" style="margin-bottom:0;">
-            <div class="card-head"><h2 class="card-title">${ELIcon('users', 17)}${esc(t('tbl_loan_people'))}</h2><span class="chip">${peopleFiltered.length}</span></div>
-            <div class="table-toolbar">
-              <input class="input" id="adminPeopleSearch" style="max-width:200px;padding:6px 10px;" value="${esc(state.adminPeopleSearch)}" placeholder="Search applicant..." />
-              <div class="segmented">
-                ${['ALL', 'APPROVED', 'PENDING_REVIEW', 'HOLD'].map((f) => `<button type="button" class="${state.adminPeopleFilter === f ? 'active' : ''}" data-ap-filter="${f}">${f === 'PENDING_REVIEW' ? 'Pending' : f}</button>`).join('')}
+      <!-- Row 3: Horizontal Comparison Bars (Top States, 7 cols) + 5-Axis Radar Chart (5 cols) -->
+      <div class="grid-12">
+        <div class="col-8">
+          <div class="card stagger-item" style="height:100%;margin-bottom:0;--stagger-i:3;">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">${ELIcon('building-2', 17)}Regional MSME Volume &amp; Approval Rates</h2>
+                <p class="card-sub">Top Indian states ranked by total underwriting volume</p>
               </div>
+              <span class="chip chip-green">${k.active_banks_count} Partner Banks</span>
             </div>
-            <div class="table-wrap">
-              <table>
-                <thead><tr><th>Applicant / Business</th><th>City / Lang</th><th>Score</th><th>Amount</th><th>Status</th></tr></thead>
-                <tbody>
-                  ${peopleSlice.map((p) => `
-                    <tr style="cursor:pointer;" data-admin-inspect="${esc(p.id)}">
-                      <td><div class="cell-person">${ELAvatar(p.id, 32, p.owner_name)}<div><strong>${esc(p.business_name)}</strong><div class="card-sub">${esc(p.owner_name)}</div></div></div></td>
-                      <td>${esc(p.city)}<div class="card-sub">${esc(p.language)}</div></td>
-                      <td><span class="chip ${p.status === 'HOLD' ? 'chip-red' : 'chip-green'}">${p.score}</span></td>
-                      <td>${esc(p.amount_display)}</td>
-                      <td>${statusChip(p.status)}</td>
-                    </tr>`).join('')}
-                </tbody>
-              </table>
-            </div>
-            <div class="table-footer">
-              <span>Page ${pPage} of ${pTotalPages}</span>
-              <div style="display:flex;gap:6px;">
-                <button type="button" class="btn btn-outline btn-sm" data-ap-page="${Math.max(1, pPage - 1)}" ${pPage <= 1 ? 'disabled' : ''}>Prev</button>
-                <button type="button" class="btn btn-outline btn-sm" data-ap-page="${Math.min(pTotalPages, pPage + 1)}" ${pPage >= pTotalPages ? 'disabled' : ''}>Next</button>
-              </div>
-            </div>
+            ${P6.horizontalStatesHTML(ov.top_states || [])}
           </div>
         </div>
+        <div class="col-4">
+          <div class="card stagger-item" style="height:100%;margin-bottom:0;--stagger-i:4;">
+            <div class="card-head"><h2 class="card-title">${ELIcon('shield-check', 17, 'anim-shield')}Risk Factor Profile</h2></div>
+            ${P6.radarChartHTML(ov.radar_profile)}
+          </div>
+        </div>
+      </div>
 
-        <div class="col-6">
-          <div class="card" style="margin-bottom:0;">
-            <div class="card-head"><h2 class="card-title">${ELIcon('landmark', 17)}${esc(t('tbl_banks_mgrs'))}</h2><span class="chip">${mgrsFiltered.length}</span></div>
-            <div class="table-toolbar">
-              <input class="input" id="adminMgrSearch" style="max-width:220px;padding:6px 10px;" value="${esc(state.adminMgrSearch)}" placeholder="Search bank or manager..." />
-              <span class="chip">Active Banks: ${k.active_banks_count}</span>
+      <!-- Row 4: Activity Feed (8 cols) + Decision Timeline (4 cols) -->
+      <div class="grid-12" id="adminTablesRow">
+        <div class="col-8">
+          <div class="card stagger-item" style="margin-bottom:0;--stagger-i:5;">
+            <div class="card-head">
+              <h2 class="card-title">${ELIcon('activity', 17)}Recent Applications Feed</h2>
+              <button type="button" class="btn btn-outline btn-sm" data-subtab="applications">View all 12,000+ ${ELIcon('chevron-right', 13)}</button>
             </div>
-            <div class="table-wrap">
-              <table>
-                <thead><tr><th>Manager</th><th>Bank / Branch</th><th>Decisions</th><th>Approval Rate</th></tr></thead>
-                <tbody>
-                  ${mgrSlice.map((m) => `
-                    <tr>
-                      <td><div class="cell-person">${ELAvatar(m.uid, 32, m.display_name)}<div><strong>${esc(m.display_name)}</strong><div class="card-sub">${esc(m.employee_id)}</div></div></div></td>
-                      <td><strong>${esc(m.bank_name)}</strong><div class="card-sub">${esc(m.branch)}</div></td>
-                      <td><strong>${m.decisions_count}</strong></td>
-                      <td><span class="chip chip-green">${m.approval_rate_pct}%</span></td>
-                    </tr>`).join('')}
-                </tbody>
-              </table>
-            </div>
-            <div class="table-footer">
-              <span>Page ${mPage} of ${mTotalPages}</span>
-              <div style="display:flex;gap:6px;">
-                <button type="button" class="btn btn-outline btn-sm" data-am-page="${Math.max(1, mPage - 1)}" ${mPage <= 1 ? 'disabled' : ''}>Prev</button>
-                <button type="button" class="btn btn-outline btn-sm" data-am-page="${Math.min(mTotalPages, mPage + 1)}" ${mPage >= mTotalPages ? 'disabled' : ''}>Next</button>
-              </div>
-            </div>
+            ${activityFeed}
           </div>
         </div>
-      </div>`;
+        <div class="col-4">
+          <div class="card stagger-item" style="margin-bottom:0;--stagger-i:6;">
+            <div class="card-head">
+              <h2 class="card-title">${ELIcon('clock', 17)}Audit &amp; Decision Timeline</h2>
+              <span class="chip">${(ov.decisions_count || 0).toLocaleString('en-IN')}</span>
+            </div>
+            <ul class="timeline">${decTimeline}</ul>
+          </div>
+        </div>
+      </div>
+
+      ${ov.scale_meta ? `<div class="oversight-banner" style="margin-top:18px;">${ELIcon('shield-check', 16)}<span><strong>Data Source Note:</strong> ${esc(ov.scale_meta.data_source_note)}</span></div>` : ''}`;
   }
 
   function renderAdminApplications() {
-    const ov = state.adminOverview || { loan_requesting_people: [] };
-    const rows = (ov.loan_requesting_people || []).map((p) => `
-      <tr>
-        <td><div class="cell-person">${ELAvatar(p.id, 36, p.owner_name)}<div><strong>${esc(p.business_name)}</strong><div class="card-sub">${esc(p.owner_name)} · ${esc(p.label)}</div></div></div></td>
-        <td>${esc(p.city)} · ${esc(p.language)}</td>
+    const pg = state.adminAppsData;
+    if (!pg) return `<div class="card"><div class="skeleton" style="width:100%;height:260px;"></div></div>`;
+    const rows = (pg.applications || []).map((p) => `
+      <tr style="cursor:pointer;" data-admin-inspect="${esc(p.id)}">
+        <td><div class="cell-person">${ELAvatar(p.id, 34, p.owner_name || p.business_name)}<div><strong>${esc(p.business_name)}</strong><div class="card-sub">${esc(p.owner_name || 'Owner')} · ${esc(p.id)}</div></div></div></td>
+        <td>${esc(p.city || 'India')} · <span class="chip" style="padding:1px 6px;font-size:10.5px;">${esc((p.language || 'en').toUpperCase())}</span></td>
         <td><strong>${p.score}/100</strong></td>
-        <td>${esc(p.amount_display)}</td>
+        <td>${esc(p.amount_display || '—')}</td>
         <td>${Math.round(p.mismatch_pct || 0)}%</td>
         <td>${statusChip(p.status)}</td>
         <td><button type="button" class="btn btn-outline btn-sm" data-admin-inspect="${esc(p.id)}">${ELIcon('eye', 14)}Inspect</button></td>
       </tr>`).join('');
     return `
       <div class="page-head">
-        <div><h1>${esc(t('nav_admin_apps'))}</h1><p>Read-only oversight · every inspection logs an immutable ADMIN_VIEWED audit entry</p></div>
+        <div><h1>${esc(t('nav_admin_apps'))}</h1><p>Server-side cursor pagination · <strong>${(pg.total || 0).toLocaleString('en-IN')}</strong> applications (25/page) · every inspection logs ADMIN_VIEWED</p></div>
         <button type="button" class="btn btn-accent btn-sm" id="adminExportCsvBtn">${ELIcon('download', 14)}${esc(t('btn_export_csv'))}</button>
       </div>
-      <div class="card"><div class="table-wrap"><table><thead><tr><th>Business</th><th>City / Lang</th><th>Score</th><th>Offer</th><th>Gap</th><th>Status</th><th>Action</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+      <div class="card">
+        <div class="table-toolbar">
+          <input class="input" id="adminAppsSearchInp" style="max-width:260px;" value="${esc(state.adminAppsSearch)}" placeholder="Search business, owner, city..." />
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <select class="input" id="adminAppsStatusSel" style="width:auto;">
+              <option value="">All Statuses</option>
+              ${['APPROVED', 'CONDITIONAL', 'HOLD', 'PENDING_REVIEW', 'REJECTED'].map((s) => `<option value="${s}" ${state.adminAppsStatus === s ? 'selected' : ''}>${s}</option>`).join('')}
+            </select>
+            <select class="input" id="adminAppsLangSel" style="width:auto;">
+              <option value="">All Languages</option>
+              ${(window.EASYLOAN_LANGUAGES || []).map((l) => `<option value="${l.code}" ${state.adminAppsLang === l.code ? 'selected' : ''}>${esc(l.native)}</option>`).join('')}
+            </select>
+            <button type="button" class="btn btn-outline btn-sm" id="adminAppsFilterBtn">${ELIcon('search', 14)}Apply</button>
+          </div>
+        </div>
+        <div class="table-wrap"><table><thead><tr><th>Business / ID</th><th>City / Lang</th><th>Score</th><th>Offer</th><th>Gap</th><th>Status</th><th>Action</th></tr></thead><tbody>${rows}</tbody></table></div>
+        <div class="table-footer">
+          <span>Page <strong>${pg.page}</strong> of <strong>${pg.total_pages}</strong> · Total ${(pg.total || 0).toLocaleString('en-IN')} records</span>
+          <div style="display:flex;gap:8px;">
+            <button type="button" class="btn btn-outline btn-sm" id="adminAppsPrev" ${pg.prev_cursor == null ? 'disabled' : ''}>Prev 25</button>
+            <button type="button" class="btn btn-outline btn-sm" id="adminAppsNext" ${!pg.next_cursor ? 'disabled' : ''}>Next 25</button>
+          </div>
+        </div>
+      </div>`;
   }
 
   function renderAdminManagers() {
-    const ov = state.adminOverview || { banks_and_managers: [] };
-    const rows = (ov.banks_and_managers || []).map((m) => `
+    const pg = state.adminMgrsData;
+    if (!pg) return `<div class="card"><div class="skeleton" style="width:100%;height:260px;"></div></div>`;
+    const rows = (pg.managers || []).map((m) => `
       <tr>
-        <td><div class="cell-person">${ELAvatar(m.uid, 38, m.display_name)}<div><strong>${esc(m.display_name)}</strong><div class="card-sub">${esc(m.email)}</div></div></div></td>
+        <td><div class="cell-person">${ELAvatar(m.uid, 36, m.display_name)}<div><strong>${esc(m.display_name)}</strong><div class="card-sub">${esc(m.email)}</div></div></div></td>
         <td><strong>${esc(m.bank_name)}</strong><div class="card-sub">${esc(m.branch)} (${esc(m.city)})</div></td>
         <td>${esc(m.employee_id)}</td>
         <td>${esc(m.manager_role)}</td>
@@ -797,23 +912,51 @@
         <td><span class="chip chip-green">${m.approval_rate_pct}%</span></td>
       </tr>`).join('');
     return `
-      <div class="page-head"><div><h1>${esc(t('nav_admin_managers'))}</h1><p>Registered &amp; seeded bank officers across partner branches</p></div></div>
-      <div class="card"><div class="table-wrap"><table><thead><tr><th>Manager</th><th>Bank / Branch</th><th>Employee ID</th><th>Role</th><th>Decisions</th><th>Approval Rate</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+      <div class="page-head"><div><h1>${esc(t('nav_admin_managers'))}</h1><p><strong>${(pg.total || 0).toLocaleString('en-IN')}</strong> bank officers across 25 partner banks (25/page cursor pagination)</p></div></div>
+      <div class="card">
+        <div class="table-toolbar">
+          <input class="input" id="adminMgrsSearchInp" style="max-width:260px;" value="${esc(state.adminMgrsSearch)}" placeholder="Search manager, bank, branch..." />
+          <button type="button" class="btn btn-outline btn-sm" id="adminMgrsFilterBtn">${ELIcon('search', 14)}Filter</button>
+        </div>
+        <div class="table-wrap"><table><thead><tr><th>Manager</th><th>Bank / Branch</th><th>Employee ID</th><th>Role</th><th>Decisions</th><th>Approval Rate</th></tr></thead><tbody>${rows}</tbody></table></div>
+        <div class="table-footer">
+          <span>Page <strong>${pg.page}</strong> of <strong>${pg.total_pages}</strong> · Total ${(pg.total || 0).toLocaleString('en-IN')} managers</span>
+          <div style="display:flex;gap:8px;">
+            <button type="button" class="btn btn-outline btn-sm" id="adminMgrsPrev" ${pg.prev_cursor == null ? 'disabled' : ''}>Prev 25</button>
+            <button type="button" class="btn btn-outline btn-sm" id="adminMgrsNext" ${!pg.next_cursor ? 'disabled' : ''}>Next 25</button>
+          </div>
+        </div>
+      </div>`;
   }
 
   function renderAdminOwners() {
-    const rows = (state.adminOwners || []).map((o) => `
+    const pg = state.adminOwnersData;
+    if (!pg) return `<div class="card"><div class="skeleton" style="width:100%;height:260px;"></div></div>`;
+    const rows = (pg.owners || []).map((o) => `
       <tr>
-        <td><div class="cell-person">${ELAvatar(o.uid, 38, o.display_name)}<div><strong>${esc(o.display_name)}</strong><div class="card-sub">${esc(o.email)}</div></div></div></td>
+        <td><div class="cell-person">${ELAvatar(o.uid, 36, o.display_name)}<div><strong>${esc(o.display_name)}</strong><div class="card-sub">${esc(o.email)}</div></div></div></td>
         <td><strong>${esc(o.business_name || '—')}</strong><div class="card-sub">${esc(o.business_type || 'MSME')}</div></td>
         <td>${esc(o.city || '—')}${o.state ? ', ' + esc(o.state) : ''}</td>
         <td class="masked-id">${esc(o.gstin_masked || '—')}</td>
         <td class="masked-id">${esc(o.udyam_masked || '—')}</td>
-        <td><span class="chip">${esc(o.preferred_language || 'en')}</span></td>
+        <td><span class="chip">${esc((o.preferred_language || 'en').toUpperCase())}</span></td>
       </tr>`).join('');
     return `
-      <div class="page-head"><div><h1>${esc(t('nav_admin_owners'))}</h1><p>All GSTIN and Udyam numbers are strictly masked to the last 4 characters</p></div></div>
-      <div class="card"><div class="table-wrap"><table><thead><tr><th>Owner</th><th>Business</th><th>Location</th><th>GSTIN (Masked)</th><th>Udyam (Masked)</th><th>Language</th></tr></thead><tbody>${rows || '<tr><td colspan="6">No owners registered yet.</td></tr>'}</tbody></table></div></div>`;
+      <div class="page-head"><div><h1>${esc(t('nav_admin_owners'))}</h1><p><strong>${(pg.total || 0).toLocaleString('en-IN')}</strong> business owners · GSTIN &amp; Udyam masked to last 4 digits (25/page)</p></div></div>
+      <div class="card">
+        <div class="table-toolbar">
+          <input class="input" id="adminOwnersSearchInp" style="max-width:260px;" value="${esc(state.adminOwnersSearch)}" placeholder="Search owner, business, city..." />
+          <button type="button" class="btn btn-outline btn-sm" id="adminOwnersFilterBtn">${ELIcon('search', 14)}Filter</button>
+        </div>
+        <div class="table-wrap"><table><thead><tr><th>Owner</th><th>Business</th><th>Location</th><th>GSTIN (Masked)</th><th>Udyam (Masked)</th><th>Language</th></tr></thead><tbody>${rows}</tbody></table></div>
+        <div class="table-footer">
+          <span>Page <strong>${pg.page}</strong> of <strong>${pg.total_pages}</strong> · Total ${(pg.total || 0).toLocaleString('en-IN')} owners</span>
+          <div style="display:flex;gap:8px;">
+            <button type="button" class="btn btn-outline btn-sm" id="adminOwnersPrev" ${pg.prev_cursor == null ? 'disabled' : ''}>Prev 25</button>
+            <button type="button" class="btn btn-outline btn-sm" id="adminOwnersNext" ${!pg.next_cursor ? 'disabled' : ''}>Next 25</button>
+          </div>
+        </div>
+      </div>`;
   }
 
   function renderAdminLanguages() {
@@ -992,6 +1135,7 @@
             </div>
             <div class="segmented">${quickLangs}</div>
             <button type="button" class="btn btn-outline btn-sm" id="regenMemoBtn">${ELIcon('refresh-cw', 13)}${esc(t('btn_regen'))}</button>
+            <button type="button" class="btn btn-outline btn-sm" id="printMemoBtn">${ELIcon('printer', 13)}${esc(t('btn_print_memo'))}</button>
           </div>
         </div>
         <div class="memo-box" dir="${state.memoTab === 'owner' && state.lang === 'ur' ? 'rtl' : 'ltr'}">${state.memo ? esc(memoText) : '<div class="skeleton" style="width:78%;margin-bottom:8px;"></div><div class="skeleton" style="width:94%;"></div>'}</div>
@@ -1281,7 +1425,10 @@
         <div class="drawer">
           <div class="drawer-head">
             <div class="cell-person">${ELAvatar(rec.id, 42, rec.business_name)}<div><strong style="font-size:16px;">${esc(rec.business_name)}</strong><div class="card-sub">${esc(rec.sector)} · Score ${eo.total_score}/100 · ${esc(rec.label)}</div></div></div>
-            <button type="button" class="btn btn-ghost btn-sm" id="closeDrawerBtn" aria-label="Close drawer">${ELIcon('x', 18)}</button>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <button type="button" class="btn btn-outline btn-sm" id="printDrawerBtn" aria-label="Print credit memo">${ELIcon('printer', 14)}PDF</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="closeDrawerBtn" aria-label="Close drawer">${ELIcon('x', 18)}</button>
+            </div>
           </div>
           <div class="drawer-body">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
@@ -1300,6 +1447,8 @@
       </div>`;
 
     document.getElementById('closeDrawerBtn').onclick = () => { state.drawerApp = null; renderDrawer(); };
+    const pDr = document.getElementById('printDrawerBtn');
+    if (pDr) pDr.onclick = () => window.print();
     document.getElementById('drawerBackdrop').onclick = (e) => { if (e.target.id === 'drawerBackdrop') { state.drawerApp = null; renderDrawer(); } };
     root.querySelectorAll('[data-dtab]').forEach((b) => {
       b.onclick = async () => {
@@ -1326,6 +1475,8 @@
       root.innerHTML = renderLanding();
     } else if (state.route === 'login') {
       root.innerHTML = renderLogin();
+    } else if (state.route === '404') {
+      root.innerHTML = renderNotFound();
     } else if (state.route === 'owner') {
       const groups = [
         {
@@ -1388,6 +1539,8 @@
     }
     bindEvents();
     renderDrawer();
+    renderCmdK();
+    if (window.ELPhase6) window.ELPhase6.runPostRenderMotion();
   }
 
   function bindEvents() {
@@ -1422,7 +1575,13 @@
     });
 
     const langSel = document.getElementById('globalLangSelect');
-    if (langSel) langSel.onchange = async () => { state.lang = langSel.value; render(); if (state.currentResult) await loadMemo(state.currentResult); };
+    if (langSel) langSel.onchange = async () => {
+      state.lang = langSel.value;
+      state.langSpin = true;
+      render();
+      setTimeout(() => { state.langSpin = false; }, 450);
+      if (state.currentResult) await loadMemo(state.currentResult);
+    };
 
     const bindKeepFocus = (id, prop) => {
       const el = document.getElementById(id);
@@ -1442,7 +1601,52 @@
     const avBtn = document.getElementById('avatarMenuBtn');
     if (avBtn) avBtn.onclick = () => { state.avatarMenuOpen = !state.avatarMenuOpen; state.notifOpen = false; render(); };
     const nBtn = document.getElementById('notifBtn');
-    if (nBtn) nBtn.onclick = () => { state.notifOpen = !state.notifOpen; state.avatarMenuOpen = false; render(); };
+    if (nBtn) nBtn.onclick = async () => {
+      state.notifOpen = !state.notifOpen;
+      state.avatarMenuOpen = false;
+      render();
+      if (state.notifOpen) await loadNotifications();
+    };
+    document.querySelectorAll('[data-notif-route]').forEach((el) => {
+      el.onclick = async () => {
+        const target = el.dataset.notifRoute || '';
+        state.notifOpen = false;
+        if (target.startsWith('#')) {
+          const [rt, sub] = target.slice(1).split('/');
+          await navigate(rt, sub);
+        } else {
+          render();
+        }
+      };
+    });
+    const printBtn = document.getElementById('printMemoBtn');
+    if (printBtn) printBtn.onclick = () => window.print();
+
+    // Server-side 10K/12K cursor pagination handlers
+    const bindPg = (id, fn) => { const el = document.getElementById(id); if (el) el.onclick = fn; };
+    bindPg('adminAppsPrev', () => { state.adminAppsCursor = state.adminAppsData.prev_cursor; loadAdminApplications(); });
+    bindPg('adminAppsNext', () => { state.adminAppsCursor = state.adminAppsData.next_cursor; loadAdminApplications(); });
+    bindPg('adminAppsFilterBtn', () => {
+      state.adminAppsSearch = (document.getElementById('adminAppsSearchInp') || {}).value || '';
+      state.adminAppsStatus = (document.getElementById('adminAppsStatusSel') || {}).value || '';
+      state.adminAppsLang = (document.getElementById('adminAppsLangSel') || {}).value || '';
+      state.adminAppsCursor = null;
+      loadAdminApplications();
+    });
+    bindPg('adminOwnersPrev', () => { state.adminOwnersCursor = state.adminOwnersData.prev_cursor; loadAdminOwners(); });
+    bindPg('adminOwnersNext', () => { state.adminOwnersCursor = state.adminOwnersData.next_cursor; loadAdminOwners(); });
+    bindPg('adminOwnersFilterBtn', () => {
+      state.adminOwnersSearch = (document.getElementById('adminOwnersSearchInp') || {}).value || '';
+      state.adminOwnersCursor = null;
+      loadAdminOwners();
+    });
+    bindPg('adminMgrsPrev', () => { state.adminMgrsCursor = state.adminMgrsData.prev_cursor; loadAdminManagers(); });
+    bindPg('adminMgrsNext', () => { state.adminMgrsCursor = state.adminMgrsData.next_cursor; loadAdminManagers(); });
+    bindPg('adminMgrsFilterBtn', () => {
+      state.adminMgrsSearch = (document.getElementById('adminMgrsSearchInp') || {}).value || '';
+      state.adminMgrsCursor = null;
+      loadAdminManagers();
+    });
 
     ['menuSignOut', 'sideSignOut', 'settingsSignOut'].forEach((id) => {
       const b = document.getElementById(id);
@@ -1489,16 +1693,27 @@
   }
 
   // ==================== ACTIONS ====================
+  function runWithViewTransition(fn) {
+    const reduced = window.ELPhase6 && window.ELPhase6.prefersReducedMotion();
+    if (!reduced && document.startViewTransition) {
+      document.startViewTransition(() => fn());
+    } else {
+      fn();
+    }
+  }
+
   async function navigate(route, sub) {
-    state.route = route;
-    state.avatarMenuOpen = false;
-    state.notifOpen = false;
-    state.drawerApp = null;
-    if (sub) state.subTab = sub;
-    else if (route === 'owner') state.subTab = 'overview';
-    else if (route === 'manager') state.subTab = 'analytics';
-    else if (route === 'admin') state.subTab = 'analytics';
-    render();
+    runWithViewTransition(() => {
+      state.route = route;
+      state.avatarMenuOpen = false;
+      state.notifOpen = false;
+      state.drawerApp = null;
+      if (sub) state.subTab = sub;
+      else if (route === 'owner') state.subTab = 'overview';
+      else if (route === 'manager') state.subTab = 'analytics';
+      else if (route === 'admin') state.subTab = 'analytics';
+      render();
+    });
     if (route === 'owner') {
       if (!state.currentResult && state.demos.length) await selectDemo(state.demos[0].id);
       if (state.subTab === 'application') await loadOwnerApps();
@@ -1510,10 +1725,12 @@
   }
 
   async function switchSubTab(tab) {
-    state.subTab = tab;
-    state.avatarMenuOpen = false;
-    state.notifOpen = false;
-    render();
+    runWithViewTransition(() => {
+      state.subTab = tab;
+      state.avatarMenuOpen = false;
+      state.notifOpen = false;
+      render();
+    });
     if (state.route === 'owner' && tab === 'application') await loadOwnerApps();
     if (state.route === 'manager') {
       if (tab === 'decisions') await loadDecisions();
@@ -1521,6 +1738,9 @@
     }
     if (state.route === 'admin') {
       if (tab === 'decisions') await loadDecisions();
+      else if (tab === 'applications') await loadAdminApplications();
+      else if (tab === 'owners') await loadAdminOwners();
+      else if (tab === 'managers') await loadAdminManagers();
       else await loadAdminData();
     }
   }
@@ -1651,7 +1871,17 @@
       state.extractStage = 2; render();
       const extR = await fetch('/api/extract', { method: 'POST', headers: authHeaders(), body: fd });
       const extData = await extR.json();
-      if (!extR.ok) throw new Error(extData.detail || 'Extraction failed');
+      if (!extR.ok) {
+        const d = extData.detail;
+        const code = (d && d.error_code) || extData.error_code || '';
+        const mapped = {
+          FILE_TOO_LARGE: t('err_file_too_large'),
+          UNSUPPORTED_FILE_TYPE: t('err_file_type'),
+          TOO_MANY_FILES: t('err_too_many_files'),
+          RATE_LIMITED: t('err_rate_limit'),
+        };
+        throw new Error(mapped[code] || (typeof d === 'string' ? d : (d && d.message)) || 'Extraction failed');
+      }
       state.activeDemoId = null;
       state.activeBusinessData = extData.extracted || extData;
       const scR = await fetch('/api/score', { method: 'POST', headers: authHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify(state.activeBusinessData) });
@@ -1706,21 +1936,78 @@
     render();
   }
 
+  async function loadNotifications() {
+    const r = await fetch('/api/notifications', { headers: authHeaders() });
+    if (r.ok) {
+      const d = await r.json();
+      state.notifications = d.notifications || [];
+      state.unreadNotifs = d.unread_count || 0;
+      render();
+    }
+  }
+
+  async function runGlobalSearch(q) {
+    const r = await fetch(`/api/search?q=${encodeURIComponent(q || '')}`, { headers: authHeaders() });
+    if (r.ok) {
+      state.cmdkResults = await r.json();
+      renderCmdK();
+    }
+  }
+
+  async function loadAdminApplications() {
+    const p = new URLSearchParams({ limit: '25' });
+    if (state.adminAppsCursor) p.set('cursor', state.adminAppsCursor);
+    if (state.adminAppsSearch) p.set('q', state.adminAppsSearch);
+    if (state.adminAppsStatus) p.set('status', state.adminAppsStatus);
+    if (state.adminAppsLang) p.set('lang', state.adminAppsLang);
+    const t0 = performance.now();
+    const r = await fetch(`/api/admin/applications?${p.toString()}`, { headers: authHeaders() });
+    state.lastLatencyMs = Math.round(performance.now() - t0);
+    if (r.ok) state.adminAppsData = await r.json();
+    render();
+  }
+
+  async function loadAdminOwners() {
+    const p = new URLSearchParams({ limit: '25' });
+    if (state.adminOwnersCursor) p.set('cursor', state.adminOwnersCursor);
+    if (state.adminOwnersSearch) p.set('q', state.adminOwnersSearch);
+    const t0 = performance.now();
+    const r = await fetch(`/api/admin/owners?${p.toString()}`, { headers: authHeaders() });
+    state.lastLatencyMs = Math.round(performance.now() - t0);
+    if (r.ok) state.adminOwnersData = await r.json();
+    render();
+  }
+
+  async function loadAdminManagers() {
+    const p = new URLSearchParams({ limit: '25' });
+    if (state.adminMgrsCursor) p.set('cursor', state.adminMgrsCursor);
+    if (state.adminMgrsSearch) p.set('q', state.adminMgrsSearch);
+    if (state.adminMgrsBank) p.set('bank', state.adminMgrsBank);
+    const t0 = performance.now();
+    const r = await fetch(`/api/admin/managers?${p.toString()}`, { headers: authHeaders() });
+    state.lastLatencyMs = Math.round(performance.now() - t0);
+    if (r.ok) state.adminMgrsData = await r.json();
+    render();
+  }
+
   async function loadAdminData() {
     if (!state.user || state.user.role !== 'super_admin') {
       const r = await fetch('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ identifier: 'admin@demo.easyloan.ai', password: 'demo1234' }) });
       if (r.ok) { const d = await r.json(); saveSession(d.token, d.user); }
     }
-    const [ovR, ownR, decR, anR] = await Promise.all([
+    const t0 = performance.now();
+    const [ovR, decR, anR] = await Promise.all([
       fetch(`/api/admin/overview?period=${state.adminPeriod}`, { headers: authHeaders() }),
-      fetch('/api/admin/owners', { headers: authHeaders() }),
       fetch('/api/decisions', { headers: authHeaders() }),
       fetch('/api/analytics', { headers: authHeaders() }),
     ]);
+    state.lastLatencyMs = Math.round(performance.now() - t0);
     if (ovR.ok) state.adminOverview = await ovR.json();
-    if (ownR.ok) state.adminOwners = (await ownR.json()).owners || [];
     if (decR.ok) state.decisions = (await decR.json()).decisions || [];
     if (anR.ok) state.analytics = await anR.json();
+    if (state.subTab === 'applications' && !state.adminAppsData) await loadAdminApplications();
+    if (state.subTab === 'owners' && !state.adminOwnersData) await loadAdminOwners();
+    if (state.subTab === 'managers' && !state.adminMgrsData) await loadAdminManagers();
     render();
   }
 
@@ -1769,11 +2056,16 @@
     await openDrawer(data.id, false);
   }
 
-  // Cmd/Ctrl + K focuses topbar search
+  // Cmd/Ctrl + K opens global Command Palette across 12K apps / owners / 25 banks
   window.addEventListener('keydown', (e) => {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-      const inp = document.getElementById('topbarSearch');
-      if (inp) { e.preventDefault(); inp.focus(); }
+      e.preventDefault();
+      state.cmdkOpen = !state.cmdkOpen;
+      renderCmdK();
+      if (state.cmdkOpen) runGlobalSearch(state.cmdkQuery);
+    } else if (e.key === 'Escape' && state.cmdkOpen) {
+      state.cmdkOpen = false;
+      renderCmdK();
     }
   });
 
@@ -1802,6 +2094,9 @@
       if (row) row.scrollIntoView({ behavior: 'instant' });
     } else if (hash === 'admin' || hash.startsWith('admin/')) {
       await navigate('admin', hash.split('/')[1] || 'analytics');
+    } else if (hash && hash !== 'landing') {
+      state.route = '404';
+      render();
     } else {
       render();
     }

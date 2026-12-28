@@ -1,0 +1,17 @@
+{
+  "name": "EasyLoan AI — MSME Cashflow Underwriting",
+  "short_name": "EasyLoan AI",
+  "description": "Deterministic-first AI underwriting platform for India's small businesses across 13 Indian languages.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#C7302B",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -173,3 +173,37 @@ class TestPhase6ScaleAndProduction(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestPhase6UIAndMotionSmoke(unittest.TestCase):
+    def setUp(self) -> None:
+        self.client = TestClient(app_mod.app)
+
+    def test_seo_pwa_motion_cdn_and_reduced_motion(self) -> None:
+        html = self.client.get("/").text
+        self.assertIn("og:title", html)
+        self.assertIn("manifest.json", html)
+        self.assertIn("favicon.svg", html)
+        self.assertIn("motion.js", html)
+        self.assertIn("phase6_ui.js", html)
+
+        mf = self.client.get("/manifest.json")
+        self.assertEqual(mf.status_code, 200)
+        self.assertEqual(mf.json()["short_name"], "EasyLoan AI")
+
+        fav = self.client.get("/favicon.svg")
+        self.assertEqual(fav.status_code, 200)
+        self.assertIn("<svg", fav.text)
+
+        css = self.client.get("/static/styles.css").text
+        self.assertIn("prefers-reduced-motion: reduce", css)
+        self.assertIn("@media print", css)
+        self.assertIn("pastel-mint", css)
+        self.assertIn("marquee-track", css)
+        self.assertIn("bento-grid", css)
+        self.assertIn("spotlight-card", css)
+
+        tr = self.client.get("/static/translations.js").text
+        self.assertIn("err_file_too_large", tr)
+        self.assertIn("err_file_type", tr)
+        self.assertIn("btn_print_memo", tr)

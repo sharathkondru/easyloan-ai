@@ -84,3 +84,11 @@
 - `app.py`: Added security headers middleware (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`), sliding-window rate limiter on `/api/auth/*` and `/api/extract`, structured upload type/size validation (`error_code`), `/api/search`, `/api/notifications`, `/manifest.json`, `/favicon.svg`.
 - `Dockerfile`: Included `scale_dataset.py` and `scripts/`.
 - `tests/test_phase6_scale_prod.py`: Added 6 tests verifying 10K/12K exact counts, aggregate parity vs raw sums, `<2s` KPI latency, cursor pagination, Cmd-K search, security headers, upload validation, and rate limiting (**44/44 passing**; all 5 demo scores unchanged: `88 / 68 / 64 / 41 / 62-HELD`).
+
+
+### Milestone P6-M2 — Motion, Animated Icons, 21st.dev, Colorful Minimals.cc Analytics & Production Finish (Completed)
+- Added Motion (`motion.dev` CDN), View Transitions API, `prefers-reduced-motion` support, 60fps `transform`/`opacity` animations, sliding sidebar active pill, count-up KPI tickers, staggered card entrances, 280ms slide-over drawer, and modal scale transitions.
+- Upgraded `static/icons.js` with animated SVG icons (ringing bell, shield tick draw, bouncing upload arrow, sweeping gauge needle, spinning language icon).
+- Added `static/phase6_ui.js` with 21st.dev landing components (animated gradient-border Hero CTA, dual infinite marquee of 25 banks & 13 languages, Bento grid with spotlight hover cards, glowing score ring, Oreo-avatar testimonials) and **Colorful Minimals.cc Analytics** (Mint/Lavender/Amber/Coral pastel KPI cards with trend arrows & sparklines, 4-slice Donut, grouped vertical monthly bars, horizontal state comparison bars, 5-axis Risk Factor Radar chart, activity feed, decision timeline).
+- Added Production Finish: `⌘K` Command Palette (`GET /api/search`), Notification Centre (`GET /api/notifications`), Print-ready Credit Memo PDF (`@media print`), 404 route, live health/status footer, SEO/OG meta tags, `static/favicon.svg`, `static/manifest.json`, and 13-language upload error messages.
+- Documented Firestore composite indexes and `scripts/seed_10k.py` in `README.md`.

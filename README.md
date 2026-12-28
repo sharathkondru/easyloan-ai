@@ -132,3 +132,27 @@ Verify live health:
 ```bash
 curl -sS https://easyloan-ai-136069590387.asia-south1.run.app/health
 ```
+
+
+## Phase 6 — Motion, 10K Scale, Colorful Analytics & Production Finish
+
+### 10,000-User Scale Generator (`scripts/seed_10k.py`)
+```bash
+# Dry run (validates exact counts & aggregate parity in ~55ms)
+python scripts/seed_10k.py --dry-run
+
+# Push precomputed aggregates/platform_10k + 50 sample users to Firestore (free-tier safe)
+python scripts/seed_10k.py --firestore
+
+# Full batched WriteBatch push (450 ops/batch, all 22,000+ documents)
+python scripts/seed_10k.py --firestore --full
+```
+
+### Recommended Firestore Composite Indexes
+| Collection | Fields | Purpose |
+| --- | --- | --- |
+| `applications` | `owner_uid ASC, submitted_at DESC` | Real signed-in owner dashboard isolation |
+| `applications` | `queue_status ASC, submitted_at DESC` | Manager & Admin status-filtered queues |
+| `applications` | `language ASC, queue_status ASC` | Regional language oversight & filtering |
+| `decisions` | `application_id ASC, timestamp DESC` | Per-application immutable audit timeline |
+| `users` | `role ASC, bank_name ASC` | Partner bank manager directory |
