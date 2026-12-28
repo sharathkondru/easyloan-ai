@@ -36,7 +36,7 @@ window.EASYLOAN_I18N = {
     btn_signout: "Sign Out",
     btn_demo_owner: "Demo as Owner",
     btn_demo_manager: "Demo as Bank Manager",
-    search_ph: "Search businesses, sectors, status...",
+    search_ph: "Search name, city, status...",
     mode_checking: "Connecting...",
     mode_demo: "Engine Ready",
     mode_live: "Live",

@@ -98,6 +98,25 @@
     return `Rs ${v.toLocaleString('en-IN')}`;
   }
 
+  function fmtDecisionTime(iso) {
+    if (!iso) return '—';
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return String(iso).slice(0, 16).replace('T', ' ');
+    const mon = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()];
+    let hr = d.getHours();
+    const ampm = hr >= 12 ? 'PM' : 'AM';
+    hr = hr % 12 || 12;
+    const min = String(d.getMinutes()).padStart(2, '0');
+    return `${d.getDate()} ${mon} ${d.getFullYear()}, ${hr}:${min} ${ampm}`;
+  }
+
+  function fmtMasked(val) {
+    const s = String(val || '').replace(/[^A-Za-z0-9]/g, '');
+    if (!s || s === '—') return '—';
+    const last4 = s.slice(-4);
+    return `XXXX${last4}`;
+  }
+
   function authHeaders(extra = {}) {
     const h = { ...extra };
     if (state.token) h.Authorization = `Bearer ${state.token}`;
@@ -365,12 +384,18 @@
         </form>`;
     } else {
       formBody = `
-        <form id="loginForm" style="display:flex;flex-direction:column;gap:9px;">
-          <input class="input" id="loginIdent" type="text" required placeholder="Email or mobile number" aria-label="Email or mobile" />
-          <input class="input" id="loginPass" type="password" required minlength="6" placeholder="${esc(t('login_pass_ph'))}" aria-label="Password" />
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <button type="button" class="btn btn-ghost btn-sm" style="padding:2px 6px;" data-auth-mode="signup">${esc(t('tab_signup'))}</button>
-            <button type="button" class="btn btn-ghost btn-sm" style="padding:2px 6px;" data-auth-mode="forgot">${esc(t('forgot_pw'))}</button>
+        <form id="loginForm" style="display:flex;flex-direction:column;gap:8px;">
+          <div>
+            <label class="form-lbl" for="loginIdent">Email or mobile number</label>
+            <input class="input" id="loginIdent" type="text" required placeholder="you@business.in" />
+          </div>
+          <div>
+            <label class="form-lbl" for="loginPass">Password</label>
+            <input class="input" id="loginPass" type="password" required minlength="6" placeholder="${esc(t('login_pass_ph'))}" />
+          </div>
+          <div class="login-links-row">
+            <button type="button" class="btn btn-ghost btn-sm" data-auth-mode="signup">${esc(t('tab_signup'))}</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-auth-mode="forgot">${esc(t('forgot_pw'))}</button>
           </div>
           <button type="submit" class="btn btn-accent btn-full">${esc(t('tab_signin'))}</button>
         </form>`;
@@ -693,7 +718,7 @@
       <li><span class="dot" style="border-color:${timelineColors[i % timelineColors.length]};background:${timelineColors[i % timelineColors.length]};"></span>
       <strong>${esc(d.decision)} · ${esc(d.business_name)}</strong>
       <div class="card-sub">${esc(d.reason)}</div>
-      <div class="card-sub" style="font-size:10.5px;">${esc(d.manager_name)} · ${esc(String(d.timestamp || '').slice(0, 16).replace('T', ' '))}</div></li>`).join('') || `
+      <div class="card-sub" style="font-size:10.5px;">${esc(d.manager_name)} · ${esc(fmtDecisionTime(d.timestamp))}</div></li>`).join('') || `
       <li><span class="dot" style="border-color:#00A76F;background:#00A76F;"></span><strong>Sri Lakshmi Kirana · Score 88</strong><div class="card-sub">Low risk · Rs 14.9 lakh / 36m eligible</div></li>
       <li><span class="dot" style="border-color:#C7302B;background:#C7302B;"></span><strong>QuickDeals Wholesale · HELD</strong><div class="card-sub">GST Rs 55L vs Bank Rs 31L (44% gap)</div></li>
       <li><span class="dot" style="border-color:#FFAB00;background:#FFAB00;"></span><strong>Ananya Textiles · Score 68</strong><div class="card-sub">Conditional · 24m tenure</div></li>
@@ -873,8 +898,8 @@
         <td><div class="cell-person">${ELAvatar(o.uid, 36, o.display_name)}<div><strong>${esc(o.display_name)}</strong><div class="card-sub">${esc(o.email)}</div></div></div></td>
         <td><strong>${esc(o.business_name || '—')}</strong><div class="card-sub">${esc(o.business_type || 'MSME')}</div></td>
         <td>${esc(o.city || '—')}${o.state ? ', ' + esc(o.state) : ''}</td>
-        <td class="masked-id">${esc(o.gstin_masked || '—')}</td>
-        <td class="masked-id">${esc(o.udyam_masked || '—')}</td>
+        <td class="masked-id">${esc(fmtMasked(o.gstin_masked))}</td>
+        <td class="masked-id">${esc(fmtMasked(o.udyam_masked))}</td>
         <td><span class="chip">${esc((o.preferred_language || 'en').toUpperCase())}</span></td>
       </tr>`).join('');
     return `
@@ -1215,7 +1240,7 @@
         <td>${i + 1}</td>
         <td><strong>${esc(it.name)}</strong><div class="card-sub">${esc(it.category)}</div></td>
         <td>${statusChip(it.status)}</td>
-        <td class="masked-id">${esc(it.masked_id || '—')}</td>
+        <td class="masked-id">${esc(fmtMasked(it.masked_id))}</td>
         <td>${esc(it.missing_hint ? `${it.missing_hint} (${it.score_impact})` : it.score_impact)}</td>
       </tr>`).join('') : '';
     return `
@@ -1275,7 +1300,7 @@
       <li><span class="dot" style="border-color:${timelineColors[i % timelineColors.length]};background:${timelineColors[i % timelineColors.length]};"></span>
       <strong>${esc(d.decision)} · ${esc(d.business_name)}</strong>
       <div class="card-sub">${esc(d.reason)}</div>
-      <div class="card-sub" style="font-size:10.5px;">${esc(d.manager_name)} · ${esc(String(d.timestamp || '').slice(0, 16).replace('T', ' '))}</div></li>`).join('') || `<li><span class="dot" style="border-color:#00A76F;background:#00A76F;"></span><strong>Ready for branch decisions</strong><div class="card-sub">Open any application below to record an Approve, Hold, or Reject decision.</div></li>`;
+      <div class="card-sub" style="font-size:10.5px;">${esc(d.manager_name)} · ${esc(fmtDecisionTime(d.timestamp))}</div></li>`).join('') || `<li><span class="dot" style="border-color:#00A76F;background:#00A76F;"></span><strong>Ready for branch decisions</strong><div class="card-sub">Open any application below to record an Approve, Hold, or Reject decision.</div></li>`;
 
     return `
       <!-- Row 1: Dark Welcome Banner (8 cols) + Priority Application Insight Card (4 cols) -->
@@ -1435,14 +1460,14 @@
       <tr>
         <td><strong>${esc(d.business_name)}</strong><div class="card-sub">${esc(d.application_id)}</div></td>
         <td>${statusChip(d.decision)}</td>
-        <td>${d.score_at_decision}/100</td>
-        <td>${esc(d.reason)}</td>
+        <td><strong>${d.score_at_decision}</strong>/100</td>
+        <td><div class="reason-cap" title="${esc(d.reason)}">${esc(d.reason)}</div></td>
         <td><strong>${esc(d.manager_name)}</strong><div class="card-sub">${esc(d.manager_id)}</div></td>
-        <td style="font-family:monospace;font-size:11.5px;">${esc(d.timestamp)}</td>
+        <td style="white-space:nowrap;font-size:12px;">${esc(fmtDecisionTime(d.timestamp))}</td>
       </tr>`).join('');
     return `
       <div class="page-head"><div><h1>${esc(t('decisions_title'))}</h1><p>${esc(t('decisions_sub'))}</p></div><button type="button" class="btn btn-outline btn-sm" id="refreshDecBtn">${ELIcon('refresh-cw', 14)}Refresh</button></div>
-      <div class="card">${rows ? `<div class="table-wrap"><table><thead><tr><th>Application</th><th>Action</th><th>Score</th><th>Reason</th><th>Actor</th><th>Timestamp</th></tr></thead><tbody>${rows}</tbody></table></div>` : `<div class="empty-box">${ELIllustrations.emptyState()}<strong>${esc(t('decisions_empty'))}</strong></div>`}</div>`;
+      <div class="card">${rows ? `<div class="table-wrap"><table class="decisions-table"><thead><tr><th>Application</th><th>Action</th><th>Score</th><th>Reason</th><th>Actor</th><th>Timestamp</th></tr></thead><tbody>${rows}</tbody></table></div>` : `<div class="empty-box">${ELIllustrations.emptyState()}<strong>${esc(t('decisions_empty'))}</strong></div>`}</div>`;
   }
 
   function renderSettings(role) {
@@ -1496,7 +1521,7 @@
         </div>`).join('') + (window.ELPhase8 ? window.ELPhase8.renderReadableExtractedDetails(rec.extracted_json, eo.factors) : '');
     } else if (state.drawerTab === 'docs') {
       const items = (rec.checklist && rec.checklist.items) || [];
-      tabBody = `<div class="table-wrap"><table><thead><tr><th>Doc</th><th>Status</th><th>Masked ID</th></tr></thead><tbody>${items.map((i) => `<tr><td><strong>${esc(i.name)}</strong></td><td>${statusChip(i.status)}</td><td class="masked-id">${esc(i.masked_id || '—')}</td></tr>`).join('')}</tbody></table></div>`;
+      tabBody = `<div class="table-wrap"><table><thead><tr><th>Doc</th><th>Status</th><th>Masked ID</th></tr></thead><tbody>${items.map((i) => `<tr><td><strong>${esc(i.name)}</strong></td><td>${statusChip(i.status)}</td><td class="masked-id">${esc(fmtMasked(i.masked_id))}</td></tr>`).join('')}</tbody></table></div>`;
     } else {
       tabBody = state.drawerMemo
         ? `<div class="memo-box">${esc(state.drawerMemo.officer_memo || '')}</div>`
@@ -1888,6 +1913,8 @@
   }
 
   async function navigate(route, sub) {
+    const isMajorRoute = state.route !== route;
+    if (isMajorRoute) window.scrollTo(0, 0);
     runWithViewTransition(() => {
       state.route = route;
       state.avatarMenuOpen = false;

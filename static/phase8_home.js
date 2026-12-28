@@ -147,13 +147,13 @@
               <span class="chip" style="background:rgba(255,255,255,0.12);color:#ffe2dc;border-color:rgba(255,255,255,0.2);">Real Results Across India</span>
               <h2 style="margin:10px 0 4px;font-size:24px;color:#fff;">Helping everyday shop owners grow with dignity</h2>
             </div>
-            <div class="live-stats" style="margin-top:0;">
-              <div class="outcome-tile"><strong class="countup" data-target="12000">12,000</strong><span>Applications Processed</span></div>
-              <div class="outcome-tile"><strong class="countup" data-target="7900">7,900</strong><span>Loans Approved &amp; Eligible</span></div>
+            <div class="live-stats-6">
+              <div class="outcome-tile"><strong class="countup" data-counter-id="hm-apps" data-target="12000">12,000</strong><span>Applications Processed</span></div>
+              <div class="outcome-tile"><strong class="countup" data-counter-id="hm-elig" data-target="7900">7,900</strong><span>Loans Approved &amp; Eligible</span></div>
               <div class="outcome-tile"><strong>4.2 hrs</strong><span>Average Decision Time</span></div>
               <div class="outcome-tile"><strong>94%</strong><span>Document Verification Rate</span></div>
-              <div class="outcome-tile"><strong class="countup" data-target="13">13</strong><span>Indian Languages</span></div>
-              <div class="outcome-tile"><strong class="countup" data-target="25">25</strong><span>Partner Banks</span></div>
+              <div class="outcome-tile"><strong class="countup" data-counter-id="hm-lang" data-target="13">13</strong><span>Indian Languages</span></div>
+              <div class="outcome-tile"><strong class="countup" data-counter-id="hm-bank" data-target="25">25</strong><span>Partner Banks</span></div>
             </div>
           </div>
           <div class="marquee-box"><div class="marquee-track">${banksDup}</div></div>

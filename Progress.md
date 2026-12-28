@@ -148,3 +148,14 @@
 - Deployed branch `phase8` to Cloud Run `asia-south1`: revision **`easyloan-ai-00013-j2c`** (`https://easyloan-ai-136069590387.asia-south1.run.app`).
 - Live checks: `/health` (`status: ok`, `mode: live`, `gemini_configured: true`, `firebase_configured: true`, `persistence: firestore`), all 3 seeded logins (`200`), live PDF `sri_lakshmi_kirana_pack.pdf` exact score **`88`** (`APPROVED`, `Rs 14.9 lakh / 36 months`).
 - Captured & visually verified all 7 live desktop + mobile screenshots (`01_homepage`, `02_login`, `03_applicant_analytics`, `04_manager_analytics`, `05_admin_analytics`, `06_mobile_homepage`, `07_mobile_login`).
+
+
+## Phase 9 — Smoothness & Spacing Fixes (branch `phase9`)
+- Counters animate **once per session** per metric with monotonic ease-out cubic (`_seenCounters`, zero overshoot); tab return displays exact final values instantly.
+- Major route changes always scroll to top (`isMajorRoute`); same-dashboard sub-tab switches preserve scroll.
+- Login card compressed to fit **100vh**, symmetric divider lines flanking `"or"` / `"Just exploring?"`, persistent `<label>` above inputs, equal-weight `Create account` / `Forgot password` links, equal demo row heights.
+- Global custom dropdowns/selects: inline SVG chevron `14px` from edge, `12px`/`36px` padding, content-fit min/max width, soft red focus ring; segmented period pill inner radius matches outer.
+- Homepage 6 stats balanced in a **3×2 grid** (no half-empty row), equal borders on story cards until hover, clean marquee edge fade.
+- Decisions table: fixed column widths, no-wrap `"28 Dec 2026, 2:23 PM"` timestamps (`fmtDecisionTime`), capped 2-line reason column (`.reason-cap`).
+- Single-line KPI numbers (`white-space: nowrap`, responsive `clamp`), widened search box (`Search name, city, status...`), warm `#F9F6F2` table row hover tint, consistent `XXXX1234` masked IDs (`fmtMasked`).
+- Added `tests/test_phase9_polish.py` (**60/60 passing**; all 5 demo scores unchanged).

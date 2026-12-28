@@ -289,7 +289,16 @@
       </section>`;
   }
 
-  /* Run count-up animation for KPI tickers + bind spotlight hover + slide sidebar pill */
+  /* Track seen counters so each metric animates ONCE per session (no restart on tab return) */
+  const _seenCounters = new Set();
+
+  function _counterKey(el) {
+    if (el.dataset.counterId) return el.dataset.counterId;
+    const lbl = (el.closest('.pastel-kpi, .stat-tile, .outcome-tile') || el.parentElement || {}).textContent || '';
+    return `${window.location.hash || 'root'}::${el.dataset.target}::${lbl.trim().slice(0, 32)}`;
+  }
+
+  /* Run count-up animation for KPI tickers ONCE per session + bind spotlight hover + slide sidebar pill */
   function runPostRenderMotion() {
     // 1. Sliding Sidebar Active Pill (synced on next frame after layout settles)
     requestAnimationFrame(() => {
@@ -324,23 +333,31 @@
       });
     });
 
-    // 3. KPI Number Count-Up (skipped under prefers-reduced-motion)
-    if (prefersReducedMotion()) return;
+    // 3. KPI Number Count-Up — ONCE per session, pure ease-out (zero overshoot)
     document.querySelectorAll('.countup[data-target]').forEach((el) => {
-      if (el.dataset.counted === el.dataset.target) return;
       const target = Number(el.dataset.target);
       if (!isFinite(target) || target <= 0) return;
-      el.dataset.counted = String(target);
       const isInt = Number.isInteger(target);
+      const finalStr = isInt ? target.toLocaleString('en-IN') : target.toFixed(1);
+      const key = _counterKey(el);
+
+      if (prefersReducedMotion() || _seenCounters.has(key)) {
+        el.textContent = finalStr;
+        el.dataset.counted = String(target);
+        return;
+      }
+
+      _seenCounters.add(key);
+      el.dataset.counted = String(target);
       const start = performance.now();
-      const dur = 560;
+      const dur = 480;
       const step = (now) => {
         const p = Math.min(1, (now - start) / dur);
+        // Smooth monotonic ease-out cubic (never overshoots target)
         const eased = 1 - Math.pow(1 - p, 3);
-        const val = target * eased;
-        el.textContent = isInt ? Math.round(val).toLocaleString('en-IN') : val.toFixed(1);
+        const val = Math.min(target, target * eased);
+        el.textContent = p >= 1 ? finalStr : (isInt ? Math.round(val).toLocaleString('en-IN') : val.toFixed(1));
         if (p < 1) requestAnimationFrame(step);
-        else el.textContent = isInt ? target.toLocaleString('en-IN') : target.toFixed(1);
       };
       requestAnimationFrame(step);
     });
