@@ -120,3 +120,17 @@
 - Upgraded Owner Overview (`static/app.js`) to the exact 5-row Super Admin design language: dark welcome banner + next-best-action insight card, 4 pastel KPI cards (Mint/Lavender/Amber/Coral), 5-factor contribution Donut (center = total score), 6-month inflow vs outflow grouped bars, factor vs sector peer horizontal bars + dual 5-axis radar, EMI Gauge + What-If Slider, activity feed (citations), 5-step journey timeline, animated checklist progress ticks, 13-language memo panel with Urdu RTL & print PDF.
 - Upgraded Manager Analytics (`static/app.js`) to the exact 5-row Super Admin design language + server-side filtered 12K Approval Queue (`status`, `language`, `score_band`, `mismatch_only`, `25/page` cursor pagination, existing drawer unchanged).
 - Verified `node --check static/phase7_ui.js static/app.js` passed (`JS_SYNTAX_OK`).
+
+
+### Milestone P7-M3 — Live Cloud Run Deploy, Verification & Full Visual Check (Completed)
+- Deployed branch `phase7` to Cloud Run `asia-south1`: revision **`easyloan-ai-00012-bdt`** (`https://easyloan-ai-136069590387.asia-south1.run.app`).
+- Fixed staggered card / radar entrance opacity keyframes (`static/styles.css`) and `requestAnimationFrame` sidebar active pill sync (`static/phase6_ui.js`) caught during visual screenshot review.
+- Live verification passed:
+  - `/health`: `status: ok`, `mode: live`, `gemini_configured: true`, `firebase_configured: true`, `persistence: firestore`.
+  - All 3 seeded logins (`owner`, `manager`, `admin`): `200`.
+  - `/api/owner/analytics`: `Sri Lakshmi Kirana`, score `88`, `Rs 14.9 lakh`, `donut_sum: 88.0`.
+  - `/api/manager/analytics?period=ytd`: **`193.2ms`**, `12,014` apps, `2,613` pending, `422` approved this month, `1,003` held, priority `QuickDeals Wholesale HOLD`.
+  - `/api/manager/queue?mismatch_only=true`: `total: 1003`, `count: 25`, `page: 1`.
+  - Live `/api/extract` (`sri_lakshmi_kirana_pack.pdf`): **`mode: live`**, score **`88`**, `APPROVED`, **`Rs 14.9 lakh / 36 months`**.
+- Re-captured & verified all 4 crisp live screenshots (`01_owner_analytics_full.png`, `02_manager_analytics_full.png`, `03_mobile_owner.png`, `04_mobile_manager.png`).
+- **51/51 tests passing**; scoring weights and all 5 hero demo scores unchanged.
