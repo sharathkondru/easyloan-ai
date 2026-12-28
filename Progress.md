@@ -31,6 +31,15 @@
 - Verified live demo logins for both `business_owner` and `bank_manager`.
 - Verified live PDF upload of `sri_lakshmi_kirana_pack.pdf` via `gemini-3.8-flash` -> exact score **88/100 (`APPROVED`, Rs 14.9 lakh / 36m)** with per-factor `source_page` citations.
 - Verified live Owner submission (`app-5dfbefc9`, `PENDING_REVIEW`) -> Manager approval (`APPROVED`) writing immutable audit record (`dec-66b8008b2f`) to Firestore `decisions`.
+
+## Phase 4 (Design System — branch `phase4`) — In Progress
+### P4-M1 & M2: Minimals.cc Design System, Lucide Icons, Oreo Indian Avatars & All 5 Screens ✅
+- Built `static/icons.js` (24px thin-line Lucide SVG icon kit + Kirana Hero, Login Brand, and Empty State SVG illustrations).
+- Built `static/avatars.js` (Oreo-design-avatar style flat illustrated Indian SVG avatars for all demo owners, extra MSMEs, Business Owner role, and Bank Manager role — zero external images).
+- Redesigned `static/styles.css`, `static/index.html`, `static/app.js`, and `static/translations.js`:
+  - White `#FFFFFF` + warm grey `#F7F5F2` + near-black `#141414` + single `#C7302B` accent + soft green/amber/red status chips only; `18px` rounded cards, soft shadows, focus rings, AA contrast, Urdu RTL.
+  - Complete screens: Landing (hero wash + Kirana SVG + 1-2-3 story + live stats + sample downloads), Split-Screen Login (role cards with SVG avatars + 1-click Demo buttons), Owner Sidebar Dashboard (Overview with 4 KPI cards/ring/sparkline, My Application with status timeline, Documents masked checklist, Sample Packs, Settings), Manager Sidebar Dashboard (Analytics with mini SVG charts + Risk Mix SVG Donut, Approval Queue with owner avatars + slide-over Application Detail Drawer + Decisions audit log + Settings), Topbar search, Avatar dropdown, Toasts, and Mobile Bottom Navigation.
+- Verified **33/33 pytest passed** with **zero backend diffs** (`risk_engine.py`, `demo_data.py`, `app.py`, `store.py`, `auth.py`, `documents.py`, `gemini_client.py` untouched).
 ### P2-M1: Persistence Store & Government Document Checklist ✅
 - `store.py`: Firestore (when `FIRESTORE_ENABLED=true` & reachable) with automatic in-memory fallback. Seeds 5 canonical demos + 7 generated SYNTHETIC applications across Indian languages.
 - Timestamped audit trail on every score, submission, and manager decision (`APPROVED` / `HOLD` / `REJECTED` with required reason).
