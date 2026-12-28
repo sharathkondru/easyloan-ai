@@ -1,12 +1,13 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>EasyLoan AI — MSME Underwriting Agent</title>
+  <title>EasyLoan AI</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Arabic:wght@400;600;700&family=Noto+Sans+Bengali:wght@400;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&family=Noto+Sans+Gujarati:wght@400;600;700&family=Noto+Sans+Gurmukhi:wght@400;600;700&family=Noto+Sans+Kannada:wght@400;600;700&family=Noto+Sans+Malayalam:wght@400;600;700&family=Noto+Sans+Oriya:wght@400;600;700&family=Noto+Sans+Tamil:wght@400;600;700&family=Noto+Sans+Telugu:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,300..600,0..1,-50..200" rel="stylesheet" />
   <style>
     :root {
       --bg: #ffffff;
@@ -28,55 +29,93 @@
       padding: 0;
       background: var(--bg);
       color: var(--text);
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-family: 'Inter', 'Noto Sans Devanagari', 'Noto Sans Telugu', 'Noto Sans Tamil', 'Noto Sans Kannada', 'Noto Sans Malayalam', 'Noto Sans Bengali', 'Noto Sans Gujarati', 'Noto Sans Gurmukhi', 'Noto Sans Oriya', 'Noto Sans Arabic', -apple-system, BlinkMacSystemFont, sans-serif;
       font-size: 14px;
       line-height: 1.5;
       -webkit-font-smoothing: antialiased;
     }
 
-    .container {
-      max-width: 1180px;
-      margin: 0 auto;
-      padding: 0 24px 64px;
+    .material-symbols-outlined {
+      font-family: 'Material Symbols Outlined';
+      font-weight: normal;
+      font-style: normal;
+      font-size: 18px;
+      line-height: 1;
+      display: inline-block;
+      vertical-align: middle;
+      user-select: none;
     }
+
+    .container { max-width: 1220px; margin: 0 auto; padding: 0 24px 64px; }
 
     header {
       border-bottom: 1px solid var(--border);
       background: #fff;
       position: sticky;
       top: 0;
-      z-index: 20;
+      z-index: 30;
     }
     .header-inner {
-      max-width: 1180px;
+      max-width: 1220px;
       margin: 0 auto;
-      padding: 16px 24px;
+      padding: 12px 24px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
-    }
-    .logo {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      text-decoration: none;
-      color: var(--text);
-    }
-    .logo-wordmark {
-      font-size: 19px;
-      font-weight: 800;
-      letter-spacing: -0.03em;
-    }
-    .logo-wordmark span {
-      color: var(--accent);
-    }
-    .header-meta {
-      display: flex;
-      align-items: center;
-      gap: 12px;
+      gap: 14px;
       flex-wrap: wrap;
     }
+    .logo { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--text); }
+    .logo-wordmark { font-size: 19px; font-weight: 800; letter-spacing: -0.03em; }
+    .logo-wordmark span { color: var(--accent); }
+
+    .header-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+    .role-toggle {
+      display: inline-flex;
+      border: 1px solid var(--border-strong);
+      border-radius: 999px;
+      overflow: hidden;
+      background: var(--surface);
+      padding: 2px;
+    }
+    .role-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .role-btn.active { background: var(--text); color: #fff; }
+
+    .lang-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid var(--border-strong);
+      border-radius: 999px;
+      padding: 4px 10px;
+      background: #fff;
+    }
+    .lang-wrap select {
+      border: 0;
+      background: transparent;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text);
+      outline: none;
+      cursor: pointer;
+    }
+
     .pill {
       display: inline-flex;
       align-items: center;
@@ -85,538 +124,217 @@
       border-radius: 999px;
       border: 1px solid var(--border);
       background: var(--surface);
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 500;
       color: var(--muted);
     }
-    .pill-dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: var(--text);
-    }
-    .pill.live .pill-dot {
-      background: var(--accent);
-    }
+    .pill-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text); }
+    .pill.live .pill-dot { background: var(--accent); }
 
     .hero {
-      padding: 36px 0 24px;
+      padding: 32px 0 22px;
       display: flex;
       align-items: flex-end;
       justify-content: space-between;
       gap: 24px;
       flex-wrap: wrap;
     }
-    .hero h1 {
-      margin: 0 0 8px;
-      font-size: 32px;
-      font-weight: 800;
-      letter-spacing: -0.035em;
-      line-height: 1.15;
-    }
-    .hero p {
-      margin: 0;
-      max-width: 640px;
-      color: var(--muted);
-      font-size: 15px;
-    }
-    .hero-stats {
-      display: flex;
-      gap: 20px;
-      border-left: 2px solid var(--accent);
-      padding-left: 16px;
-    }
-    .stat-num {
-      font-size: 18px;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-    }
-    .stat-lbl {
-      font-size: 11px;
-      color: var(--muted);
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-    }
+    .hero h1 { margin: 0 0 8px; font-size: 30px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.18; }
+    .hero p { margin: 0; max-width: 650px; color: var(--muted); font-size: 14.5px; }
+    .hero-stats { display: flex; gap: 20px; border-left: 2px solid var(--accent); padding-left: 16px; }
+    .stat-num { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
+    .stat-lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
 
     .section-title {
       font-size: 12px;
       font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.08em;
+      letter-spacing: 0.07em;
       color: var(--muted);
-      margin: 28px 0 12px;
+      margin: 26px 0 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
     }
 
-    /* Upload Box */
     .upload-box {
       border: 1.5px dashed var(--border-strong);
       border-radius: var(--radius);
-      padding: 24px;
+      padding: 20px 24px;
       background: var(--surface);
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 20px;
       flex-wrap: wrap;
-      transition: border-color 0.15s ease, background 0.15s ease;
       cursor: pointer;
     }
-    .upload-box:hover, .upload-box.dragover {
-      border-color: var(--accent);
-      background: var(--accent-soft);
-    }
-    .upload-left {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-    }
+    .upload-box:hover, .upload-box.dragover { border-color: var(--accent); background: var(--accent-soft); }
+    .upload-left { display: flex; align-items: center; gap: 14px; }
     .upload-icon {
-      width: 42px;
-      height: 42px;
-      border-radius: 10px;
-      background: #fff;
-      border: 1px solid var(--border);
-      display: grid;
-      place-items: center;
-      flex-shrink: 0;
+      width: 42px; height: 42px; border-radius: 10px; background: #fff;
+      border: 1px solid var(--border); display: grid; place-items: center; flex-shrink: 0;
     }
-    .upload-title {
-      font-weight: 600;
-      font-size: 14px;
-      margin: 0 0 2px;
-    }
-    .upload-sub {
-      font-size: 12.5px;
-      color: var(--muted);
-      margin: 0;
-    }
-    .upload-actions {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
+    .upload-title { font-weight: 600; font-size: 14px; margin: 0 0 2px; }
+    .upload-sub { font-size: 12.5px; color: var(--muted); margin: 0; }
+    .file-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+    .file-chip { font-size: 11.5px; padding: 2px 9px; border: 1px solid var(--border); border-radius: 999px; background: #fff; }
+
     .btn {
       appearance: none;
       border: 1px solid var(--text);
       background: var(--text);
       color: #fff;
-      padding: 9px 16px;
+      padding: 8px 14px;
       border-radius: var(--radius-sm);
       font-family: inherit;
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 600;
       cursor: pointer;
-      transition: opacity 0.15s ease, background 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
     }
     .btn:hover { opacity: 0.88; }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .btn-accent {
-      background: var(--accent);
-      border-color: var(--accent);
-    }
-    .btn-outline {
-      background: #fff;
-      color: var(--text);
-      border-color: var(--border-strong);
-    }
-    .file-chips {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-top: 10px;
-    }
-    .file-chip {
-      font-size: 12px;
-      padding: 3px 10px;
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      background: #fff;
-    }
+    .btn-accent { background: var(--accent); border-color: var(--accent); }
+    .btn-outline { background: #fff; color: var(--text); border-color: var(--border-strong); }
 
-    /* Demo cards */
-    .demo-grid {
-      display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 12px;
-    }
-    @media (max-width: 1024px) {
-      .demo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    }
-    @media (max-width: 600px) {
-      .demo-grid { grid-template-columns: 1fr; }
-    }
+    .demo-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+    @media (max-width: 1024px) { .demo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 600px) { .demo-grid { grid-template-columns: 1fr; } }
+
     .demo-card {
-      text-align: left;
+      text-align: start;
       background: #fff;
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 14px;
       cursor: pointer;
       font-family: inherit;
-      transition: border-color 0.15s ease, box-shadow 0.15s ease;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 7px;
     }
-    .demo-card:hover {
-      border-color: var(--text);
-    }
-    .demo-card.active {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 1px var(--accent);
-    }
-    .demo-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-    }
-    .syn-tag {
-      font-size: 10px;
-      font-weight: 700;
-      letter-spacing: 0.06em;
-      color: var(--muted);
-      border: 1px solid var(--border);
-      padding: 2px 6px;
-      border-radius: 4px;
-    }
-    .score-chip {
-      font-size: 12px;
-      font-weight: 700;
-      padding: 2px 8px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-    }
-    .score-chip.held {
-      color: var(--accent);
-      background: var(--accent-soft);
-      border-color: var(--accent-border);
-    }
-    .demo-name {
-      font-size: 14px;
-      font-weight: 700;
-      letter-spacing: -0.01em;
-    }
-    .demo-sector {
-      font-size: 12px;
-      color: var(--muted);
-    }
-    .demo-outcome {
-      margin-top: auto;
-      padding-top: 8px;
-      border-top: 1px solid var(--border);
-      font-size: 12px;
-      font-weight: 600;
-    }
+    .demo-card:hover { border-color: var(--text); }
+    .demo-card.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+    .demo-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .syn-tag { font-size: 10px; font-weight: 700; letter-spacing: 0.06em; color: var(--muted); border: 1px solid var(--border); padding: 2px 6px; border-radius: 4px; }
+    .score-chip { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); }
+    .score-chip.held { color: var(--accent); background: var(--accent-soft); border-color: var(--accent-border); }
+    .demo-name { font-size: 14px; font-weight: 700; }
+    .demo-sector { font-size: 12px; color: var(--muted); }
+    .demo-outcome { margin-top: auto; padding-top: 8px; border-top: 1px solid var(--border); font-size: 12px; font-weight: 600; }
     .demo-outcome.held { color: var(--accent); }
 
-    /* Workspace Grid */
-    .workspace {
-      display: grid;
-      grid-template-columns: 360px minmax(0, 1fr);
-      gap: 20px;
-      margin-top: 24px;
-      align-items: start;
-    }
-    @media (max-width: 960px) {
-      .workspace { grid-template-columns: 1fr; }
-    }
+    .workspace { display: grid; grid-template-columns: 350px minmax(0, 1fr); gap: 18px; margin-top: 22px; align-items: start; }
+    @media (max-width: 960px) { .workspace { grid-template-columns: 1fr; } }
 
-    .card {
-      background: #fff;
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 22px;
-    }
-    .card-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 16px;
-    }
-    .card-title {
-      margin: 0;
-      font-size: 15px;
-      font-weight: 700;
-      letter-spacing: -0.01em;
-    }
-    .card-sub {
-      font-size: 12px;
-      color: var(--muted);
-    }
+    .card { background: #fff; border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-top: 18px; }
+    .workspace .card { margin-top: 0; }
+    .card-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+    .card-title { margin: 0; font-size: 15px; font-weight: 700; display: inline-flex; align-items: center; gap: 7px; }
+    .card-sub { font-size: 12px; color: var(--muted); }
 
-    /* Score Ring */
-    .ring-wrap {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 8px 0 18px;
-    }
-    .ring-svg-box {
-      position: relative;
-      width: 184px;
-      height: 184px;
-    }
-    .ring-center {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-    }
-    .ring-score {
-      font-size: 48px;
-      font-weight: 800;
-      letter-spacing: -0.04em;
-      line-height: 1;
-    }
-    .ring-denom {
-      font-size: 12px;
-      color: var(--muted);
-      margin-top: 4px;
-      font-weight: 500;
-    }
+    .ring-wrap { display: flex; flex-direction: column; align-items: center; padding: 6px 0 16px; }
+    .ring-svg-box { position: relative; width: 176px; height: 176px; }
+    .ring-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .ring-score { font-size: 46px; font-weight: 800; letter-spacing: -0.04em; line-height: 1; }
+    .ring-denom { font-size: 12px; color: var(--muted); margin-top: 4px; }
     .status-badge {
-      margin-top: 14px;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 5px 12px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0.05em;
-      border: 1px solid var(--text);
-      background: var(--text);
-      color: #fff;
+      margin-top: 12px; display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
+      letter-spacing: 0.05em; border: 1px solid var(--text); background: var(--text); color: #fff;
     }
-    .status-badge.hold, .status-badge.declined {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #fff;
-    }
-    .status-badge.conditional {
-      background: #fff;
-      color: var(--text);
-      border-color: var(--text);
-    }
+    .status-badge.hold, .status-badge.declined, .status-badge.rejected { background: var(--accent); border-color: var(--accent); }
+    .status-badge.conditional, .status-badge.pending_review { background: #fff; color: var(--text); border-color: var(--text); }
 
-    .offer-box {
-      border-top: 1px solid var(--border);
-      padding-top: 16px;
-      margin-top: 6px;
-    }
-    .offer-label {
-      font-size: 11px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--muted);
-      margin-bottom: 6px;
-    }
-    .offer-amount {
-      font-size: 28px;
-      font-weight: 800;
-      letter-spacing: -0.03em;
-      margin: 0;
-    }
-    .offer-meta {
-      margin-top: 6px;
-      font-size: 12.5px;
-      color: var(--muted);
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      padding-top: 10px;
-    }
-    .offer-meta strong {
-      display: block;
-      color: var(--text);
-      font-size: 13.5px;
-    }
+    .offer-box { border-top: 1px solid var(--border); padding-top: 14px; margin-top: 4px; }
+    .offer-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 4px; }
+    .offer-amount { font-size: 26px; font-weight: 800; margin: 0; }
+    .offer-meta { margin-top: 8px; font-size: 12px; color: var(--muted); display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .offer-meta strong { display: block; color: var(--text); font-size: 13px; }
     .hold-banner {
-      background: var(--accent-soft);
-      border: 1px solid var(--accent-border);
-      border-left: 3px solid var(--accent);
-      border-radius: var(--radius-sm);
-      padding: 12px 14px;
-      font-size: 12.5px;
-      color: var(--text);
+      background: var(--accent-soft); border: 1px solid var(--accent-border); border-left: 3px solid var(--accent);
+      border-radius: var(--radius-sm); padding: 12px 14px; font-size: 12.5px;
     }
-    .hold-banner strong {
-      color: var(--accent);
-      display: block;
-      margin-bottom: 4px;
-    }
-    .flags-list {
-      margin: 14px 0 0;
-      padding: 0;
-      list-style: none;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .flags-list li {
-      font-size: 12px;
-      padding: 7px 10px;
-      border: 1px solid var(--accent-border);
-      background: var(--accent-soft);
-      border-radius: 6px;
-      color: var(--text);
-    }
+    .hold-banner strong { color: var(--accent); display: block; margin-bottom: 3px; }
+    .flags-list { margin: 12px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+    .flags-list li { font-size: 12px; padding: 7px 10px; border: 1px solid var(--accent-border); background: var(--accent-soft); border-radius: 6px; }
 
-    /* Factor breakdown */
-    .factor-list {
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
+    .factor-list { display: flex; flex-direction: column; gap: 12px; }
+    .factor-item { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px 14px; }
+    .factor-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 7px; }
+    .factor-name { font-weight: 600; font-size: 13.5px; }
+    .factor-score { font-weight: 700; font-variant-numeric: tabular-nums; }
+    .bar-track { height: 6px; border-radius: 999px; background: #efefef; overflow: hidden; margin-bottom: 8px; }
+    .bar-fill { height: 100%; background: var(--text); border-radius: 999px; transition: width 0.35s ease; }
+    .bar-fill.flagged { background: var(--accent); }
+    .factor-bottom { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+    .source-chip { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: var(--text); background: var(--surface); border: 1px solid var(--border); padding: 2px 7px; border-radius: 4px; }
+
+    /* Submit bar */
+    .submit-bar {
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px 14px;
     }
-    .factor-item {
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      padding: 14px 16px;
+    .input-text {
+      flex: 1; min-width: 220px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+      padding: 8px 12px; font-family: inherit; font-size: 13px; background: #fff; color: var(--text);
     }
-    .factor-top {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 8px;
-    }
-    .factor-name {
-      font-weight: 600;
-      font-size: 14px;
-    }
-    .factor-score {
-      font-weight: 700;
-      font-size: 14px;
-      font-variant-numeric: tabular-nums;
-    }
-    .bar-track {
-      height: 6px;
-      border-radius: 999px;
-      background: #efefef;
-      overflow: hidden;
-      margin-bottom: 10px;
-    }
-    .bar-fill {
-      height: 100%;
-      background: var(--text);
-      border-radius: 999px;
-      transition: width 0.35s ease;
-    }
-    .bar-fill.flagged {
-      background: var(--accent);
-    }
-    .factor-bottom {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-      font-size: 12px;
-      color: var(--muted);
-    }
-    .source-chip {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 11px;
-      color: var(--text);
-      background: var(--surface);
-      border: 1px solid var(--border);
-      padding: 2px 7px;
-      border-radius: 4px;
-    }
+    .submit-ok { margin-top: 8px; font-size: 12.5px; font-weight: 600; color: var(--text); display: none; }
+    .submit-ok.show { display: block; }
+
+    /* Checklist table */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { text-align: start; padding: 10px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 700; background: var(--surface); }
+    .doc-status { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border); display: inline-block; }
+    .doc-status.verified { background: var(--text); color: #fff; border-color: var(--text); }
+    .doc-status.review, .doc-status.missing { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-border); }
+    .masked-id { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; letter-spacing: 0.03em; }
 
     /* Memo Panel */
-    .memo-card {
-      margin-top: 20px;
-    }
-    .memo-controls {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-      margin-bottom: 16px;
-      padding-bottom: 14px;
-      border-bottom: 1px solid var(--border);
-    }
-    .segmented {
-      display: inline-flex;
-      border: 1px solid var(--border-strong);
-      border-radius: var(--radius-sm);
-      overflow: hidden;
-      background: #fff;
-    }
-    .segmented button {
-      appearance: none;
-      border: 0;
-      background: transparent;
-      padding: 7px 14px;
-      font-family: inherit;
-      font-size: 12.5px;
-      font-weight: 600;
-      color: var(--muted);
-      cursor: pointer;
-    }
-    .segmented button + button {
-      border-left: 1px solid var(--border);
-    }
-    .segmented button.active {
-      background: var(--text);
-      color: #fff;
-    }
-    .segmented.lang button.active {
-      background: var(--accent);
-      color: #fff;
-    }
+    .memo-controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+    .segmented { display: inline-flex; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); overflow: hidden; }
+    .segmented button { appearance: none; border: 0; background: #fff; padding: 7px 14px; font-family: inherit; font-size: 12.5px; font-weight: 600; color: var(--muted); cursor: pointer; }
+    .segmented button + button { border-left: 1px solid var(--border); }
+    .segmented button.active { background: var(--text); color: #fff; }
     .memo-body {
-      white-space: pre-wrap;
-      font-size: 13.5px;
-      line-height: 1.65;
-      color: var(--text);
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      padding: 18px 20px;
-      min-height: 160px;
-    }
-    .memo-note {
-      margin-top: 10px;
-      font-size: 11.5px;
-      color: var(--muted);
-      display: flex;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
+      white-space: pre-wrap; font-size: 13.5px; line-height: 1.65; background: var(--surface);
+      border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 16px 18px; min-height: 140px;
     }
 
-    footer {
-      margin-top: 40px;
-      padding-top: 18px;
-      border-top: 1px solid var(--border);
-      color: var(--muted);
-      font-size: 12px;
-      display: flex;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-    .error-toast {
-      margin-top: 12px;
-      padding: 10px 14px;
-      border: 1px solid var(--accent-border);
-      background: var(--accent-soft);
-      border-radius: var(--radius-sm);
-      color: var(--accent);
-      font-size: 12.5px;
-      display: none;
-    }
+    /* Manager View */
+    .kpi-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+    @media (max-width: 1024px) { .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 600px) { .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .kpi-card { background: #fff; border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; }
+    .kpi-val { font-size: 24px; font-weight: 800; letter-spacing: -0.03em; }
+    .kpi-val.accent { color: var(--accent); }
+    .kpi-lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; margin-top: 2px; }
+
+    .charts-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    @media (max-width: 860px) { .charts-grid { grid-template-columns: 1fr; } }
+    .chart-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; font-size: 12.5px; }
+    .chart-lbl { width: 115px; flex-shrink: 0; color: var(--muted); font-weight: 500; }
+    .chart-bar-bg { flex: 1; height: 10px; background: #efefef; border-radius: 999px; overflow: hidden; }
+    .chart-bar-fg { height: 100%; background: var(--text); border-radius: 999px; }
+    .chart-bar-fg.accent { background: var(--accent); }
+    .chart-val { width: 70px; text-align: end; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+    .mgr-split { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(300px, 0.85fr); gap: 16px; align-items: start; }
+    @media (max-width: 960px) { .mgr-split { grid-template-columns: 1fr; } }
+
+    .audit-list { list-style: none; padding: 0; margin: 10px 0 0; display: flex; flex-direction: column; gap: 8px; }
+    .audit-list li { border: 1px solid var(--border); background: var(--surface); border-radius: 6px; padding: 8px 10px; font-size: 12px; }
+    .audit-meta { color: var(--muted); font-size: 11px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+    .hidden { display: none !important; }
+    .error-toast { margin-top: 10px; padding: 10px 14px; border: 1px solid var(--accent-border); background: var(--accent-soft); border-radius: var(--radius-sm); color: var(--accent); font-size: 12.5px; display: none; }
     .error-toast.show { display: block; }
+    footer { margin-top: 38px; padding-top: 16px; border-top: 1px solid var(--border); color: var(--muted); font-size: 12px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
   </style>
 </head>
 <body>
@@ -629,163 +347,351 @@
         </svg>
         <div class="logo-wordmark">EasyLoan <span>AI</span></div>
       </a>
-      <div class="header-meta">
-        <span class="pill" id="modePill"><span class="pill-dot"></span><span id="modeText">Checking engine...</span></span>
-        <span class="pill">Deterministic Score &middot; LLM Memo Only</span>
+
+      <div class="header-controls">
+        <div class="role-toggle" role="tablist">
+          <button type="button" class="role-btn active" id="roleOwnerBtn">
+            <span class="material-symbols-outlined">storefront</span>
+            <span data-i18n="role_owner"></span>
+          </button>
+          <button type="button" class="role-btn" id="roleManagerBtn">
+            <span class="material-symbols-outlined">account_balance</span>
+            <span data-i18n="role_manager"></span>
+          </button>
+        </div>
+
+        <label class="lang-wrap" aria-label="Language selector">
+          <span class="material-symbols-outlined">translate</span>
+          <select id="langSelect"></select>
+        </label>
+
+        <span class="pill" id="modePill"><span class="pill-dot"></span><span id="modeText"></span></span>
       </div>
     </div>
   </header>
 
   <main class="container">
-    <section class="hero">
-      <div>
-        <h1>Cashflow underwriting for India's small businesses.</h1>
-        <p>
-          Upload a bank statement PDF, GST return, and UPI export — or pick a synthetic MSME below.
-          Gemini extracts structured facts with page citations; a pure Python risk engine scores 0–100.
-        </p>
-      </div>
-      <div class="hero-stats">
+    <!-- OWNER VIEW -->
+    <div id="ownerView">
+      <section class="hero">
         <div>
-          <div class="stat-num">Rs 30L Cr</div>
-          <div class="stat-lbl">MSME Credit Gap*</div>
+          <h1 data-i18n="hero_title"></h1>
+          <p data-i18n="hero_desc"></p>
         </div>
-        <div>
-          <div class="stat-num">~33%</div>
-          <div class="stat-lbl">Trading Gap*</div>
+        <div class="hero-stats">
+          <div>
+            <div class="stat-num">Rs 30L Cr</div>
+            <div class="stat-lbl" data-i18n="stat_gap_lbl"></div>
+          </div>
+          <div>
+            <div class="stat-num">~33%</div>
+            <div class="stat-lbl" data-i18n="stat_trade_lbl"></div>
+          </div>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <div class="section-title">1. Upload Documents (PDF / CSV)</div>
-    <div class="upload-box" id="uploadBox" role="button" tabindex="0" aria-label="Upload bank statement, GST return, or UPI export">
-      <input type="file" id="fileInput" multiple accept=".pdf,.csv,.json,.txt" hidden />
-      <div class="upload-left">
-        <div class="upload-icon">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-            <polyline points="17 8 12 3 7 8" />
-            <line x1="12" y1="3" x2="12" y2="15" />
-          </svg>
+      <div class="section-title">
+        <span class="material-symbols-outlined">upload_file</span>
+        <span data-i18n="step_upload"></span>
+      </div>
+      <div class="upload-box" id="uploadBox" role="button" tabindex="0">
+        <input type="file" id="fileInput" multiple accept=".pdf,.csv,.json,.txt" hidden />
+        <div class="upload-left">
+          <div class="upload-icon"><span class="material-symbols-outlined">document_scanner</span></div>
+          <div>
+            <p class="upload-title" data-i18n="upload_title"></p>
+            <p class="upload-sub" data-i18n="upload_sub"></p>
+            <div class="file-chips" id="fileChips"></div>
+          </div>
         </div>
-        <div>
-          <p class="upload-title">Drop bank statement PDF, GST return, or UPI export</p>
-          <p class="upload-sub">Processed via Gemini structured extraction with page citations (synthetic fallback when no API key is set).</p>
-          <div class="file-chips" id="fileChips"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-outline" id="browseBtn" data-i18n="btn_choose"></button>
+          <button type="button" class="btn btn-accent" id="analyzeBtn" disabled data-i18n="btn_analyze"></button>
         </div>
       </div>
-      <div class="upload-actions">
-        <button type="button" class="btn btn-outline" id="browseBtn">Choose Files</button>
-        <button type="button" class="btn btn-accent" id="analyzeBtn" disabled>Extract &amp; Score</button>
+      <div class="error-toast" id="errorToast"></div>
+
+      <div class="section-title">
+        <span class="material-symbols-outlined">storefront</span>
+        <span data-i18n="step_demos"></span>
+      </div>
+      <div class="demo-grid" id="demoGrid"></div>
+
+      <section class="workspace">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title" id="bizName">—</h2>
+              <div class="card-sub" id="bizMeta"></div>
+            </div>
+            <span class="syn-tag" id="synBadge"></span>
+          </div>
+
+          <div class="ring-wrap">
+            <div class="ring-svg-box">
+              <svg width="176" height="176" viewBox="0 0 184 184" aria-hidden="true">
+                <circle cx="92" cy="92" r="78" fill="none" stroke="#efefef" stroke-width="12" />
+                <circle id="scoreArc" cx="92" cy="92" r="78" fill="none" stroke="#111111" stroke-width="12"
+                        stroke-linecap="round" stroke-dasharray="490.09" stroke-dashoffset="490.09"
+                        transform="rotate(-90 92 92)" style="transition: stroke-dashoffset 0.5s ease, stroke 0.25s ease;" />
+              </svg>
+              <div class="ring-center">
+                <div class="ring-score" id="scoreNum">—</div>
+                <div class="ring-denom" data-i18n="out_of_100"></div>
+              </div>
+            </div>
+            <span class="status-badge" id="statusBadge"></span>
+          </div>
+
+          <div class="offer-box" id="offerBox"></div>
+          <ul class="flags-list" id="flagsList"></ul>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">
+                <span class="material-symbols-outlined">speed</span>
+                <span data-i18n="factors_title"></span>
+              </h2>
+              <div class="card-sub" data-i18n="factors_sub"></div>
+            </div>
+            <span class="source-chip" id="mismatchChip"></span>
+          </div>
+          <div class="factor-list" id="factorList"></div>
+        </div>
+      </section>
+
+      <!-- Submit to Bank -->
+      <section class="card">
+        <div class="card-header" style="margin-bottom:10px;">
+          <div>
+            <h2 class="card-title">
+              <span class="material-symbols-outlined">approval</span>
+              <span data-i18n="submit_title"></span>
+            </h2>
+            <div class="card-sub" data-i18n="submit_sub"></div>
+          </div>
+        </div>
+        <div class="submit-bar">
+          <input type="text" class="input-text" id="ownerNotesInput" />
+          <button type="button" class="btn btn-accent" id="submitAppBtn">
+            <span class="material-symbols-outlined">approval</span>
+            <span data-i18n="btn_submit"></span>
+          </button>
+        </div>
+        <div class="submit-ok" id="submitOk"></div>
+      </section>
+
+      <!-- Government Document Checklist -->
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">
+              <span class="material-symbols-outlined">verified</span>
+              <span data-i18n="checklist_title"></span>
+            </h2>
+            <div class="card-sub" data-i18n="checklist_sub"></div>
+          </div>
+          <span class="source-chip" id="docReadyChip"></span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Document</th>
+                <th>Status</th>
+                <th>Masked ID</th>
+                <th>Impact / Missing</th>
+              </tr>
+            </thead>
+            <tbody id="checklistBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Memo Panel -->
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">
+              <span class="material-symbols-outlined">translate</span>
+              <span data-i18n="memo_title"></span>
+            </h2>
+            <div class="card-sub" data-i18n="memo_sub"></div>
+          </div>
+          <button type="button" class="btn btn-outline" id="regenMemoBtn" data-i18n="btn_regen"></button>
+        </div>
+        <div class="memo-controls">
+          <div class="segmented" role="tablist">
+            <button type="button" class="active" data-tab="owner" data-i18n="tab_owner"></button>
+            <button type="button" data-tab="officer" data-i18n="tab_officer"></button>
+          </div>
+          <span class="source-chip" id="memoSourceNote"></span>
+        </div>
+        <div class="memo-body" id="memoBody"></div>
+      </section>
+    </div>
+
+    <!-- BANK MANAGER VIEW -->
+    <div id="managerView" class="hidden">
+      <section class="hero">
+        <div>
+          <h1 data-i18n="mgr_title"></h1>
+          <p data-i18n="mgr_sub"></p>
+        </div>
+        <div class="pill" id="persistencePill"></div>
+      </section>
+
+      <div class="kpi-grid" id="kpiGrid"></div>
+
+      <div class="charts-grid">
+        <div class="card" style="margin-top:0;">
+          <h3 class="card-title" style="margin-bottom:14px;">
+            <span class="material-symbols-outlined">analytics</span>
+            <span data-i18n="chart_dist"></span>
+          </h3>
+          <div id="chartScoreDist"></div>
+        </div>
+        <div class="card" style="margin-top:0;">
+          <h3 class="card-title" style="margin-bottom:14px;">
+            <span class="material-symbols-outlined">speed</span>
+            <span data-i18n="chart_risk"></span>
+          </h3>
+          <div id="chartRiskMix"></div>
+        </div>
+        <div class="card" style="margin-top:0;">
+          <h3 class="card-title" style="margin-bottom:14px;">
+            <span class="material-symbols-outlined">translate</span>
+            <span data-i18n="chart_lang"></span>
+          </h3>
+          <div id="chartLang"></div>
+        </div>
+        <div class="card" style="margin-top:0;">
+          <h3 class="card-title" style="margin-bottom:14px;">
+            <span class="material-symbols-outlined">account_balance</span>
+            <span data-i18n="chart_band"></span>
+          </h3>
+          <div id="chartBand"></div>
+        </div>
+      </div>
+
+      <div class="charts-grid" style="margin-top:16px;">
+        <div class="card" style="margin-top:0;">
+          <h3 class="card-title" style="margin-bottom:12px;">
+            <span class="material-symbols-outlined" style="color:#C7302B;">warning</span>
+            <span data-i18n="flags_title"></span>
+          </h3>
+          <div id="mismatchFlagsBox"></div>
+        </div>
+        <div class="card" style="margin-top:0;">
+          <h3 class="card-title" style="margin-bottom:12px;">
+            <span class="material-symbols-outlined">warning</span>
+            <span data-i18n="chart_held"></span>
+          </h3>
+          <div id="chartHeldReasons"></div>
+        </div>
+      </div>
+
+      <div class="mgr-split" style="margin-top:18px;">
+        <div class="card" style="margin-top:0;">
+          <div class="card-header">
+            <h3 class="card-title">
+              <span class="material-symbols-outlined">approval</span>
+              <span data-i18n="queue_title"></span>
+            </h3>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th data-i18n="col_business"></th>
+                  <th data-i18n="col_score"></th>
+                  <th data-i18n="col_amount"></th>
+                  <th data-i18n="col_mismatch"></th>
+                  <th data-i18n="col_status"></th>
+                  <th data-i18n="col_action"></th>
+                </tr>
+              </thead>
+              <tbody id="queueBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:0;" id="decisionPanel">
+          <h3 class="card-title" style="margin-bottom:10px;">
+            <span class="material-symbols-outlined">verified</span>
+            <span data-i18n="decision_title"></span>
+          </h3>
+          <div id="selectedAppSummary" class="card-sub" style="margin-bottom:10px;"></div>
+          <textarea id="decisionReason" rows="3" class="input-text" style="width:100%;resize:vertical;"></textarea>
+          <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+            <button type="button" class="btn" id="mgrApproveBtn" data-i18n="btn_approve"></button>
+            <button type="button" class="btn btn-accent" id="mgrHoldBtn" data-i18n="btn_hold"></button>
+            <button type="button" class="btn btn-outline" id="mgrRejectBtn" data-i18n="btn_reject"></button>
+          </div>
+          <div class="error-toast" id="mgrError"></div>
+          <div class="section-title" style="margin-top:18px;margin-bottom:6px;" data-i18n="audit_title"></div>
+          <ul class="audit-list" id="auditList"></ul>
+        </div>
       </div>
     </div>
-    <div class="error-toast" id="errorToast"></div>
-
-    <div class="section-title">2. Or Select a Labelled Synthetic Demo Business</div>
-    <div class="demo-grid" id="demoGrid"></div>
-
-    <section class="workspace" id="workspace">
-      <!-- Score Ring & Recommendation -->
-      <div class="card">
-        <div class="card-header">
-          <div>
-            <h2 class="card-title" id="bizName">—</h2>
-            <div class="card-sub" id="bizMeta">Select a business to underwrite</div>
-          </div>
-          <span class="syn-tag" id="synBadge">SYNTHETIC</span>
-        </div>
-
-        <div class="ring-wrap">
-          <div class="ring-svg-box">
-            <svg width="184" height="184" viewBox="0 0 184 184" aria-hidden="true">
-              <circle cx="92" cy="92" r="78" fill="none" stroke="#efefef" stroke-width="12" />
-              <circle id="scoreArc" cx="92" cy="92" r="78" fill="none" stroke="#111111" stroke-width="12"
-                      stroke-linecap="round" stroke-dasharray="490.09" stroke-dashoffset="490.09"
-                      transform="rotate(-90 92 92)" style="transition: stroke-dashoffset 0.55s ease, stroke 0.25s ease;" />
-            </svg>
-            <div class="ring-center">
-              <div class="ring-score" id="scoreNum">—</div>
-              <div class="ring-denom">out of 100</div>
-            </div>
-          </div>
-          <span class="status-badge" id="statusBadge">PENDING</span>
-        </div>
-
-        <div class="offer-box" id="offerBox"></div>
-        <ul class="flags-list" id="flagsList"></ul>
-      </div>
-
-      <!-- Factor Breakdown -->
-      <div class="card">
-        <div class="card-header">
-          <div>
-            <h2 class="card-title">Risk Engine Factor Breakdown</h2>
-            <div class="card-sub">Pure Python deterministic scoring &middot; every factor cites its source page</div>
-          </div>
-          <span class="source-chip" id="mismatchChip">GST–Bank Mismatch: —</span>
-        </div>
-        <div class="factor-list" id="factorList"></div>
-      </div>
-    </section>
-
-    <!-- Memo Panel -->
-    <section class="card memo-card">
-      <div class="card-header">
-        <div>
-          <h2 class="card-title">Credit Memo &amp; Owner Explanation</h2>
-          <div class="card-sub">Generated strictly from the risk engine output above — the LLM never alters scores or loan eligibility.</div>
-        </div>
-        <button type="button" class="btn btn-outline" id="regenMemoBtn">Regenerate Memo</button>
-      </div>
-
-      <div class="memo-controls">
-        <div class="segmented" role="tablist" aria-label="Memo audience">
-          <button type="button" class="active" data-tab="officer">Loan Officer Memo</button>
-          <button type="button" data-tab="owner">Owner Explanation</button>
-        </div>
-        <div class="segmented lang" role="group" aria-label="Owner explanation language" id="langToggle" style="display:none;">
-          <button type="button" class="active" data-lang="en">English</button>
-          <button type="button" data-lang="hi">हिन्दी</button>
-          <button type="button" data-lang="te">తెలుగు</button>
-        </div>
-      </div>
-
-      <div class="memo-body" id="memoBody">Select a demo business or upload documents to generate the credit memo and multilingual owner explanation.</div>
-      <div class="memo-note">
-        <span id="memoSourceNote">Engine source: deterministic risk_engine.py</span>
-        <span>Illustrative 14% p.a. reducing balance &middot; Subject to lender verification</span>
-      </div>
-    </section>
 
     <footer>
-      <span>*SIDBI + Crisil Intelligence (May 2025), survey of 2,097 MSMEs: ~Rs 30 lakh crore estimated unmet credit demand (~33% trading gap).</span>
-      <span>EasyLoan AI &middot; Demo values are fictional &amp; labelled SYNTHETIC.</span>
+      <span data-i18n="footer_src"></span>
+      <span data-i18n="footer_note"></span>
     </footer>
   </main>
 
+  <script src="/static/translations.js"></script>
   <script>
     const CIRC = 2 * Math.PI * 78;
     const state = {
+      role: 'owner',
+      lang: 'en',
       demos: [],
       selectedFiles: [],
       activeDemoId: null,
+      activeBusinessData: null,
       currentResult: null,
       memo: null,
-      activeTab: 'officer',
-      activeLang: 'en',
+      activeTab: 'owner',
+      applications: [],
+      selectedAppId: null,
+      health: null,
     };
 
     const $ = (id) => document.getElementById(id);
 
-    function showError(msg) {
-      const el = $('errorToast');
-      if (!msg) {
-        el.textContent = '';
-        el.classList.remove('show');
-        return;
+    function t(key) {
+      const dict = (window.EASYLOAN_I18N && window.EASYLOAN_I18N[state.lang]) || {};
+      const en = (window.EASYLOAN_I18N && window.EASYLOAN_I18N.en) || {};
+      return dict[key] || en[key] || key;
+    }
+
+    function applyTranslations() {
+      const langMeta = (window.EASYLOAN_LANGUAGES || []).find((l) => l.code === state.lang) || { dir: 'ltr' };
+      document.documentElement.lang = state.lang;
+      document.documentElement.dir = langMeta.dir || 'ltr';
+      document.querySelectorAll('[data-i18n]').forEach((el) => {
+        el.textContent = t(el.dataset.i18n);
+      });
+      $('ownerNotesInput').placeholder = t('submit_note_ph');
+      $('decisionReason').placeholder = t('decision_reason_ph');
+      if (state.health) {
+        $('modeText').textContent = state.health.gemini_configured
+          ? `${t('mode_live')} · ${state.health.gemini_model}`
+          : t('mode_demo');
+        const p = state.health.persistence || {};
+        $('persistencePill').textContent = `${t('persistence_lbl')}: ${p.mode || 'in_memory'}`;
+      } else {
+        $('modeText').textContent = t('mode_checking');
       }
-      el.textContent = msg;
-      el.classList.add('show');
+      if (state.currentResult) {
+        $('mismatchChip').textContent = `${t('mismatch_lbl')}: ${Math.round(state.currentResult.gst_bank_mismatch_pct || 0)}%`;
+      }
+      if (state.memo) renderMemo();
     }
 
     function fmtINR(n) {
@@ -794,22 +700,49 @@
       return `Rs ${val.toLocaleString('en-IN')}`;
     }
 
-    function formatMetrics(factor) {
-      const m = factor.metrics || {};
-      switch (factor.key) {
-        case 'cashflow_stability':
-          return `Volatility CV ${m.inflow_volatility_cv} · ${m.positive_cashflow_months}/${m.months_analyzed} surplus months`;
-        case 'repayment_capacity':
-          return `Inflow ${fmtINR(m.avg_monthly_inflow)} · Outflow ${fmtINR(m.avg_monthly_outflow)} · Existing EMI ${fmtINR(m.existing_monthly_emi)} · Surplus ${fmtINR(m.verified_monthly_surplus)}`;
-        case 'customer_concentration':
-          return `Top 1 customer: ${m.top_customer_share_pct}% · Top 3 customers: ${m.top_3_customers_share_pct}%`;
-        case 'banking_discipline':
-          return `Cheque bounces (6m): ${m.cheque_bounces_6m} · Avg balance: ${fmtINR(m.avg_monthly_balance)}`;
-        case 'documentation_integrity':
-          return `GST ${fmtINR(m.gst_sales_annual)} vs Bank ${fmtINR(m.bank_deposits_annual)} · Mismatch ${Math.round(m.gst_bank_mismatch_pct)}% · ${m.docs_submitted_count}/3 docs`;
-        default:
-          return '';
+    function formatMetrics(f) {
+      const m = f.metrics || {};
+      switch (f.key) {
+        case 'cashflow_stability': return `CV ${m.inflow_volatility_cv} · ${m.positive_cashflow_months}/${m.months_analyzed} months`;
+        case 'repayment_capacity': return `Inflow ${fmtINR(m.avg_monthly_inflow)} · Outflow ${fmtINR(m.avg_monthly_outflow)} · EMI ${fmtINR(m.existing_monthly_emi)} · Surplus ${fmtINR(m.verified_monthly_surplus)}`;
+        case 'customer_concentration': return `Top 1: ${m.top_customer_share_pct}% · Top 3: ${m.top_3_customers_share_pct}%`;
+        case 'banking_discipline': return `Bounces (6m): ${m.cheque_bounces_6m} · Avg Bal: ${fmtINR(m.avg_monthly_balance)}`;
+        case 'documentation_integrity': return `GST ${fmtINR(m.gst_sales_annual)} vs Bank ${fmtINR(m.bank_deposits_annual)} · ${Math.round(m.gst_bank_mismatch_pct)}% · ${m.docs_submitted_count}/3`;
+        default: return '';
       }
+    }
+
+    function showError(id, msg) {
+      const el = $(id);
+      if (!msg) { el.textContent = ''; el.classList.remove('show'); return; }
+      el.textContent = msg;
+      el.classList.add('show');
+    }
+
+    function initLangPicker() {
+      const sel = $('langSelect');
+      sel.innerHTML = '';
+      (window.EASYLOAN_LANGUAGES || []).forEach((l) => {
+        const opt = document.createElement('option');
+        opt.value = l.code;
+        opt.textContent = l.native;
+        sel.appendChild(opt);
+      });
+      sel.value = state.lang;
+      sel.addEventListener('change', async () => {
+        state.lang = sel.value;
+        applyTranslations();
+        if (state.currentResult) await fetchMemo(state.currentResult);
+      });
+    }
+
+    function setRole(role) {
+      state.role = role;
+      $('roleOwnerBtn').classList.toggle('active', role === 'owner');
+      $('roleManagerBtn').classList.toggle('active', role === 'manager');
+      $('ownerView').classList.toggle('hidden', role !== 'owner');
+      $('managerView').classList.toggle('hidden', role !== 'manager');
+      if (role === 'manager') loadManagerData();
     }
 
     function renderDemos() {
@@ -821,37 +754,49 @@
         btn.type = 'button';
         btn.className = 'demo-card' + (state.activeDemoId === d.id ? ' active' : '');
         btn.onclick = () => selectDemo(d.id);
-
         const top = document.createElement('div');
         top.className = 'demo-top';
         const tag = document.createElement('span');
         tag.className = 'syn-tag';
-        tag.textContent = 'SYNTHETIC';
+        tag.textContent = t('badge_synthetic');
         const sc = document.createElement('span');
         sc.className = 'score-chip' + (p.held ? ' held' : '');
         sc.textContent = `${p.total_score}/100`;
         top.append(tag, sc);
-
-        const name = document.createElement('div');
-        name.className = 'demo-name';
-        name.textContent = d.business_name;
-
-        const sector = document.createElement('div');
-        sector.className = 'demo-sector';
-        sector.textContent = `${d.sector} · ${d.location}`;
-
+        const name = document.createElement('div'); name.className = 'demo-name'; name.textContent = d.business_name;
+        const sector = document.createElement('div'); sector.className = 'demo-sector'; sector.textContent = `${d.sector} · ${d.location}`;
         const out = document.createElement('div');
         out.className = 'demo-outcome' + (p.held ? ' held' : '');
-        if (p.held) {
-          out.textContent = `HELD · ${Math.round(p.gst_bank_mismatch_pct)}% mismatch`;
-        } else if (p.loan_recommendation) {
-          out.textContent = `${p.loan_recommendation.recommended_amount_display} / ${p.loan_recommendation.tenure_months}m`;
-        } else {
-          out.textContent = p.status;
-        }
-
+        out.textContent = p.held
+          ? `HELD · ${Math.round(p.gst_bank_mismatch_pct)}%`
+          : (p.loan_recommendation ? `${p.loan_recommendation.recommended_amount_display} / ${p.loan_recommendation.tenure_months}m` : p.status);
         btn.append(top, name, sector, out);
         grid.appendChild(btn);
+      });
+    }
+
+    function renderChecklist(chk) {
+      if (!chk) return;
+      $('docReadyChip').textContent = `${t('checklist_ready')}: ${chk.readiness_pct}%`;
+      const tbody = $('checklistBody');
+      tbody.innerHTML = '';
+      (chk.items || []).forEach((item, idx) => {
+        const tr = document.createElement('tr');
+        const tdIdx = document.createElement('td'); tdIdx.textContent = String(idx + 1);
+        const tdName = document.createElement('td');
+        const nm = document.createElement('strong'); nm.textContent = item.name;
+        const cat = document.createElement('div'); cat.style.fontSize = '11px'; cat.style.color = '#595959'; cat.textContent = item.category;
+        tdName.append(nm, cat);
+        const tdSt = document.createElement('td');
+        const badge = document.createElement('span'); badge.className = 'doc-status ' + item.status.toLowerCase(); badge.textContent = item.status;
+        tdSt.appendChild(badge);
+        const tdId = document.createElement('td');
+        tdId.className = 'masked-id';
+        tdId.textContent = item.masked_id || '—';
+        const tdImp = document.createElement('td');
+        tdImp.textContent = item.missing_hint ? `${item.missing_hint} (${item.score_impact})` : item.score_impact;
+        tr.append(tdIdx, tdName, tdSt, tdId, tdImp);
+        tbody.appendChild(tr);
       });
     }
 
@@ -859,269 +804,312 @@
       state.currentResult = res;
       $('bizName').textContent = res.business_name;
       $('bizMeta').textContent = `${res.sector} · ${res.location}`;
-      $('synBadge').textContent = res.is_synthetic ? 'SYNTHETIC' : 'UPLOADED';
-
+      $('synBadge').textContent = res.is_synthetic ? t('badge_synthetic') : t('badge_uploaded');
       $('scoreNum').textContent = res.total_score;
       const arc = $('scoreArc');
-      const offset = CIRC * (1 - Math.max(0, Math.min(100, res.total_score)) / 100);
-      arc.style.strokeDashoffset = String(offset);
+      arc.style.strokeDashoffset = String(CIRC * (1 - Math.max(0, Math.min(100, res.total_score)) / 100));
       arc.style.stroke = res.held || res.status === 'DECLINED' ? '#C7302B' : '#111111';
 
       const badge = $('statusBadge');
       badge.className = 'status-badge ' + res.status.toLowerCase();
-      badge.textContent = res.held ? 'HOLD · VERIFY' : res.status;
+      badge.textContent = res.held ? 'HOLD' : res.status;
 
-      const mismatchPct = Math.round(res.gst_bank_mismatch_pct || 0);
-      $('mismatchChip').textContent = `GST–Bank Mismatch: ${mismatchPct}%`;
+      $('mismatchChip').textContent = `${t('mismatch_lbl')}: ${Math.round(res.gst_bank_mismatch_pct || 0)}%`;
       $('mismatchChip').style.color = res.held ? '#C7302B' : '#111111';
-      $('mismatchChip').style.borderColor = res.held ? '#efc6c4' : '#e5e5e5';
 
       const offerBox = $('offerBox');
       offerBox.innerHTML = '';
       if (res.held) {
-        const hb = document.createElement('div');
-        hb.className = 'hold-banner';
-        const t = document.createElement('strong');
-        t.textContent = 'No Loan Recommendation While Held';
-        const p = document.createElement('span');
-        p.textContent = res.decision_summary;
-        hb.append(t, p);
-        offerBox.appendChild(hb);
+        const hb = document.createElement('div'); hb.className = 'hold-banner';
+        const title = document.createElement('strong'); title.textContent = t('hold_title');
+        const p = document.createElement('span'); p.textContent = res.decision_summary;
+        hb.append(title, p); offerBox.appendChild(hb);
       } else if (res.loan_recommendation) {
         const rec = res.loan_recommendation;
-        const lbl = document.createElement('div');
-        lbl.className = 'offer-label';
-        lbl.textContent = 'Indicative Offer (Surplus-Capped)';
-        const amt = document.createElement('p');
-        amt.className = 'offer-amount';
-        amt.textContent = `${rec.recommended_amount_display}`;
-        const meta = document.createElement('div');
-        meta.className = 'offer-meta';
-        meta.innerHTML = `
-          <div>Tenure<strong>${rec.tenure_months} months</strong></div>
-          <div>Rate (illustrative)<strong>${rec.annual_interest_rate_pct}% p.a.</strong></div>
-          <div>Estimated EMI<strong>${fmtINR(rec.estimated_monthly_emi)}/mo</strong></div>
-          <div>Verified Surplus<strong>${fmtINR(rec.verified_monthly_surplus)}/mo</strong></div>
-        `;
+        const lbl = document.createElement('div'); lbl.className = 'offer-label'; lbl.textContent = t('offer_label');
+        const amt = document.createElement('p'); amt.className = 'offer-amount'; amt.textContent = rec.recommended_amount_display;
+        const meta = document.createElement('div'); meta.className = 'offer-meta';
+        const m1 = document.createElement('div'); m1.innerHTML = `${t('offer_tenure')}<strong>${rec.tenure_months} ${t('offer_months')}</strong>`;
+        const m2 = document.createElement('div'); m2.innerHTML = `${t('offer_rate')}<strong>${rec.annual_interest_rate_pct}% p.a.</strong>`;
+        const m3 = document.createElement('div'); m3.innerHTML = `${t('offer_emi')}<strong>${fmtINR(rec.estimated_monthly_emi)}</strong>`;
+        const m4 = document.createElement('div'); m4.innerHTML = `${t('offer_surplus')}<strong>${fmtINR(rec.verified_monthly_surplus)}</strong>`;
+        meta.append(m1, m2, m3, m4);
         offerBox.append(lbl, amt, meta);
       } else {
-        const p = document.createElement('p');
-        p.style.fontSize = '13px';
-        p.style.color = '#595959';
-        p.textContent = res.decision_summary;
-        offerBox.appendChild(p);
+        const p = document.createElement('p'); p.textContent = res.decision_summary; p.style.fontSize = '13px'; offerBox.appendChild(p);
       }
 
-      const flagsList = $('flagsList');
-      flagsList.innerHTML = '';
-      (res.flags || []).forEach((f) => {
-        const li = document.createElement('li');
-        li.textContent = f;
-        flagsList.appendChild(li);
-      });
+      const flags = $('flagsList'); flags.innerHTML = '';
+      (res.flags || []).forEach((fl) => { const li = document.createElement('li'); li.textContent = fl; flags.appendChild(li); });
 
-      const list = $('factorList');
-      list.innerHTML = '';
+      const list = $('factorList'); list.innerHTML = '';
       (res.factors || []).forEach((f) => {
-        const item = document.createElement('div');
-        item.className = 'factor-item';
+        const item = document.createElement('div'); item.className = 'factor-item';
         const pct = Math.max(0, Math.min(100, (f.score / f.max_score) * 100));
         const flagged = res.held && f.key === 'documentation_integrity';
-
-        const top = document.createElement('div');
-        top.className = 'factor-top';
-        const fname = document.createElement('span');
-        fname.className = 'factor-name';
-        fname.textContent = f.label;
-        const fscore = document.createElement('span');
-        fscore.className = 'factor-score';
-        fscore.textContent = `${f.score} / ${f.max_score}`;
-        top.append(fname, fscore);
-
-        const track = document.createElement('div');
-        track.className = 'bar-track';
-        const fill = document.createElement('div');
-        fill.className = 'bar-fill' + (flagged ? ' flagged' : '');
-        fill.style.width = `${pct}%`;
-        track.appendChild(fill);
-
-        const bot = document.createElement('div');
-        bot.className = 'factor-bottom';
-        const met = document.createElement('span');
-        met.textContent = formatMetrics(f);
-        const src = document.createElement('span');
-        src.className = 'source-chip';
-        src.textContent = f.source_page || '—';
+        const top = document.createElement('div'); top.className = 'factor-top';
+        const nm = document.createElement('span'); nm.className = 'factor-name'; nm.textContent = f.label;
+        const sc = document.createElement('span'); sc.className = 'factor-score'; sc.textContent = `${f.score} / ${f.max_score}`;
+        top.append(nm, sc);
+        const tr = document.createElement('div'); tr.className = 'bar-track';
+        const fl = document.createElement('div'); fl.className = 'bar-fill' + (flagged ? ' flagged' : ''); fl.style.width = `${pct}%`;
+        tr.appendChild(fl);
+        const bot = document.createElement('div'); bot.className = 'factor-bottom';
+        const met = document.createElement('span'); met.textContent = formatMetrics(f);
+        const src = document.createElement('span'); src.className = 'source-chip'; src.textContent = f.source_page || '—';
         bot.append(met, src);
-
-        item.append(top, track, bot);
+        item.append(top, tr, bot);
         list.appendChild(item);
       });
+
+      if (res.checklist) renderChecklist(res.checklist);
+      $('submitOk').classList.remove('show');
     }
 
     function renderMemo() {
       const body = $('memoBody');
-      const note = $('memoSourceNote');
-      $('langToggle').style.display = state.activeTab === 'owner' ? 'inline-flex' : 'none';
-
-      if (!state.memo) {
-        body.textContent = 'Credit memo endpoint will appear here once generated.';
-        return;
-      }
+      if (!state.memo) return;
       if (state.activeTab === 'officer') {
-        body.textContent = state.memo.officer_memo || 'No memo available.';
+        body.dir = 'ltr';
+        body.textContent = state.memo.officer_memo || '';
       } else {
-        const exp = state.memo.owner_explanations || {};
-        body.textContent = exp[state.activeLang] || exp.en || 'No explanation available.';
+        const langMeta = (window.EASYLOAN_LANGUAGES || []).find((l) => l.code === state.lang) || { dir: 'ltr' };
+        body.dir = langMeta.dir || 'ltr';
+        body.textContent = state.memo.owner_explanation || (state.memo.owner_explanations || {})[state.lang] || (state.memo.owner_explanations || {}).en || '';
       }
-      const modeLabel = state.memo.mode === 'live'
-        ? `Generated via Gemini (${state.memo.model})`
-        : 'Generated via deterministic fallback (no GEMINI_API_KEY set)';
-      note.textContent = modeLabel;
+      $('memoSourceNote').textContent = state.memo.mode === 'live'
+        ? `Gemini · ${state.memo.model}`
+        : `Fallback · ${state.memo.model}`;
     }
 
     async function fetchMemo(result) {
-      $('memoBody').textContent = 'Generating credit memo and Telugu / Hindi / English explanations...';
-      try {
-        const resp = await fetch('/api/memo', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ engine_output: result }),
-        });
-        if (!resp.ok) {
-          state.memo = {
-            mode: 'fallback',
-            officer_memo: `Score: ${result.total_score}/100 (${result.status})\n${result.decision_summary}`,
-            owner_explanations: { en: result.decision_summary },
-          };
-        } else {
-          state.memo = await resp.json();
-        }
-        renderMemo();
-      } catch (e) {
-        state.memo = {
-          mode: 'fallback',
-          officer_memo: `Score: ${result.total_score}/100 (${result.status})\n${result.decision_summary}`,
-          owner_explanations: { en: result.decision_summary },
-        };
-        renderMemo();
-      }
-    }
-
-    async function selectDemo(demoId) {
-      showError('');
-      state.activeDemoId = demoId;
-      renderDemos();
-      try {
-        const resp = await fetch('/api/score', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ demo_id: demoId }),
-        });
-        if (!resp.ok) throw new Error('Failed to score selected demo business.');
-        const res = await resp.json();
-        renderResult(res);
-        await fetchMemo(res);
-      } catch (e) {
-        showError(e.message || 'Error scoring business.');
-      }
-    }
-
-    function updateFileChips() {
-      const box = $('fileChips');
-      box.innerHTML = '';
-      state.selectedFiles.forEach((f) => {
-        const chip = document.createElement('span');
-        chip.className = 'file-chip';
-        chip.textContent = f.name;
-        box.appendChild(chip);
+      $('memoBody').textContent = t('memo_loading');
+      const resp = await fetch('/api/memo', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ engine_output: result, language: state.lang }),
       });
-      $('analyzeBtn').disabled = state.selectedFiles.length === 0;
+      state.memo = await resp.json();
+      renderMemo();
+    }
+
+    async function selectDemo(id) {
+      showError('errorToast', '');
+      state.activeDemoId = id;
+      state.activeBusinessData = null;
+      renderDemos();
+      const resp = await fetch('/api/score', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ demo_id: id }),
+      });
+      const res = await resp.json();
+      renderResult(res);
+      await fetchMemo(res);
     }
 
     async function analyzeUploads() {
       if (!state.selectedFiles.length) return;
-      showError('');
+      showError('errorToast', '');
       $('analyzeBtn').disabled = true;
-      $('analyzeBtn').textContent = 'Extracting...';
+      $('analyzeBtn').textContent = t('btn_extracting');
       try {
         const fd = new FormData();
         state.selectedFiles.forEach((f) => fd.append('files', f));
         const extResp = await fetch('/api/extract', { method: 'POST', body: fd });
-        if (!extResp.ok) {
-          const err = await extResp.json().catch(() => ({}));
-          throw new Error(err.detail || 'Document extraction endpoint returned an error.');
-        }
         const extData = await extResp.json();
+        state.activeDemoId = null;
+        state.activeBusinessData = extData.extracted || extData;
+        renderDemos();
         const scoreResp = await fetch('/api/score', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(extData.extracted || extData),
+          body: JSON.stringify(state.activeBusinessData),
         });
-        if (!scoreResp.ok) throw new Error('Scoring extracted data failed.');
         const res = await scoreResp.json();
-        state.activeDemoId = null;
-        renderDemos();
         renderResult(res);
         await fetchMemo(res);
       } catch (e) {
-        showError(e.message || 'Upload analysis failed.');
+        showError('errorToast', e.message || 'Upload error');
       } finally {
         $('analyzeBtn').disabled = state.selectedFiles.length === 0;
-        $('analyzeBtn').textContent = 'Extract & Score';
+        $('analyzeBtn').textContent = t('btn_analyze');
       }
+    }
+
+    async function submitApplication() {
+      const payload = state.activeDemoId
+        ? { demo_id: state.activeDemoId, language: state.lang, owner_notes: $('ownerNotesInput').value }
+        : { business_data: state.activeBusinessData, language: state.lang, owner_notes: $('ownerNotesInput').value };
+      if (!payload.demo_id && !payload.business_data) return;
+      const resp = await fetch('/api/applications', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const rec = await resp.json();
+      const ok = $('submitOk');
+      ok.textContent = `${t('submit_ok')} ${rec.id} (${rec.business_name})`;
+      ok.classList.add('show');
+    }
+
+    function renderBarChart(containerId, dataObj, formatter, accentKeys = []) {
+      const el = $(containerId);
+      el.innerHTML = '';
+      const entries = Object.entries(dataObj || {});
+      const maxVal = Math.max(1, ...entries.map(([, v]) => Number(v || 0)));
+      entries.forEach(([k, v]) => {
+        const row = document.createElement('div'); row.className = 'chart-row';
+        const lbl = document.createElement('span'); lbl.className = 'chart-lbl'; lbl.textContent = k;
+        const bg = document.createElement('div'); bg.className = 'chart-bar-bg';
+        const fg = document.createElement('div'); fg.className = 'chart-bar-fg' + (accentKeys.includes(k) ? ' accent' : '');
+        fg.style.width = `${(Number(v || 0) / maxVal) * 100}%`;
+        bg.appendChild(fg);
+        const val = document.createElement('span'); val.className = 'chart-val'; val.textContent = formatter ? formatter(v) : String(v);
+        row.append(lbl, bg, val);
+        el.appendChild(row);
+      });
+    }
+
+    function selectManagerApp(appId) {
+      state.selectedAppId = appId;
+      const rec = state.applications.find((a) => a.id === appId);
+      if (!rec) return;
+      const eo = rec.engine_output;
+      $('selectedAppSummary').textContent = `${rec.business_name} · ${eo.total_score}/100 · ${rec.queue_status} (${rec.label})`;
+      const audit = $('auditList');
+      audit.innerHTML = '';
+      (rec.audit_trail || []).slice().reverse().forEach((entry) => {
+        const li = document.createElement('li');
+        const head = document.createElement('strong'); head.textContent = `${entry.action} — ${entry.actor}`;
+        const note = document.createElement('div'); note.textContent = entry.note;
+        const meta = document.createElement('div'); meta.className = 'audit-meta'; meta.textContent = entry.timestamp;
+        li.append(head, note, meta);
+        audit.appendChild(li);
+      });
+    }
+
+    async function loadManagerData() {
+      const [anResp, appsResp] = await Promise.all([fetch('/api/analytics'), fetch('/api/applications')]);
+      const an = await anResp.json();
+      const appsData = await appsResp.json();
+      state.applications = appsData.applications || [];
+
+      const kpis = [
+        [t('kpi_received'), an.total_received, false],
+        [t('kpi_approved'), an.approved_count, false],
+        [t('kpi_conditional'), an.conditional_count, false],
+        [t('kpi_held'), an.held_count, true],
+        [t('kpi_avg_score'), an.avg_score, false],
+        [t('kpi_total_val'), an.total_recommended_loan_display, false],
+      ];
+      const kg = $('kpiGrid'); kg.innerHTML = '';
+      kpis.forEach(([lbl, val, isAcc]) => {
+        const c = document.createElement('div'); c.className = 'kpi-card';
+        const v = document.createElement('div'); v.className = 'kpi-val' + (isAcc ? ' accent' : ''); v.textContent = String(val);
+        const l = document.createElement('div'); l.className = 'kpi-lbl'; l.textContent = lbl;
+        c.append(v, l); kg.appendChild(c);
+      });
+
+      renderBarChart('chartScoreDist', an.score_distribution, null, ['0-39']);
+      renderBarChart('chartRiskMix', an.portfolio_risk_mix, null, ['HOLD', 'VERY_HIGH']);
+      renderBarChart('chartLang', an.language_counts, null, []);
+      renderBarChart('chartBand', an.avg_amount_by_score_band, (v) => fmtINR(v), []);
+      renderBarChart('chartHeldReasons', an.held_reasons, null, Object.keys(an.held_reasons || {}));
+
+      const mf = $('mismatchFlagsBox'); mf.innerHTML = '';
+      (an.mismatch_flags || []).forEach((f) => {
+        const div = document.createElement('div');
+        div.className = 'hold-banner';
+        div.style.marginBottom = '8px';
+        div.innerHTML = `<strong>${f.business_name} · ${Math.round(f.mismatch_pct)}% mismatch</strong>Score ${f.score}/100 · Status: ${f.status}`;
+        mf.appendChild(div);
+      });
+
+      const qb = $('queueBody'); qb.innerHTML = '';
+      state.applications.forEach((a) => {
+        const eo = a.engine_output;
+        const tr = document.createElement('tr');
+        const tdB = document.createElement('td');
+        const bn = document.createElement('strong'); bn.textContent = a.business_name;
+        const bl = document.createElement('div'); bl.style.fontSize = '11px'; bl.style.color = '#595959'; bl.textContent = `${a.label} · ${a.language}`;
+        tdB.append(bn, bl);
+        const tdS = document.createElement('td'); tdS.textContent = `${eo.total_score}/100`;
+        const tdA = document.createElement('td'); tdA.textContent = eo.loan_recommendation ? eo.loan_recommendation.recommended_amount_display : '—';
+        const tdM = document.createElement('td'); tdM.textContent = `${Math.round(eo.gst_bank_mismatch_pct)}%`;
+        if (eo.held) { tdM.style.color = '#C7302B'; tdM.style.fontWeight = '700'; }
+        const tdSt = document.createElement('td');
+        const stB = document.createElement('span'); stB.className = 'doc-status ' + (a.queue_status === 'HOLD' || a.queue_status === 'REJECTED' ? 'review' : (a.queue_status === 'APPROVED' ? 'verified' : ''));
+        stB.textContent = a.queue_status;
+        tdSt.appendChild(stB);
+        const tdAct = document.createElement('td');
+        const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn btn-outline'; btn.style.padding = '4px 10px';
+        btn.textContent = t('btn_review');
+        btn.onclick = () => selectManagerApp(a.id);
+        tdAct.appendChild(btn);
+        tr.append(tdB, tdS, tdA, tdM, tdSt, tdAct);
+        qb.appendChild(tr);
+      });
+
+      if (!state.selectedAppId && state.applications.length) selectManagerApp(state.applications[0].id);
+      else if (state.selectedAppId) selectManagerApp(state.selectedAppId);
+    }
+
+    async function submitManagerDecision(decision) {
+      showError('mgrError', '');
+      if (!state.selectedAppId) return;
+      const reason = $('decisionReason').value.trim();
+      if (!reason) { showError('mgrError', t('decision_reason_ph')); return; }
+      const resp = await fetch(`/api/applications/${encodeURIComponent(state.selectedAppId)}/decision`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ decision, reason, manager_name: 'Branch Manager' }),
+      });
+      if (!resp.ok) {
+        const err = await resp.json().catch(() => ({}));
+        showError('mgrError', err.detail || 'Error');
+        return;
+      }
+      $('decisionReason').value = '';
+      await loadManagerData();
     }
 
     async function init() {
-      try {
-        const [hResp, dResp] = await Promise.all([fetch('/health'), fetch('/api/demos')]);
-        const h = await hResp.json();
-        const pill = $('modePill');
-        if (h.gemini_configured) {
-          pill.classList.add('live');
-          $('modeText').textContent = `Gemini Live · ${h.gemini_model}`;
-        } else {
-          $('modeText').textContent = 'Demo Mode · No API Key';
-        }
-        const d = await dResp.json();
-        state.demos = d.demos || [];
-        renderDemos();
-        if (state.demos.length) {
-          await selectDemo(state.demos[0].id);
-        }
-      } catch (e) {
-        showError('Could not connect to EasyLoan AI backend.');
-      }
+      initLangPicker();
+      applyTranslations();
+      const [hResp, dResp] = await Promise.all([fetch('/health'), fetch('/api/demos')]);
+      state.health = await hResp.json();
+      const pill = $('modePill');
+      if (state.health.gemini_configured) pill.classList.add('live');
+      const d = await dResp.json();
+      state.demos = d.demos || [];
+      applyTranslations();
+      renderDemos();
+      if (state.demos.length) await selectDemo(state.demos[0].id);
     }
 
-    // Wire events
-    $('browseBtn').addEventListener('click', (e) => {
-      e.stopPropagation();
-      $('fileInput').click();
-    });
+    $('roleOwnerBtn').addEventListener('click', () => setRole('owner'));
+    $('roleManagerBtn').addEventListener('click', () => setRole('manager'));
+    $('browseBtn').addEventListener('click', (e) => { e.stopPropagation(); $('fileInput').click(); });
     $('uploadBox').addEventListener('click', () => $('fileInput').click());
-    $('uploadBox').addEventListener('dragover', (e) => {
-      e.preventDefault();
-      $('uploadBox').classList.add('dragover');
-    });
+    $('uploadBox').addEventListener('dragover', (e) => { e.preventDefault(); $('uploadBox').classList.add('dragover'); });
     $('uploadBox').addEventListener('dragleave', () => $('uploadBox').classList.remove('dragover'));
     $('uploadBox').addEventListener('drop', (e) => {
-      e.preventDefault();
-      $('uploadBox').classList.remove('dragover');
+      e.preventDefault(); $('uploadBox').classList.remove('dragover');
       state.selectedFiles = Array.from(e.dataTransfer.files || []);
-      updateFileChips();
+      const chips = $('fileChips'); chips.innerHTML = '';
+      state.selectedFiles.forEach((f) => { const c = document.createElement('span'); c.className = 'file-chip'; c.textContent = f.name; chips.appendChild(c); });
+      $('analyzeBtn').disabled = state.selectedFiles.length === 0;
     });
     $('fileInput').addEventListener('change', (e) => {
       state.selectedFiles = Array.from(e.target.files || []);
-      updateFileChips();
+      const chips = $('fileChips'); chips.innerHTML = '';
+      state.selectedFiles.forEach((f) => { const c = document.createElement('span'); c.className = 'file-chip'; c.textContent = f.name; chips.appendChild(c); });
+      $('analyzeBtn').disabled = state.selectedFiles.length === 0;
     });
-    $('analyzeBtn').addEventListener('click', (e) => {
-      e.stopPropagation();
-      analyzeUploads();
-    });
-    $('regenMemoBtn').addEventListener('click', () => {
-      if (state.currentResult) fetchMemo(state.currentResult);
-    });
+    $('analyzeBtn').addEventListener('click', (e) => { e.stopPropagation(); analyzeUploads(); });
+    $('submitAppBtn').addEventListener('click', submitApplication);
+    $('regenMemoBtn').addEventListener('click', () => { if (state.currentResult) fetchMemo(state.currentResult); });
     document.querySelectorAll('[data-tab]').forEach((btn) => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('[data-tab]').forEach((b) => b.classList.remove('active'));
@@ -1130,14 +1118,9 @@
         renderMemo();
       });
     });
-    document.querySelectorAll('[data-lang]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('[data-lang]').forEach((b) => b.classList.remove('active'));
-        btn.classList.add('active');
-        state.activeLang = btn.dataset.lang;
-        renderMemo();
-      });
-    });
+    $('mgrApproveBtn').addEventListener('click', () => submitManagerDecision('APPROVED'));
+    $('mgrHoldBtn').addEventListener('click', () => submitManagerDecision('HOLD'));
+    $('mgrRejectBtn').addEventListener('click', () => submitManagerDecision('REJECTED'));
 
     init();
   </script>

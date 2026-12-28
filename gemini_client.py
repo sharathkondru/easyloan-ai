@@ -18,6 +18,22 @@ from demo_data import get_demo_by_id
 
 DEFAULT_GEMINI_MODEL = "gemini-3.8-flash"
 
+SUPPORTED_LANGUAGE_NAMES: Dict[str, str] = {
+    "en": "English (Latin script)",
+    "hi": "Hindi (Devanagari script)",
+    "te": "Telugu (Telugu script)",
+    "ta": "Tamil (Tamil script)",
+    "kn": "Kannada (Kannada script)",
+    "ml": "Malayalam (Malayalam script)",
+    "mr": "Marathi (Devanagari script)",
+    "bn": "Bengali (Bengali script)",
+    "gu": "Gujarati (Gujarati script)",
+    "pa": "Punjabi (Gurmukhi script)",
+    "or": "Odia (Odia script)",
+    "as": "Assamese (Assamese/Bengali script)",
+    "ur": "Urdu (Perso-Arabic Nastaliq/RTL script)",
+}
+
 # Strict JSON Schema for structured document extraction with page citations
 EXTRACTION_JSON_SCHEMA: Dict[str, Any] = {
     "type": "object",
@@ -272,6 +288,7 @@ def _format_inr_simple(amount: float) -> str:
 def _synthetic_memo_fallback(
     engine_output: Dict[str, Any],
     warning: Optional[str] = None,
+    language: str = "en",
 ) -> Dict[str, Any]:
     name = engine_output.get("business_name", "Business")
     sector = engine_output.get("sector", "MSME")
@@ -285,6 +302,7 @@ def _synthetic_memo_fallback(
     flags = engine_output.get("flags", [])
     rec = engine_output.get("loan_recommendation")
     synthetic_note = " [SYNTHETIC DEMO]" if engine_output.get("is_synthetic") else ""
+    lang = language if language in SUPPORTED_LANGUAGE_NAMES else "en"
 
     factor_lines = []
     for f in factors:
@@ -304,30 +322,99 @@ def _synthetic_memo_fallback(
             "2. Collect any additional bank accounts not included in the initial upload.\n"
             "3. Re-run deterministic scoring after reconciliation is verified."
         )
-        en_owner = (
-            f"Hello {name} team,\n\n"
-            f"Your EasyLoan AI assessment score is {score}/100, and your application is currently on HOLD for verification. "
-            f"Our system noticed a {mismatch}% difference between your GST sales and bank deposits (above our 25% check limit). "
-            "Please note: this is only a verification check, NOT proof of fraud.\n\n"
-            "Because the file is on hold, no loan amount is recommended right now. "
-            "To move forward, please share any other business bank account statements or a brief GST-to-bank reconciliation note."
-        )
-        hi_owner = (
-            f"नमस्ते {name},\n\n"
-            f"आपका EasyLoan AI स्कोर {score}/100 है और आपका आवेदन अभी सत्यापन के लिए HOLD (रोका गया) है। "
-            f"आपके GST बिक्री और बैंक जमा में {mismatch}% का अंतर पाया गया है (जो हमारी 25% सीमा से अधिक है)। "
-            "कृपया ध्यान दें: यह केवल सत्यापन का संकेत है, धोखाधड़ी का प्रमाण नहीं है।\n\n"
-            "जांच पूरी होने तक कोई ऋण राशि की सिफारिश नहीं की गई है। "
-            "कृपया अपने अन्य बैंक खाते के स्टेटमेंट या GST-बैंक मिलान का विवरण साझा करें ताकि हम आगे बढ़ सकें।"
-        )
-        te_owner = (
-            f"నమస్కారం {name},\n\n"
-            f"మీ EasyLoan AI స్కోర్ {score}/100 మరియు మీ దరఖాస్తు ప్రస్తుతం పరిశీలన కోసం HOLD (నిలిపివేత) లో ఉంది. "
-            f"మీ GST అమ్మకాలు మరియు బ్యాంక్ డిపాజిట్ల మధ్య {mismatch}% తేడా కనిపించింది (మా 25% పరిమితి కంటే ఎక్కువ). "
-            "దయచేసి గమనించండి: ఇది కేవలం పరిశీలన కోసం వేసిన గుర్తు మాత్రమే, మోసానికి ఆధారం కాదు.\n\n"
-            "పరిశీలన పూర్తయ్యే వరకు ఎలాంటి రుణ మొత్తం సూచించబడదు. "
-            "దయచేసి మీ ఇతర వ్యాపార బ్యాంక్ స్టేట్‌మెంట్లు లేదా GST-బ్యాంక్ సరిపోలిక వివరాలు అందించండి."
-        )
+        explanations = {
+            "en": (
+                f"Hello {name},\n\n"
+                f"Your EasyLoan AI score is {score}/100, and your application is on HOLD for verification. "
+                f"Our check found a {mismatch}% gap between your GST sales and bank deposits (above the 25% threshold). "
+                "This is only a verification flag, NOT proof of fraud.\n\n"
+                "No loan amount is recommended while held. Please share any other business bank statements or a GST-bank reconciliation note."
+            ),
+            "hi": (
+                f"नमस्ते {name},\n\n"
+                f"आपका EasyLoan AI स्कोर {score}/100 है और आपका आवेदन सत्यापन के लिए HOLD (रोका गया) है। "
+                f"GST बिक्री और बैंक जमा में {mismatch}% का अंतर पाया गया है (25% सीमा से अधिक)। "
+                "यह केवल सत्यापन का संकेत है, धोखाधड़ी का प्रमाण नहीं है।\n\n"
+                "HOLD के दौरान कोई ऋण राशि सुझाई नहीं गई है। कृपया अन्य बैंक स्टेटमेंट या GST-बैंक मिलान विवरण साझा करें।"
+            ),
+            "te": (
+                f"నమస్కారం {name},\n\n"
+                f"మీ EasyLoan AI స్కోర్ {score}/100 మరియు మీ దరఖాస్తు పరిశీలన కోసం HOLD (నిలిపివేత) లో ఉంది. "
+                f"GST అమ్మకాలు మరియు బ్యాంక్ డిపాజిట్ల మధ్య {mismatch}% తేడా ఉంది (25% పరిమితి కంటే ఎక్కువ). "
+                "ఇది కేవలం పరిశీలన గుర్తు మాత్రమే, మోసానికి ఆధారం కాదు.\n\n"
+                "పరిశీలన పూర్తయ్యే వరకు రుణ మొత్తం సూచించబడదు. దయచేసి ఇతర బ్యాంక్ స్టేట్‌మెంట్లు లేదా GST-బ్యాంక్ సరిపోలిక వివరాలు పంపండి."
+            ),
+            "ta": (
+                f"வணக்கம் {name},\n\n"
+                f"உங்கள் EasyLoan AI மதிப்பெண் {score}/100. உங்கள் விண்ணப்பம் சரிபார்ப்புக்காக HOLD நிலையில் உள்ளது. "
+                f"GST விற்பனைக்கும் வங்கி வைப்புக்கும் இடையே {mismatch}% வித்தியாசம் உள்ளது (25% வரம்புக்கு மேல்). "
+                "இது சரிபார்ப்புக் குறிப்பு மட்டுமே; மோசடிக்கான ஆதாரம் அல்ல.\n\n"
+                "HOLD நிலையில் கடன் தொகை பரிந்துரைக்கப்படாது. மற்ற வங்கி அறிக்கைகளைப் பகிரவும்."
+            ),
+            "kn": (
+                f"ನಮಸ್ಕಾರ {name},\n\n"
+                f"ನಿಮ್ಮ EasyLoan AI ಸ್ಕೋರ್ {score}/100. ನಿಮ್ಮ ಅರ್ಜಿ ಪರಿಶೀಲನೆಗಾಗಿ HOLD ನಲ್ಲಿದೆ. "
+                f"GST ಮಾರಾಟ ಮತ್ತು ಬ್ಯಾಂಕ್ ಠೇವಣಿಗಳ ನಡುವೆ {mismatch}% ವ್ಯತ್ಯಾಸವಿದೆ (25% ಮಿತಿಗಿಂತ ಹೆಚ್ಚು). "
+                "ಇದು ಪರಿಶೀಲನಾ ಸೂಚನೆ ಮಾತ್ರ, ವಂಚನೆಯ ಪುರಾವೆಯಲ್ಲ.\n\n"
+                "HOLD ಅವಧಿಯಲ್ಲಿ ಸಾಲದ ಮೊತ್ತವನ್ನು ಶಿಫಾರಸು ಮಾಡುವುದಿಲ್ಲ. ದಯವಿಟ್ಟು ಇತರ ಬ್ಯಾಂಕ್ ಸ್ಟೇಟ್‌ಮೆಂಟ್‌ಗಳನ್ನು ಹಂಚಿಕೊಳ್ಳಿ."
+            ),
+            "ml": (
+                f"നമസ്കാരം {name},\n\n"
+                f"നിങ്ങളുടെ EasyLoan AI സ്കോർ {score}/100 ആണ്. അപേക്ഷ പരിശോധനയ്ക്കായി HOLD ചെയ്തിരിക്കുന്നു. "
+                f"GST വിൽപ്പനയും ബാങ്ക് നിക്ഷേപവും തമ്മിൽ {mismatch}% വ്യത്യാസമുണ്ട് (25% പരിധിക്ക് മുകളിൽ). "
+                "ഇത് ഒരു പരിശോധനാ സൂചന മാത്രമാണ്, തട്ടിപ്പിന്റെ തെളിവല്ല.\n\n"
+                "HOLD സമയത്ത് വായ്പാ തുക നിർദ്ദേശിക്കുന്നില്ല. മറ്റ് ബാങ്ക് സ്റ്റേറ്റ്മെന്റുകൾ പങ്കിടുക."
+            ),
+            "mr": (
+                f"नमस्कार {name},\n\n"
+                f"तुमचा EasyLoan AI स्कोर {score}/100 आहे आणि अर्ज पडताळणीसाठी HOLD वर आहे. "
+                f"GST विक्री आणि बँक ठेवींमध्ये {mismatch}% तफावत आहे (25% मर्यादेपेक्षा जास्त). "
+                "हे फक्त पडताळणीचे चिन्ह आहे, फसवणुकीचा पुरावा नाही.\n\n"
+                "HOLD दरम्यान कोणतीही कर्ज रक्कम सुचवली जाणार नाही. कृपया इतर बँक स्टेटमेंट शेअर करा."
+            ),
+            "bn": (
+                f"নমস্কার {name},\n\n"
+                f"আপনার EasyLoan AI স্কোর {score}/100 এবং আবেদনটি যাচাইয়ের জন্য HOLD অবস্থায় আছে। "
+                f"GST বিক্রয় ও ব্যাংক জমার মধ্যে {mismatch}% পার্থক্য রয়েছে (25% সীমার বেশি)। "
+                "এটি শুধুমাত্র যাচাইয়ের চিহ্ন, প্রতারণার প্রমাণ নয়।\n\n"
+                "HOLD থাকাকালীন কোনো ঋণের পরিমাণ সুপারিশ করা হবে না। অনুগ্রহ করে অন্যান্য ব্যাংক স্টেটমেন্ট জমা দিন।"
+            ),
+            "gu": (
+                f"નમસ્તે {name},\n\n"
+                f"તમારો EasyLoan AI સ્કોર {score}/100 છે અને અરજી ચકાસણી માટે HOLD પર છે. "
+                f"GST વેચાણ અને બેંક ડિપોઝિટ વચ્ચે {mismatch}% તફાવત છે (25% મર્યાદાથી વધુ). "
+                "આ માત્ર ચકાસણીનું ચિહ્ન છે, છેતરપિંડીનો પુરાવો નથી.\n\n"
+                "HOLD દરમિયાન કોઈ લોન રકમની ભલામણ કરવામાં આવતી નથી. કૃપા કરીને અન્ય બેંક સ્ટેટમેન્ટ શેર કરો."
+            ),
+            "pa": (
+                f"ਸਤ ਸ੍ਰੀ ਅਕਾਲ {name},\n\n"
+                f"ਤੁਹਾਡਾ EasyLoan AI ਸਕੋਰ {score}/100 ਹੈ ਅਤੇ ਅਰਜ਼ੀ ਜਾਂਚ ਲਈ HOLD ਉੱਤੇ ਹੈ। "
+                f"GST ਵਿਕਰੀ ਅਤੇ ਬੈਂਕ ਜਮ੍ਹਾਂ ਵਿੱਚ {mismatch}% ਅੰਤਰ ਹੈ (25% ਹੱਦ ਤੋਂ ਵੱਧ)। "
+                "ਇਹ ਸਿਰਫ਼ ਜਾਂਚ ਦਾ ਸੰਕੇਤ ਹੈ, ਧੋਖਾਧੜੀ ਦਾ ਸਬੂਤ ਨਹੀਂ।\n\n"
+                "HOLD ਦੌਰਾਨ ਕੋਈ ਲੋਨ ਰਕਮ ਸੁਝਾਈ ਨਹੀਂ ਜਾਂਦੀ। ਕਿਰਪਾ ਕਰਕੇ ਹੋਰ ਬੈਂਕ ਸਟੇਟਮੈਂਟਾਂ ਸਾਂਝੀਆਂ ਕਰੋ।"
+            ),
+            "or": (
+                f"ନମସ୍କାର {name},\n\n"
+                f"ଆପଣଙ୍କ EasyLoan AI ସ୍କୋର {score}/100 ଏବଂ ଆବେଦନ ଯାଞ୍ଚ ପାଇଁ HOLD ଅଛି। "
+                f"GST ବିକ୍ରୟ ଏବଂ ବ୍ୟାଙ୍କ ଜମା ମଧ୍ୟରେ {mismatch}% ପାର୍ଥକ୍ୟ ଅଛି (25% ସୀମାରୁ ଅଧିକ)। "
+                "ଏହା କେବଳ ଯାଞ୍ଚର ସଙ୍କେତ, ଠକେଇର ପ୍ରମାଣ ନୁହେଁ।\n\n"
+                "HOLD ସମୟରେ କୌଣସି ଋଣ ପରିମାଣ ସୁପାରିଶ କରାଯାଏ ନାହିଁ। ଦୟାକରି ଅନ୍ୟ ବ୍ୟାଙ୍କ ଷ୍ଟେଟମେଣ୍ଟ ଦିଅନ୍ତୁ।"
+            ),
+            "as": (
+                f"নমস্কাৰ {name},\n\n"
+                f"আপোনাৰ EasyLoan AI স্ক'ৰ {score}/100 আৰু আবেদন পৰীক্ষাৰ বাবে HOLD ত আছে। "
+                f"GST বিক্ৰী আৰু বেংক জমাৰ মাজত {mismatch}% পাৰ্থক্য আছে (25% সীমাৰ ওপৰত)। "
+                "এইটো কেৱল পৰীক্ষাৰ সংকেত, প্ৰতাৰণাৰ প্ৰমাণ নহয়।\n\n"
+                "HOLD অৱস্থাত কোনো ঋণৰ পৰিমাণ প্ৰস্তাৱ কৰা নহয়। অনুগ্ৰহ কৰি অন্যান্য বেংক ষ্টেটমেণ্ট শ্বেয়াৰ কৰক।"
+            ),
+            "ur": (
+                f"السلام علیکم {name}،\n\n"
+                f"آپ کا EasyLoan AI اسکور {score}/100 ہے اور آپ کی درخواست تصدیق کے لیے HOLD پر ہے۔ "
+                f"GST فروخت اور بینک ڈپازٹس میں {mismatch}% فرق پایا گیا ہے (25% حد سے زیادہ)۔ "
+                "یہ صرف تصدیق کا اشارہ ہے، دھوکہ دہی کا ثبوت نہیں ہے۔\n\n"
+                "HOLD کے دوران کوئی قرض کی رقم تجویز نہیں کی جاتی۔ براہ کرم دیگر بینک اسٹیٹمنٹس فراہم کریں۔"
+            ),
+        }
     elif rec:
         amt = rec.get("recommended_amount_display", _format_inr_simple(rec.get("recommended_amount", 0)))
         tenure = rec.get("tenure_months")
@@ -343,27 +430,99 @@ def _synthetic_memo_fallback(
             "2. Confirm NACH mandate and original bank statement download.\n"
             "3. Final pricing and sanction remain subject to lender credit policy."
         )
-        en_owner = (
-            f"Hello {name} team,\n\n"
-            f"Good news! Your EasyLoan AI underwriting score is {score}/100 ({status}). "
-            f"Based on your verified monthly surplus of {surplus}, you may be eligible for up to {amt} "
-            f"for {tenure} months at an illustrative {rate:g}% p.a. (estimated EMI {emi}/month).\n\n"
-            "Next step: share KYC documents and complete lender verification to confirm your final offer."
-        )
-        hi_owner = (
-            f"नमस्ते {name},\n\n"
-            f"आपका EasyLoan AI स्कोर {score}/100 ({status}) है। "
-            f"आपके सत्यापित मासिक अधिशेष ({surplus}) के आधार पर, आप {tenure} महीनों के लिए {amt} तक के ऋण के पात्र हो सकते हैं "
-            f"(उदाहरण ब्याज दर {rate:g}% प्रति वर्ष, अनुमानित EMI {emi}/माह)।\n\n"
-            "अगला कदम: अंतिम प्रस्ताव की पुष्टि के लिए कृपया KYC दस्तावेज़ साझा करें और बैंक सत्यापन पूरा करें।"
-        )
-        te_owner = (
-            f"నమస్కారం {name},\n\n"
-            f"మీ EasyLoan AI స్కోర్ {score}/100 ({status}). "
-            f"మీ ధృవీకరించబడిన నెలవారీ మిగులు ({surplus}) ఆధారంగా, మీరు {tenure} నెలలకు {amt} వరకు రుణానికి అర్హులు కావచ్చు "
-            f"(ఉదాహరణ వడ్డీ రేటు సంవత్సరానికి {rate:g}%, అంచనా EMI నెలకి {emi}).\n\n"
-            "తదుపరి దశ: తుది ఆఫర్ నిర్ధారణ కోసం మీ KYC పత్రాలను సమర్పించి ధృవీకరణ పూర్తి చేయండి."
-        )
+        explanations = {
+            "en": (
+                f"Hello {name},\n\n"
+                f"Your EasyLoan AI score is {score}/100 ({status}). "
+                f"Based on your verified monthly surplus of {surplus}, you may be eligible for up to {amt} "
+                f"for {tenure} months at illustrative {rate:g}% p.a. (estimated EMI {emi}/month).\n\n"
+                "Next step: submit KYC documents and complete lender verification."
+            ),
+            "hi": (
+                f"नमस्ते {name},\n\n"
+                f"आपका EasyLoan AI स्कोर {score}/100 ({status}) है। "
+                f"सत्यापित मासिक अधिशेष {surplus} के आधार पर आप {tenure} महीनों के लिए {amt} तक के ऋण के पात्र हो सकते हैं "
+                f"(उदाहरण दर {rate:g}% प्रति वर्ष, अनुमानित EMI {emi}/माह)।\n\n"
+                "अगला कदम: KYC दस्तावेज़ जमा करें और बैंक सत्यापन पूरा करें।"
+            ),
+            "te": (
+                f"నమస్కారం {name},\n\n"
+                f"మీ EasyLoan AI స్కోర్ {score}/100 ({status}). "
+                f"మీ ధృవీకరించబడిన నెలవారీ మిగులు {surplus} ఆధారంగా, మీరు {tenure} నెలలకు {amt} వరకు రుణానికి అర్హులు కావచ్చు "
+                f"(ఉదాహరణ వడ్డీ {rate:g}%, అంచనా EMI {emi}/నెల).\n\n"
+                "తదుపరి దశ: KYC పత్రాలను సమర్పించి బ్యాంక్ ధృవీకరణ పూర్తి చేయండి."
+            ),
+            "ta": (
+                f"வணக்கம் {name},\n\n"
+                f"உங்கள் EasyLoan AI மதிப்பெண் {score}/100 ({status}). "
+                f"மாதாந்திர உபரி {surplus} அடிப்படையில் {tenure} மாதங்களுக்கு {amt} வரை கடன் பெற தகுதியிருக்கலாம் "
+                f"(உதாரண வட்டி {rate:g}%, மதிப்பிடப்பட்ட EMI {emi}/மாதம்).\n\n"
+                "அடுத்த படி: KYC ஆவணங்களைச் சமர்ப்பித்து சரிபார்ப்பை முடிக்கவும்."
+            ),
+            "kn": (
+                f"ನಮಸ್ಕಾರ {name},\n\n"
+                f"ನಿಮ್ಮ EasyLoan AI ಸ್ಕೋರ್ {score}/100 ({status}). "
+                f"ಮಾಸಿಕ ಹೆಚ್ಚುವರಿ {surplus} ಆಧಾರದ ಮೇಲೆ {tenure} ತಿಂಗಳಿಗೆ {amt} ವರೆಗೆ ಸಾಲ ಪಡೆಯಬಹುದು "
+                f"(ಉದಾಹರಣೆ ಬಡ್ಡಿ {rate:g}%, ಅಂದಾಜು EMI {emi}/ತಿಂಗಳು).\n\n"
+                "ಮುಂದಿನ ಹಂತ: KYC ದಾಖಲೆಗಳನ್ನು ಸಲ್ಲಿಸಿ ಪರಿಶೀಲನೆ ಪೂರ್ಣಗೊಳಿಸಿ."
+            ),
+            "ml": (
+                f"നമസ്കാരം {name},\n\n"
+                f"നിങ്ങളുടെ EasyLoan AI സ്കോർ {score}/100 ({status}) ആണ്. "
+                f"പ്രതിമാസ മിച്ചം {surplus} അടിസ്ഥാനമാക്കി {tenure} മാസത്തേക്ക് {amt} വരെ വായ്പയ്ക്ക് അർഹതയുണ്ടാകാം "
+                f"(ഉദാഹരണ പലിശ {rate:g}%, EMI {emi}/മാസം).\n\n"
+                "അടുത്ത ഘട്ടം: KYC രേഖകൾ സമർപ്പിച്ച് പരിശോധന പൂർത്തിയാക്കുക."
+            ),
+            "mr": (
+                f"नमस्कार {name},\n\n"
+                f"तुमचा EasyLoan AI स्कोर {score}/100 ({status}) आहे. "
+                f"मासिक शिल्लक {surplus} च्या आधारे {tenure} महिन्यांसाठी {amt} पर्यंत कर्ज मिळू शकते "
+                f"(उदाहरण व्याज {rate:g}%, अंदाजे EMI {emi}/महिना).\n\n"
+                "पुढील पाऊल: KYC कागदपत्रे जमा करून पडताळणी पूर्ण करा."
+            ),
+            "bn": (
+                f"নমস্কার {name},\n\n"
+                f"আপনার EasyLoan AI স্কোর {score}/100 ({status})। "
+                f"মাসিক উদ্বৃত্ত {surplus}-এর ভিত্তিতে {tenure} মাসের জন্য {amt} পর্যন্ত ঋণের যোগ্য হতে পারেন "
+                f"(উদাহরণ সুদ {rate:g}%, আনুমানিক EMI {emi}/মাস)।\n\n"
+                "পরবর্তী ধাপ: KYC নথি জমা দিয়ে যাচাই সম্পূর্ণ করুন।"
+            ),
+            "gu": (
+                f"નમસ્તે {name},\n\n"
+                f"તમારો EasyLoan AI સ્કોર {score}/100 ({status}) છે. "
+                f"માસિક સરપ્લસ {surplus} ના આધારે {tenure} મહિના માટે {amt} સુધીની લોન માટે પાત્ર થઈ શકો છો "
+                f"(ઉદાહરણ વ્યાજ {rate:g}%, અંદાજિત EMI {emi}/મહિનો).\n\n"
+                "આગલું પગલું: KYC દસ્તાવેજો સબમિટ કરી ચકાસણી પૂર્ણ કરો."
+            ),
+            "pa": (
+                f"ਸਤ ਸ੍ਰੀ ਅਕਾਲ {name},\n\n"
+                f"ਤੁਹਾਡਾ EasyLoan AI ਸਕੋਰ {score}/100 ({status}) ਹੈ। "
+                f"ਮਾਸਿਕ ਬੱਚਤ {surplus} ਦੇ ਆਧਾਰ 'ਤੇ ਤੁਸੀਂ {tenure} ਮਹੀਨਿਆਂ ਲਈ {amt} ਤੱਕ ਦੇ ਲੋਨ ਦੇ ਯੋਗ ਹੋ ਸਕਦੇ ਹੋ "
+                f"(ਉਦਾਹਰਨ ਵਿਆਜ {rate:g}%, ਅੰਦਾਜ਼ਨ EMI {emi}/ਮਹੀਨਾ)।\n\n"
+                "ਅਗਲਾ ਕਦਮ: KYC ਦਸਤਾਵੇਜ਼ ਜਮ੍ਹਾਂ ਕਰਕੇ ਜਾਂਚ ਪੂਰੀ ਕਰੋ।"
+            ),
+            "or": (
+                f"ନମସ୍କାର {name},\n\n"
+                f"ଆପଣଙ୍କ EasyLoan AI ସ୍କୋର {score}/100 ({status})। "
+                f"ମାସିକ ଉଦ୍ବୃତ୍ତ {surplus} ଆଧାରରେ {tenure} ମାସ ପାଇଁ {amt} ପର୍ଯ୍ୟନ୍ତ ଋଣ ପାଇପାରନ୍ତି "
+                f"(ଉଦାହରଣ ସୁଧ {rate:g}%, ଆନୁମାନିକ EMI {emi}/ମାସ)।\n\n"
+                "ପରବର୍ତ୍ତୀ ପଦକ୍ଷେପ: KYC ଦସ୍ତାବିଜ ଦାଖଲ କରି ଯାଞ୍ଚ ସମ୍ପୂର୍ଣ୍ଣ କରନ୍ତୁ।"
+            ),
+            "as": (
+                f"নমস্কাৰ {name},\n\n"
+                f"আপোনাৰ EasyLoan AI স্ক'ৰ {score}/100 ({status})। "
+                f"মাহিলী অতিৰিক্ত ধন {surplus} ৰ ভিত্তিত {tenure} মাহৰ বাবে {amt} লৈকে ঋণৰ যোগ্য হ'ব পাৰে "
+                f"(উদাহৰণ সুদ {rate:g}%, আনুমানিক EMI {emi}/মাহ)।\n\n"
+                "পৰৱৰ্তী পদক্ষেপ: KYC নথি জমা দি পৰীক্ষা সম্পূৰ্ণ কৰক।"
+            ),
+            "ur": (
+                f"السلام علیکم {name}،\n\n"
+                f"آپ کا EasyLoan AI اسکور {score}/100 ({status}) ہے۔ "
+                f"ماہانہ بچت {surplus} کی بنیاد پر آپ {tenure} ماہ کے لیے {amt} تک قرض کے اہل ہو سکتے ہیں "
+                f"(مثالی شرح سود {rate:g}% سالانہ، اندازہ EMI {emi}/ماہ)۔\n\n"
+                "اگلا قدم: KYC دستاویزات جمع کروا کر تصدیق مکمل کریں۔"
+            ),
+        }
     else:
         decision_line = (
             f"{status} (Risk Band: {risk_band}) — Score {score}/100 is below minimum automated eligibility threshold."
@@ -372,21 +531,13 @@ def _synthetic_memo_fallback(
             "1. Share guidance on reducing cheque bounces and improving monthly cashflow buffer.\n"
             "2. Re-evaluate after 6 months of stabilized banking conduct."
         )
-        en_owner = (
-            f"Hello {name} team,\n\n"
-            f"Your EasyLoan AI score is {score}/100 ({status}). At this time, we cannot issue an automated loan offer. "
-            "Maintaining regular bank balances, avoiding cheque bounces, and lowering existing EMI burden can improve eligibility over time."
-        )
-        hi_owner = (
-            f"नमस्ते {name},\n\n"
-            f"आपका EasyLoan AI स्कोर {score}/100 ({status}) है। अभी हम स्वचालित ऋण प्रस्ताव जारी नहीं कर सकते। "
-            "नियमित बैंक बैलेंस बनाए रखने, चेक बाउंस से बचने और मौजूदा EMI का बोझ कम करने से आपकी पात्रता बेहतर होगी।"
-        )
-        te_owner = (
-            f"నమస్కారం {name},\n\n"
-            f"మీ EasyLoan AI స్కోర్ {score}/100 ({status}). ప్రస్తుతం స్వయంచాలక రుణ ఆఫర్ అందించలేకపోతున్నాము. "
-            "స్థిరమైన బ్యాంక్ బ్యాలెన్స్ నిర్వహించడం, చెక్ బౌన్స్ కాకుండా చూసుకోవడం మరియు ప్రస్తుత EMI భారం తగ్గించుకోవడం ద్వారా అర్హత మెరుగుపడుతుంది."
-        )
+        base_msg = {
+            "en": f"Hello {name},\n\nYour EasyLoan AI score is {score}/100 ({status}). An automated loan offer cannot be issued right now. Reducing cheque bounces and building a steadier monthly surplus will improve eligibility.",
+            "hi": f"नमस्ते {name},\n\nआपका EasyLoan AI स्कोर {score}/100 ({status}) है। अभी स्वचालित ऋण प्रस्ताव जारी नहीं हो सकता। चेक बाउंस कम करने और बेहतर मासिक अधिशेष बनाने से पात्रता सुधरेगी।",
+            "te": f"నమస్కారం {name},\n\nమీ EasyLoan AI స్కోర్ {score}/100 ({status}). ప్రస్తుతం స్వయంచాలక రుణ ఆఫర్ అందించలేకపోతున్నాము. చెక్ బౌన్స్ తగ్గించడం మరియు నెలవారీ మిగులు పెంచుకోవడం వల్ల అర్హత మెరుగుపడుతుంది.",
+            "ur": f"السلام علیکم {name}،\n\nآپ کا EasyLoan AI اسکور {score}/100 ({status}) ہے۔ فی الحال خودکار قرض پیشکش جاری نہیں ہو سکتی۔ چیک باؤنس کم کرنے اور بہتر ماہانہ بچت سے اہلیت بہتر ہو گی۔",
+        }
+        explanations = {code: base_msg.get(code, base_msg["en"]) for code in SUPPORTED_LANGUAGE_NAMES}
 
     officer_memo = (
         f"EASYLOAN AI — ONE-PAGE CREDIT MEMO{synthetic_note}\n"
@@ -409,30 +560,34 @@ def _synthetic_memo_fallback(
     result: Dict[str, Any] = {
         "mode": "synthetic_fallback",
         "model": get_model_name(),
+        "selected_language": lang,
         "officer_memo": officer_memo,
-        "owner_explanations": {
-            "en": en_owner,
-            "hi": hi_owner,
-            "te": te_owner,
-        },
+        "owner_explanation": explanations.get(lang, explanations["en"]),
+        "owner_explanations": explanations,
     }
     if warning:
         result["warning"] = warning
     return result
 
 
-def generate_credit_memo(engine_output: Dict[str, Any]) -> Dict[str, Any]:
-    """Generate a one-page loan officer credit memo and owner explanations (en/hi/te).
+def generate_credit_memo(
+    engine_output: Dict[str, Any],
+    language: str = "en",
+) -> Dict[str, Any]:
+    """Generate a one-page loan officer credit memo and owner explanation in any of 13 Indian languages.
 
     Uses ONLY `engine_output` produced by risk_engine.score_business().
     """
     api_key = get_api_key()
     model = get_model_name()
+    lang = language if language in SUPPORTED_LANGUAGE_NAMES else "en"
+    lang_label = SUPPORTED_LANGUAGE_NAMES[lang]
 
     if not api_key:
         return _synthetic_memo_fallback(
             engine_output,
             warning="GEMINI_API_KEY not set — returned deterministic multilingual fallback memo.",
+            language=lang,
         )
 
     try:
@@ -440,8 +595,28 @@ def generate_credit_memo(engine_output: Dict[str, Any]) -> Dict[str, Any]:
         from google.genai import types
 
         client = genai.Client(api_key=api_key)
+        dynamic_schema = {
+            "type": "object",
+            "properties": {
+                "officer_memo": {"type": "string"},
+                "owner_explanation": {"type": "string"},
+                "owner_explanations": {
+                    "type": "object",
+                    "properties": {
+                        "en": {"type": "string"},
+                        "hi": {"type": "string"},
+                        "te": {"type": "string"},
+                        lang: {"type": "string"},
+                    },
+                    "required": list(dict.fromkeys(["en", "hi", "te", lang])),
+                },
+            },
+            "required": ["officer_memo", "owner_explanation", "owner_explanations"],
+        }
         prompt = (
             f"{MEMO_SYSTEM_PROMPT}\n\n"
+            f"PRIMARY SELECTED OWNER LANGUAGE: {lang_label} (code: {lang}).\n"
+            "Always keep ALL digits in Latin script (0-9). Never use native Indic digits.\n\n"
             "DETERMINISTIC RISK ENGINE OUTPUT (SINGLE SOURCE OF TRUTH):\n"
             f"{json.dumps(engine_output, ensure_ascii=False, indent=2)}"
         )
@@ -450,19 +625,25 @@ def generate_credit_memo(engine_output: Dict[str, Any]) -> Dict[str, Any]:
             contents=prompt,
             config=types.GenerateContentConfig(
                 response_mime_type="application/json",
-                response_schema=MEMO_JSON_SCHEMA,
+                response_schema=dynamic_schema,
                 temperature=0.2,
             ),
         )
         payload = json.loads(response.text)
+        exps = payload.get("owner_explanations", {})
+        selected_text = payload.get("owner_explanation") or exps.get(lang) or exps.get("en", "")
+        exps[lang] = selected_text
         return {
             "mode": "live",
             "model": model,
+            "selected_language": lang,
             "officer_memo": payload.get("officer_memo", ""),
-            "owner_explanations": payload.get("owner_explanations", {}),
+            "owner_explanation": selected_text,
+            "owner_explanations": exps,
         }
     except Exception as exc:  # pragma: no cover - live API error fallback
         return _synthetic_memo_fallback(
             engine_output,
             warning=f"Live Gemini memo generation unavailable ({type(exc).__name__}); used deterministic fallback.",
+            language=lang,
         )

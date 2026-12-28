@@ -1,31 +1,21 @@
 # EasyLoan AI — Build Progress
 
-## Milestone 1: Skeleton, Deterministic Risk Engine & Tests ✅
-- Created project structure (`easyloan-ai/`), `.gitignore`, `requirements.txt`.
-- Implemented pure-Python `risk_engine.py` (zero LLM involvement in scoring):
-  - Weights: Cashflow Stability 25, Repayment Capacity 25, Customer Concentration 20, Banking Discipline 15, Documentation & Fraud Check 15 (Total 100).
-  - GST sales vs bank deposits mismatch > 25% triggers `HOLD` (verification flag, not proof of fraud) with no loan recommendation while held.
-  - Surplus-capped loan sizing using reducing-balance EMI at illustrative 14% p.a. (`50%` of verified monthly surplus, rounded down to nearest Rs 10,000); tenure bands `>=75` -> 36m, `>=55` -> 24m, `>=40` -> 18m.
-- Implemented `demo_data.py` with 5 labelled SYNTHETIC businesses:
-  - Sri Lakshmi Kirana: **88** -> **Rs 14.9 lakh / 36m**
-  - Ananya Textiles: **68** -> **24m**
-  - City Mobile Accessories: **64** -> **24m**
-  - Ravi Traders: **41** -> **Rs 80,000 / 18m**
-  - QuickDeals Wholesale: **62** -> **HELD** (GST Rs 55L vs bank Rs 31L, 44% mismatch)
-- Verified with `tests/test_risk_engine.py` (11/11 passing).
+## Phase 1 (v1) — Completed & Deployed ✅
+- Pure-Python deterministic risk engine (`risk_engine.py`, weights 25/25/20/15/15 = 100).
+- 5 synthetic demos (`demo_data.py`): Sri Lakshmi Kirana 88 (Rs 14.9 lakh/36m), Ananya Textiles 68, City Mobile Accessories 64, Ravi Traders 41 (Rs 80,000/18m), QuickDeals Wholesale 62 HELD (44% mismatch).
+- Deployed v1 to Cloud Run `asia-south1`.
 
-## Milestone 2: Minimalist Web UI & FastAPI ✅
-- Implemented `app.py` with `GET /`, `GET /health`, `GET /api/demos`, `POST /api/score`.
-- Built `static/index.html`: white minimalist UI, Inter font, black text, single `#C7302B` accent, EasyLoan AI logo with red spark, drag-and-drop upload box, 5 synthetic demo cards, SVG score ring, factor breakdown with `source_page` chips, memo panel with officer/owner tabs and EN / HI / TE toggle.
-- Verified Python compilation, HTML checklist, and 11/11 tests.
+## Phase 2 (v2) — Completed Locally ✅
+### P2-M1: Persistence Store & Government Document Checklist ✅
+- `store.py`: Firestore (when `FIRESTORE_ENABLED=true` & reachable) with automatic in-memory fallback. Seeds 5 canonical demos + 7 generated SYNTHETIC applications across Indian languages.
+- Timestamped audit trail on every score, submission, and manager decision (`APPROVED` / `HOLD` / `REJECTED` with required reason).
+- `documents.py`: 7-doc government checklist (PAN, GST REG-06, Udyam, 6m Bank Statement, ITR, Address Proof, Shop Licence) with strict ID masking (last 4 chars only).
 
-## Milestone 3: Gemini Extraction Schema & Fallback ✅
-- Implemented `gemini_client.py` with strict `EXTRACTION_JSON_SCHEMA` (requiring `source_page` for all 5 factors), env-only `GEMINI_API_KEY`, and `GEMINI_MODEL` default `gemini-3.8-flash`.
-- Wired `POST /api/extract` in `app.py` with file-count/size guards and no-key synthetic fallback.
-- Verified with `tests/test_gemini_client.py` + `tests/test_risk_engine.py` (15/15 passing).
+### P2-M2: 13 Indian Languages & Multilingual Gemini Memo ✅
+- `static/translations.js`: Full UI dictionary for English, Hindi, Telugu, Tamil, Kannada, Malayalam, Marathi, Bengali, Gujarati, Punjabi, Odia, Assamese, and Urdu (native-script names, RTL support for Urdu, Latin digits `0-9`).
+- `gemini_client.py`: `generate_credit_memo(engine_output, language)` generates owner explanation in selected language (using ONLY deterministic engine output).
 
-## Milestone 4: Credit Memo, Multilingual Output, Docker & Docs ✅
-- Added `MEMO_JSON_SCHEMA`, `MEMO_SYSTEM_PROMPT`, and `generate_credit_memo()` in `gemini_client.py` (uses ONLY deterministic engine output; generates officer memo + English, Hindi, and Telugu owner explanations; synthetic fallback works with no API key).
-- Wired `POST /api/memo` in `app.py`.
-- Added `Dockerfile` (non-root user, `PORT` from env) and comprehensive `README.md`.
-- Verified full test suite (18/18 passing).
+### P2-M3 & M4: FastAPI Endpoints & Google Design System UI ✅
+- `app.py`: Updated `/health` (persistence mode + 13 languages); added `/api/languages`, `/api/documents/checklist/{id}`, `/api/applications`, `/api/applications/{id}/decision`, `/api/analytics`.
+- `static/index.html`: Google Fonts (`Inter` + `Noto Sans` Indic families), Material Symbols icons, white minimalist UI with `#C7302B` accent, Owner / Bank Manager role toggle, 13-language picker, masked checklist, pure CSS/SVG analytics charts, approval queue, and timestamped audit trail.
+- `Dockerfile`: Updated to copy `documents.py` and `store.py`.
