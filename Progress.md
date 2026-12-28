@@ -24,6 +24,13 @@
 - Redesigned UI (`static/index.html`, `static/styles.css`, `static/app.js`, `static/translations.js`): `Inter` + `Noto Sans` Indic family, Material Symbols, thin-line SVG illustrations (kirana, document scan, shield, bank), 3-beat hero ("1 problem. Many damages." -> "1 solution. 3 simple steps." -> "1 loan. Many solutions."), 1-click Demo Owner & Demo Manager, Owner Status Tracking, Manager Application Inspector & live Audit Log, skeleton/empty/error states, 13 Indian languages + Urdu RTL.
 - Updated `Dockerfile` and `README.md` (architecture, auth/database design, sample verification table).
 - Verified with `pytest -v`: **33/33 passed** (`0.40s`); `risk_engine.py` and `demo_data.py` untouched.
+
+### P3-M4: Cloud Run Deploy & Live End-to-End Verification ✅
+- Deployed `phase3` to Cloud Run `asia-south1` (`easyloan-ai-00004-75x`): https://easyloan-ai-136069590387.asia-south1.run.app
+- Verified live `/health`: `version: 3.0.0`, `persistence.mode: firestore` (4 collections: `users`, `applications`, `documents`, `decisions`), `gemini_configured: true`, `gemini_model: gemini-3.8-flash`, `mode: live`.
+- Verified live demo logins for both `business_owner` and `bank_manager`.
+- Verified live PDF upload of `sri_lakshmi_kirana_pack.pdf` via `gemini-3.8-flash` -> exact score **88/100 (`APPROVED`, Rs 14.9 lakh / 36m)** with per-factor `source_page` citations.
+- Verified live Owner submission (`app-5dfbefc9`, `PENDING_REVIEW`) -> Manager approval (`APPROVED`) writing immutable audit record (`dec-66b8008b2f`) to Firestore `decisions`.
 ### P2-M1: Persistence Store & Government Document Checklist ✅
 - `store.py`: Firestore (when `FIRESTORE_ENABLED=true` & reachable) with automatic in-memory fallback. Seeds 5 canonical demos + 7 generated SYNTHETIC applications across Indian languages.
 - Timestamped audit trail on every score, submission, and manager decision (`APPROVED` / `HOLD` / `REJECTED` with required reason).
