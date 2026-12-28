@@ -521,11 +521,17 @@ def get_app(
     return rec
 
 
+_idempotency_cache: Dict[str, Dict[str, Any]] = {}
+
+
 @app.post("/api/applications")
 def submit_app(
     payload: Dict[str, Any] = Body(...),
     authorization: Optional[str] = Header(default=None),
+    idempotency_key: Optional[str] = Header(default=None, alias="Idempotency-Key"),
 ) -> Dict[str, Any]:
+    if idempotency_key and idempotency_key in _idempotency_cache:
+        return _idempotency_cache[idempotency_key]
     user = auth.resolve_user_from_header(authorization, store)
     owner_uid = user["uid"] if user else "demo-owner"
     owner_email = user["email"] if user else "demo.owner@easyloan.ai"
@@ -545,13 +551,18 @@ def submit_app(
     else:
         raise HTTPException(status_code=400, detail="Provide 'demo_id' or 'business_data'.")
 
-    return store.create_application(
+    rec = store.create_application(
         raw_business,
         language=language,
         owner_notes=owner_notes,
         owner_uid=owner_uid,
         owner_email=owner_email,
     )
+    if idempotency_key:
+        if len(_idempotency_cache) > 512:
+            _idempotency_cache.clear()
+        _idempotency_cache[idempotency_key] = rec
+    return rec
 
 
 @app.post("/api/applications/{app_id}/decision")
@@ -559,7 +570,10 @@ def decide_app(
     app_id: str,
     payload: Dict[str, Any] = Body(...),
     authorization: Optional[str] = Header(default=None),
+    idempotency_key: Optional[str] = Header(default=None, alias="Idempotency-Key"),
 ) -> Dict[str, Any]:
+    if idempotency_key and idempotency_key in _idempotency_cache:
+        return _idempotency_cache[idempotency_key]
     user = auth.resolve_user_from_header(authorization, store)
     if user and user.get("role") == "business_owner":
         raise HTTPException(status_code=403, detail="Only a Bank Manager can record loan decisions.")
@@ -577,13 +591,18 @@ def decide_app(
     )
     manager_id = user["uid"] if user else "demo-manager"
     try:
-        return store.record_decision(
+        rec = store.record_decision(
             app_id,
             decision,
             reason,
             manager_name=manager_name,
             manager_id=manager_id,
         )
+        if idempotency_key:
+            if len(_idempotency_cache) > 512:
+                _idempotency_cache.clear()
+            _idempotency_cache[idempotency_key] = rec
+        return rec
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except ValueError as exc:

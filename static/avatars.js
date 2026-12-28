@@ -133,8 +133,8 @@
 
     return `<span class="el-avatar-wrap avatar-ring-${rType}" style="width:${size}px;height:${size}px;background:${pal.bg};color:${pal.fg};font-size:${fontSize}px;" title="${label}">
       <span class="el-avatar-initials" aria-hidden="true">${initials}</span>
-      <img src="${url}" alt="${label}" loading="lazy" decoding="async" referrerpolicy="no-referrer"
-           onerror="this.style.display='none';" onload="this.style.opacity='1';" />
+      <img src="${url}" alt="${label}" decoding="async" referrerpolicy="no-referrer"
+           onerror="this.style.display='none';" onload="this.style.opacity='1';if(this.previousElementSibling)this.previousElementSibling.style.visibility='hidden';" />
     </span>`;
   };
 })();

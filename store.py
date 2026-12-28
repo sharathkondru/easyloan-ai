@@ -597,7 +597,23 @@ class ApplicationStore:
         if app_id:
             rows = [d for d in rows if d.get("application_id") == app_id]
         rows.sort(key=lambda d: d.get("timestamp", ""), reverse=True)
-        return deepcopy(rows)
+        # Deduplicate accidental repeated rows (same app, decision, actor, reason, and minute)
+        seen_keys = set()
+        unique_rows: List[Dict[str, Any]] = []
+        for d in rows:
+            ts_min = str(d.get("timestamp") or "")[:16]
+            key = (
+                d.get("application_id"),
+                str(d.get("decision") or "").upper(),
+                d.get("manager_id"),
+                str(d.get("reason") or "").strip(),
+                ts_min,
+            )
+            if key in seen_keys:
+                continue
+            seen_keys.add(key)
+            unique_rows.append(d)
+        return deepcopy(unique_rows)
 
     def record_decision(
         self,
@@ -663,10 +679,26 @@ class ApplicationStore:
         return deepcopy(item)
 
     def record_admin_view(self, app_id: str, admin_uid: str, admin_name: str) -> Dict[str, Any]:
-        """Record an immutable read-only audit entry whenever a Super Admin inspects an application."""
+        """Record an immutable read-only audit entry whenever a Super Admin inspects an application.
+        Deduplicates repeat opens by the same admin on the same application within 60 seconds.
+        """
         item = self.get_application(app_id)
         if item is None:
             raise KeyError(f"Application not found: {app_id}")
+        now_dt = datetime.now(timezone.utc)
+        with self._lock:
+            for existing in self._decisions.values():
+                if (
+                    existing.get("application_id") == app_id
+                    and existing.get("decision") == "ADMIN_VIEWED"
+                    and existing.get("manager_id") == admin_uid
+                ):
+                    try:
+                        prev_ts = datetime.fromisoformat(str(existing.get("timestamp") or "").replace("Z", "+00:00"))
+                        if abs((now_dt - prev_ts).total_seconds()) < 60:
+                            return deepcopy(existing)
+                    except Exception:
+                        pass
         ts = _now_iso()
         dec_id = f"aud-{uuid.uuid4().hex[:10]}"
         audit_doc = {

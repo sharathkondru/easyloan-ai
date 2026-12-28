@@ -76,6 +76,10 @@
     inFlight: {},
     animatedViews: {},
     prefetchedDemos: false,
+    switchSeq: 0,
+    switchAbort: null,
+    memoAbort: null,
+    toastTimer: null,
     whatIfAmt: null,
     whatIfTenure: 36,
     mgrAnalyticsV7: null,
@@ -159,18 +163,29 @@
     };
   }
 
-  function toast(msg, isError = false) {
+  function clearToasts() {
+    if (state.toastTimer) {
+      clearTimeout(state.toastTimer);
+      state.toastTimer = null;
+    }
+    const stack = document.getElementById('toastStack');
+    if (stack) stack.innerHTML = '';
+  }
+
+  function toast(msg, isError = false, expectedSeq = null) {
+    if (expectedSeq !== null && expectedSeq !== state.switchSeq) return;
     const now = Date.now();
     if (msg === state.lastToastMsg && (now - state.lastToastTs) < 1200) return;
     state.lastToastMsg = msg;
     state.lastToastTs = now;
     const stack = document.getElementById('toastStack');
     if (!stack) return;
+    clearToasts();
     const el = document.createElement('div');
     el.className = 'toast' + (isError ? ' error' : '');
     el.innerHTML = `${ELIcon(isError ? 'alert-triangle' : 'check-circle', 16)}<span>${esc(msg)}</span>`;
     stack.appendChild(el);
-    setTimeout(() => el.remove(), 4200);
+    state.toastTimer = setTimeout(() => { el.remove(); state.toastTimer = null; }, 2800);
   }
 
   function saveSession(token, user) {
@@ -769,9 +784,9 @@
       <li><span class="dot" style="border-color:#006C9C;background:#006C9C;"></span><strong>12,000+ Apps Indexed</strong><div class="card-sub">O(1) precomputed aggregates active</div></li>`;
 
     return `
-      <div class="page-head" style="margin-bottom:16px;">
+      <div class="page-head">
         <div>
-          <h1 style="margin:0;">Hi, Welcome back 👋</h1>
+          <h1>Hi, Welcome back</h1>
           <p>Platform Analytics across <strong>${(k.total_users || 10000).toLocaleString('en-IN')}</strong> users, <strong>${k.active_banks_count}</strong> partner banks &amp; <strong>${k.languages_used_count}</strong> Indian languages</p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -1042,7 +1057,9 @@
           : (state.memo.owner_explanation || (state.memo.owner_explanations || {})[state.lang] || (state.memo.owner_explanations || {}).en || ''))
       : '';
 
-    const oa = state.ownerAnalytics;
+    const oaRaw = state.ownerAnalytics;
+    const oaMatchesRes = !!(oaRaw && res && String(oaRaw.business_name || '').toLowerCase() === String(res.business_name || '').toLowerCase());
+    const oa = oaMatchesRes ? oaRaw : null;
     const P6 = window.ELPhase6;
     const P7 = window.ELPhase7;
     const okpis = (oa && oa.kpis) || null;
@@ -1056,13 +1073,13 @@
             <span class="pastel-trend">${esc(res.risk_band)} Risk</span>
           </div>
           <div class="pastel-bottom">
-            <div><div class="pastel-lbl">${esc(t('kpi_score'))}</div><div class="pastel-num countup" data-target="${res.total_score}">${res.total_score}</div></div>
+            <div><div class="pastel-lbl">${esc(t('kpi_score'))}</div><div class="pastel-num">${res.total_score}</div></div>
             ${P6 ? P6.glowingScoreRing(res.total_score, res.held, 62) : miniScoreRing(res.total_score, res.held)}
           </div>
         </div>
         ${P6.pastelKpiCard('pastel-lav', 'wallet', rec ? `${rec.tenure_months}m @ 14%` : 'HELD', !res.held, t('kpi_loan'), rec ? rec.recommended_amount_display : 'Held', null, [20, 38, 42, 60, 74, 88], '#7635DC')}
         ${P6.pastelKpiCard('pastel-amber', 'trending-up', 'Verified', true, 'Monthly Surplus', okpis ? okpis.monthly_surplus_display : (rec ? fmtINR(rec.verified_monthly_surplus) : '—'), null, [40, 48, 52, 68, 62, 82], '#B76E00')}
-        ${P6.pastelKpiCard('pastel-coral', 'shield-check', chk ? `${chk.verified_count}/${chk.total_documents}` : '7/7', true, t('kpi_docs'), `${chk ? chk.readiness_pct : 100}%`, chk ? chk.readiness_pct : 100, [50, 62, 70, 78, 86, chk ? chk.readiness_pct : 100], '#B71D18')}
+        ${P6.pastelKpiCard('pastel-coral', 'shield-check', chk ? `${chk.verified_count}/${chk.total_documents}` : '7/7', true, t('kpi_docs'), `${chk ? chk.readiness_pct : 100}%`, null, [50, 62, 70, 78, 86, chk ? chk.readiness_pct : 100], '#B71D18')}
       </div>` : `<div class="pastel-kpi-4">${Array(4).fill('<div class="pastel-kpi pastel-mint"><div class="skeleton" style="width:100%;height:78px;"></div></div>').join('')}</div>`;
 
     const ownerDonut = (oa && oa.factor_donut && P6)
@@ -1101,16 +1118,24 @@
         <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><strong>${esc(it.name)}</strong></span>
       </div>`).join('')}</div>` : '';
 
+    const activeIdent = resolveActiveApplicantIdentity();
     return `
+      <div class="page-head">
+        <div>
+          <h1>${esc(t('nav_overview'))}</h1>
+          <p>${esc(activeIdent.business_name)} · ${esc(activeIdent.owner_name)}</p>
+        </div>
+        <button type="button" class="btn btn-accent btn-sm" id="heroUploadCtaTop" data-subtab="samples">${ELIcon('folder-open', 14)}Sample Packs</button>
+      </div>
       <!-- Row 1: Dark Welcome Banner (8 cols) + Next Best Action Insight Card (4 cols) -->
       <div class="grid-12">
         <div class="col-8">
           <div class="welcome-banner">
             <div>
               <span class="chip" style="background:rgba(0,167,111,0.22);color:#9bf0c9;border-color:rgba(0,167,111,0.4);margin-bottom:10px;">
-                ${ELIcon('store', 13)}${esc(resolveActiveApplicantIdentity().business_name)}
+                ${ELIcon('store', 13)}${esc(activeIdent.business_name)}
               </span>
-              <h2>Namaste, ${esc(resolveActiveApplicantIdentity().owner_name)}</h2>
+              <h2>Namaste, ${esc(activeIdent.owner_name)}</h2>
               <p>${res ? (res.held ? `Score ${res.total_score}/100 — HELD for GST–bank verification (${Math.round(res.gst_bank_mismatch_pct)}% gap).` : `Score ${res.total_score}/100 (${res.risk_band} Risk) · Safe working capital offer: ${rec ? rec.recommended_amount_display : '—'} for ${rec ? rec.tenure_months : 0} months.`) : 'Upload your bank statement, GST return & UPI export for an instant 0–100 score.'}</p>
               <div style="display:flex;gap:10px;flex-wrap:wrap;">
                 <button type="button" class="btn btn-accent btn-sm" id="heroUploadCta">${ELIcon('upload', 14)}Upload new statement</button>
@@ -1347,6 +1372,13 @@
       <div class="card-sub" style="font-size:10.5px;">${esc(d.manager_name)} · ${esc(fmtDecisionTime(d.timestamp))}</div></li>`).join('') || `<li><span class="dot" style="border-color:#00A76F;background:#00A76F;"></span><strong>Ready for branch decisions</strong><div class="card-sub">Open any application below to record an Approve, Hold, or Reject decision.</div></li>`;
 
     return `
+      <div class="page-head">
+        <div>
+          <h1>${esc(t('nav_analytics'))}</h1>
+          <p>${esc((state.user && state.user.bank_name) || 'Deccan MSME Bank')} · ${esc((state.user && state.user.branch) || 'Hyderabad')}</p>
+        </div>
+        <button type="button" class="btn btn-accent btn-sm" data-subtab="queue">${ELIcon('clipboard-check', 14)}Open Approval Queue</button>
+      </div>
       <!-- Row 1: Dark Welcome Banner (8 cols) + Priority Application Insight Card (4 cols) -->
       <div class="grid-12">
         <div class="col-8">
@@ -1439,14 +1471,20 @@
             <ul class="timeline">${decTimeline}</ul>
           </div>
         </div>
-      </div>
-
-      <div style="margin-top:18px;">${renderManagerQueue()}</div>`;
+      </div>`;
   }
 
   function renderManagerQueue() {
     const pg = state.mgrQueueData;
-    if (!pg) return `<div class="card"><div class="skeleton" style="width:100%;height:220px;"></div></div>`;
+    const queueHead = `
+      <div class="page-head">
+        <div>
+          <h1>${esc(t('queue_title'))}</h1>
+          <p>Server-side cursor pagination · <strong>${((pg && pg.total) || 0).toLocaleString('en-IN')}</strong> applications (25/page)</p>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" data-subtab="analytics">${ELIcon('bar-chart-3', 14)}Back to Analytics</button>
+      </div>`;
+    if (!pg) return `${queueHead}<div class="card"><div class="skeleton" style="width:100%;height:220px;"></div></div>`;
     const rows = (pg.applications || []).map((a) => {
       const gap = Math.round(a.mismatch_pct || 0);
       const isHeld = a.status === 'HOLD' || gap > 25;
@@ -1462,10 +1500,8 @@
     }).join('');
 
     return `
+      ${queueHead}
       <div class="card">
-        <div class="card-head">
-          <div><h2 class="card-title">${ELIcon('clipboard-check', 18)}${esc(t('queue_title'))}</h2><p class="card-sub">Server-side cursor pagination · <strong>${(pg.total || 0).toLocaleString('en-IN')}</strong> applications (25/page)</p></div>
-        </div>
         <div class="table-toolbar">
           <input class="input" id="mqSearchInp" style="max-width:210px;" value="${esc(state.mgrQueueSearch)}" placeholder="Search business, city..." />
           <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
@@ -1961,7 +1997,8 @@
 
   async function navigate(route, sub) {
     const isMajorRoute = state.route !== route;
-    if (isMajorRoute) window.scrollTo(0, 0);
+    clearToasts();
+    if (isMajorRoute || true) window.scrollTo(0, 0);
     runWithViewTransition(() => {
       state.route = route;
       state.avatarMenuOpen = false;
@@ -1971,6 +2008,12 @@
       else if (route === 'owner') state.subTab = 'overview';
       else if (route === 'manager') state.subTab = 'analytics';
       else if (route === 'admin') state.subTab = 'analytics';
+      const targetHash = (route === 'landing') ? '#landing'
+        : (route === 'login') ? '#login'
+        : `#${route}/${state.subTab}`;
+      if (window.history && window.history.replaceState) {
+        window.history.replaceState(null, '', targetHash);
+      }
       render();
     });
     if (route === 'owner') {
@@ -1987,22 +2030,26 @@
     const now = Date.now();
     if ((now - state.lastNavTs) < 150) return;
     state.lastNavTs = now;
-    const prevKey = `${state.route}/${state.subTab}`;
-    state.scrollByRoute[prevKey] = window.scrollY || 0;
+    clearToasts();
     state.subTab = tab;
     state.avatarMenuOpen = false;
     state.notifOpen = false;
+    if (window.history && window.history.replaceState && (state.route === 'owner' || state.route === 'manager' || state.route === 'admin')) {
+      window.history.replaceState(null, '', `#${state.route}/${tab}`);
+    }
     const html = state.route === 'owner' ? renderOwnerBody()
       : (state.route === 'manager' ? renderManagerBody()
       : (state.route === 'admin' ? renderAdminBody() : null));
+    window.scrollTo(0, 0);
     if (html && swapShellContentOnly(html)) {
-      window.scrollTo(0, state.scrollByRoute[`${state.route}/${tab}`] || 0);
+      // Mounted shell kept stationary — zero layout jump!
     } else {
       render();
     }
     if (state.route === 'owner' && tab === 'application') await loadOwnerApps();
     if (state.route === 'manager') {
       if (tab === 'decisions') await loadDecisions();
+      else if (tab === 'queue') await loadManagerQueue();
       else await loadManagerData();
     }
     if (state.route === 'admin') {
@@ -2024,7 +2071,8 @@
     const r = await fetch('/api/auth/demo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ role }) });
     const data = await r.json();
     saveSession(data.token, data.user);
-    toast(`Signed in as ${data.user.display_name}`);
+    const friendly = role === 'super_admin' ? 'Admin' : (role === 'bank_manager' ? 'Bank Manager' : 'Business Applicant');
+    toast(`Signed in as ${friendly}`);
     await navigate(routeForRole(data.user.role));
   }
 
@@ -2191,59 +2239,127 @@
     }));
   }
 
-  async function selectDemo(id) {
-    state.activeDemoId = id;
-    state.activeBusinessData = null;
-    state.extractStage = 0;
+  function abortInFlightSwitch() {
+    if (state.switchAbort) {
+      try { state.switchAbort.abort(); } catch (_) {}
+    }
+    if (state.memoAbort) {
+      try { state.memoAbort.abort(); } catch (_) {}
+    }
+    state.switchAbort = new AbortController();
+    state.memoAbort = new AbortController();
+    return { seq: ++state.switchSeq, signal: state.switchAbort.signal, memoSignal: state.memoAbort.signal };
+  }
 
-    // Instant optimistic swap from cache (<10ms!)
-    if (state.ownerScoreCache[id]) state.currentResult = state.ownerScoreCache[id];
-    if (state.ownerAnalyticsCache[id]) {
-      state.ownerAnalytics = state.ownerAnalyticsCache[id];
-      if (state.ownerAnalytics.emi_gauge) {
-        state.whatIfAmt = state.ownerAnalytics.emi_gauge.default_amount;
-        state.whatIfTenure = state.ownerAnalytics.emi_gauge.default_tenure || 36;
+  function commitBusinessState({ seq, demoId, result, analytics, businessData, memo, extractStage, selectedFiles }) {
+    if (seq !== state.switchSeq) return false;
+    state.activeDemoId = demoId;
+    state.activeBusinessData = businessData !== undefined ? businessData : null;
+    if (selectedFiles !== undefined) state.selectedFiles = selectedFiles;
+    if (result !== undefined) state.currentResult = result;
+    if (analytics !== undefined) {
+      state.ownerAnalytics = analytics;
+      if (analytics && analytics.emi_gauge) {
+        state.whatIfAmt = analytics.emi_gauge.default_amount;
+        state.whatIfTenure = analytics.emi_gauge.default_tenure || 36;
       }
     }
-    state.memo = null;
+    if (memo !== undefined) state.memo = memo;
+    if (extractStage !== undefined) state.extractStage = extractStage;
     render();
+    return true;
+  }
+
+  async function selectDemo(id) {
+    const { seq, signal } = abortInFlightSwitch();
+    clearToasts();
+
+    const cachedScore = state.ownerScoreCache[id] || null;
+    const cachedAnalytics = state.ownerAnalyticsCache[id] || null;
+
+    // Atomic optimistic commit — never mixes old analytics/files/memo with new identity!
+    commitBusinessState({
+      seq,
+      demoId: id,
+      result: cachedScore,
+      analytics: cachedAnalytics,
+      businessData: null,
+      memo: null,
+      extractStage: 0,
+      selectedFiles: [],
+    });
     prefetchAllDemos();
 
-    const [r, oaR] = await Promise.all([
-      fetch('/api/score', { method: 'POST', headers: authHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ demo_id: id }) }),
-      fetch(`/api/owner/analytics?demo_id=${encodeURIComponent(id)}`, { headers: authHeaders() }),
-    ]);
-    if (state.activeDemoId !== id) return; // guard stale response
-    state.currentResult = await r.json();
-    state.ownerScoreCache[id] = state.currentResult;
-    if (oaR.ok) {
-      state.ownerAnalytics = await oaR.json();
-      state.ownerAnalyticsCache[id] = state.ownerAnalytics;
-      if (state.ownerAnalytics.emi_gauge) {
-        state.whatIfAmt = state.ownerAnalytics.emi_gauge.default_amount;
-        state.whatIfTenure = state.ownerAnalytics.emi_gauge.default_tenure || 36;
-      }
+    try {
+      const [r, oaR] = await Promise.all([
+        fetch('/api/score', { method: 'POST', signal, headers: authHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ demo_id: id }) }),
+        fetch(`/api/owner/analytics?demo_id=${encodeURIComponent(id)}`, { signal, headers: authHeaders() }),
+      ]);
+      if (seq !== state.switchSeq) return;
+      const freshScore = await r.json();
+      const freshAnalytics = oaR.ok ? await oaR.json() : null;
+      if (seq !== state.switchSeq) return;
+
+      state.ownerScoreCache[id] = freshScore;
+      if (freshAnalytics) state.ownerAnalyticsCache[id] = freshAnalytics;
+
+      // Commit score + analytics atomically in ONE render
+      commitBusinessState({
+        seq,
+        demoId: id,
+        result: freshScore,
+        analytics: freshAnalytics,
+        businessData: null,
+        memo: null,
+      });
+      await loadMemo(freshScore, seq);
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
     }
-    render();
-    await loadMemo(state.currentResult);
   }
 
-  async function loadMemo(result) {
+  async function loadMemo(result, callerSeq = null) {
+    if (!result) return;
+    const seq = callerSeq !== null ? callerSeq : state.switchSeq;
+    if (seq !== state.switchSeq) return;
+    if (state.memoAbort) {
+      try { state.memoAbort.abort(); } catch (_) {}
+    }
+    const ctrl = new AbortController();
+    state.memoAbort = ctrl;
     state.memo = null;
     render();
-    const r = await fetch('/api/memo', { method: 'POST', headers: authHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ engine_output: result, language: state.lang }) });
-    state.memo = await r.json();
-    render();
+    try {
+      const r = await fetch('/api/memo', {
+        method: 'POST',
+        signal: ctrl.signal,
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ engine_output: result, language: state.lang }),
+      });
+      if (seq !== state.switchSeq) return;
+      const memoJson = await r.json();
+      if (seq !== state.switchSeq) return;
+      state.memo = memoJson;
+      render();
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
   }
 
-  async function extractFiles(files) {
+  async function extractFiles(files, callerSeq = null) {
+    const ownSwitch = callerSeq === null ? abortInFlightSwitch() : { seq: callerSeq, signal: state.switchAbort ? state.switchAbort.signal : undefined };
+    const { seq, signal } = ownSwitch;
     try {
+      if (seq !== state.switchSeq) return;
       state.extractStage = 1; render();
       const fd = new FormData();
       files.forEach((f) => fd.append('files', f));
+      if (seq !== state.switchSeq) return;
       state.extractStage = 2; render();
-      const extR = await fetch('/api/extract', { method: 'POST', headers: authHeaders(), body: fd });
+      const extR = await fetch('/api/extract', { method: 'POST', signal, headers: authHeaders(), body: fd });
+      if (seq !== state.switchSeq) return;
       const extData = await extR.json();
+      if (seq !== state.switchSeq) return;
       if (!extR.ok) {
         const d = extData.detail;
         const code = (d && d.error_code) || extData.error_code || '';
@@ -2257,46 +2373,72 @@
       }
       const extBiz = extData.extracted || extData;
       const matchedId = (window.ELIdentities && Object.values(window.ELIdentities).find((x) => String(extBiz.business_name || '').toLowerCase() === x.business_name.toLowerCase()));
-      state.activeDemoId = matchedId ? matchedId.id : null;
-      state.activeBusinessData = extBiz;
-      const scR = await fetch('/api/score', { method: 'POST', headers: authHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify(state.activeBusinessData) });
-      state.currentResult = await scR.json();
-      state.extractStage = 3;
-      toast(`Extracted & scored ${state.currentResult.business_name}: ${state.currentResult.total_score}/100`);
-      render();
-      await loadMemo(state.currentResult);
+      const resolvedId = matchedId ? matchedId.id : null;
+      const [scR, oaR] = await Promise.all([
+        fetch('/api/score', { method: 'POST', signal, headers: authHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify(extBiz) }),
+        resolvedId ? fetch(`/api/owner/analytics?demo_id=${encodeURIComponent(resolvedId)}`, { signal, headers: authHeaders() }) : Promise.resolve(null),
+      ]);
+      if (seq !== state.switchSeq) return;
+      const freshScore = await scR.json();
+      const freshAnalytics = (oaR && oaR.ok) ? await oaR.json() : null;
+      if (seq !== state.switchSeq) return;
+
+      if (resolvedId) {
+        state.ownerScoreCache[resolvedId] = freshScore;
+        if (freshAnalytics) state.ownerAnalyticsCache[resolvedId] = freshAnalytics;
+      }
+      commitBusinessState({
+        seq,
+        demoId: resolvedId,
+        result: freshScore,
+        analytics: freshAnalytics,
+        businessData: extBiz,
+        memo: null,
+        extractStage: 3,
+      });
+      toast(`Extracted & scored ${freshScore.business_name}: ${freshScore.total_score}/100`, false, seq);
+      await loadMemo(freshScore, seq);
     } catch (e) {
-      state.extractStage = 0; toast(e.message || 'Extraction error', true); render();
+      if (e && e.name === 'AbortError') return;
+      if (seq !== state.switchSeq) return;
+      state.extractStage = 0; toast(e.message || 'Extraction error', true, seq); render();
     }
   }
 
   async function runSample(filename) {
     const s = state.samples.find((x) => x.filename === filename);
     if (!s) return;
-    if (state.inFlight.sample) return;
-    state.inFlight.sample = true;
+    const { seq, signal } = abortInFlightSwitch();
+    clearToasts();
+    const ident = window.ELIdentityByFilename ? window.ELIdentityByFilename(filename) : null;
+    const nextDemoId = ident ? ident.id : null;
+    state.route = 'owner';
+    state.subTab = 'overview';
+    if (window.history && window.history.replaceState) {
+      window.history.replaceState(null, '', '#owner/overview');
+    }
+    window.scrollTo(0, 0);
+    // Atomic optimistic commit for instant switch (<50ms)
+    commitBusinessState({
+      seq,
+      demoId: nextDemoId,
+      result: nextDemoId ? (state.ownerScoreCache[nextDemoId] || null) : null,
+      analytics: nextDemoId ? (state.ownerAnalyticsCache[nextDemoId] || null) : null,
+      businessData: null,
+      memo: null,
+      extractStage: 1,
+      selectedFiles: [],
+    });
     try {
-      const ident = window.ELIdentityByFilename ? window.ELIdentityByFilename(filename) : null;
-      if (ident) {
-        state.activeDemoId = ident.id;
-        // Optimistic instant identity + score switch (<50ms)
-        if (state.ownerScoreCache[ident.id]) state.currentResult = state.ownerScoreCache[ident.id];
-        if (state.ownerAnalyticsCache[ident.id]) state.ownerAnalytics = state.ownerAnalyticsCache[ident.id];
-      }
-      state.route = 'owner';
-      state.subTab = 'overview';
-      state.extractStage = 1;
-      render();
-      if (ident && !state.ownerScoreCache[ident.id]) {
-        await selectDemo(ident.id);
-      }
-      const pdfR = await fetch(s.download_url);
+      const pdfR = await fetch(s.download_url, { signal });
+      if (seq !== state.switchSeq) return;
       const blob = await pdfR.blob();
+      if (seq !== state.switchSeq) return;
       const file = new File([blob], s.filename, { type: 'application/pdf' });
       state.selectedFiles = [file];
-      await extractFiles([file]);
-    } finally {
-      state.inFlight.sample = false;
+      await extractFiles([file], seq);
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
     }
   }
 
@@ -2509,9 +2651,7 @@
     } else if (hash === 'manager' || hash.startsWith('manager/')) {
       await navigate('manager', hash.split('/')[1] || 'analytics');
     } else if (hash === 'admin/tables') {
-      await navigate('admin', 'analytics');
-      const row = document.getElementById('adminTablesRow');
-      if (row) row.scrollIntoView({ behavior: 'instant' });
+      await navigate('admin', 'applications');
     } else if (hash === 'admin' || hash.startsWith('admin/')) {
       await navigate('admin', hash.split('/')[1] || 'analytics');
     } else if (hash && hash !== 'landing') {

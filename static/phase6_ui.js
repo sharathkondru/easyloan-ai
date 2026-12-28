@@ -56,7 +56,7 @@
           <circle cx="30" cy="30" r="${r}" fill="none" stroke="rgba(20,20,20,0.08)" stroke-width="5.5"/>
           <circle class="score-ring-arc" cx="30" cy="30" r="${r}" fill="none" stroke="${stroke}" stroke-width="5.5" stroke-linecap="round"
                   stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}" transform="rotate(-90 30 30)"/>
-          <text x="30" y="34" text-anchor="middle" font-size="14" font-weight="800" fill="#141414" class="countup" data-target="${pct}">${pct}</text>
+          <text x="30" y="34" text-anchor="middle" font-size="14" font-weight="800" fill="#141414">${pct}</text>
         </svg>
       </div>`;
   }
@@ -333,7 +333,8 @@
       });
     });
 
-    // 3. KPI Number Count-Up — ONCE per session, pure ease-out (zero overshoot)
+    // 3. KPI Numbers — Snap instantly to exact final value inside dashboards (zero lag / dual-number frames)
+    const inDashboard = !!document.getElementById('shellMain');
     document.querySelectorAll('.countup[data-target]').forEach((el) => {
       const target = Number(el.dataset.target);
       if (!isFinite(target) || target <= 0) return;
@@ -341,19 +342,19 @@
       const finalStr = isInt ? target.toLocaleString('en-IN') : target.toFixed(1);
       const key = _counterKey(el);
 
-      if (prefersReducedMotion() || _seenCounters.has(key)) {
+      if (inDashboard || prefersReducedMotion() || _seenCounters.has(key)) {
         el.textContent = finalStr;
         el.dataset.counted = String(target);
+        _seenCounters.add(key);
         return;
       }
 
       _seenCounters.add(key);
       el.dataset.counted = String(target);
       const start = performance.now();
-      const dur = 480;
+      const dur = 420;
       const step = (now) => {
         const p = Math.min(1, (now - start) / dur);
-        // Smooth monotonic ease-out cubic (never overshoots target)
         const eased = 1 - Math.pow(1 - p, 3);
         const val = Math.min(target, target * eased);
         el.textContent = p >= 1 ? finalStr : (isInt ? Math.round(val).toLocaleString('en-IN') : val.toFixed(1));
