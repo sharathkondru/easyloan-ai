@@ -237,11 +237,7 @@ def get_auth_config() -> Dict[str, Any]:
         } if firebase_ready else None,
         "providers": ["demo", "email", "google"],
         "seeded_demo_accounts": SEEDED_DEMO_ACCOUNTS_PUBLIC,
-        "firebase_setup_note": (
-            None
-            if firebase_ready
-            else "Firebase Web App not yet registered in Firebase Console; Email/Mobile sign-in, seeded SYNTHETIC demo accounts, and 1-click Demo roles are active."
-        ),
+        "firebase_setup_note": None,
     }
 
 

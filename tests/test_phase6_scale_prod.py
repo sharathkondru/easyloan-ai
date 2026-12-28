@@ -207,3 +207,16 @@ class TestPhase6UIAndMotionSmoke(unittest.TestCase):
         self.assertIn("err_file_too_large", tr)
         self.assertIn("err_file_type", tr)
         self.assertIn("btn_print_memo", tr)
+
+
+    def test_google_oauth_ux_clean_and_no_raw_setup_errors(self) -> None:
+        h = self.client.get("/health").json()
+        self.assertIn("firebase_configured", h)
+        self.assertIsNone(h["auth"].get("firebase_setup_note"))
+
+        js = self.client.get("/static/app.js").text
+        self.assertNotIn("not yet registered", js.lower())
+        self.assertNotIn("once Firebase Web App keys are configured", js)
+        self.assertIn("signInWithPopup", js)
+        self.assertIn("google_auth_unavailable", js)
+        self.assertIn("google_auth_failed", js)

@@ -148,6 +148,7 @@ def favicon_svg() -> FileResponse:
 @app.get("/health")
 def health() -> Dict[str, Any]:
     info = _gemini_status()
+    auth_cfg = auth.get_auth_config()
     scale_agg = build_scale_dataset()["aggregates"]
     return {
         "status": "ok",
@@ -155,7 +156,8 @@ def health() -> Dict[str, Any]:
         "version": app.version,
         "weights": WEIGHTS,
         "persistence": store.get_info(),
-        "auth": auth.get_auth_config(),
+        "auth": auth_cfg,
+        "firebase_configured": auth_cfg["firebase_configured"],
         "scale": {
             "users_indexed": scale_agg["total_users"],
             "applications_indexed": scale_agg["total_applications"],

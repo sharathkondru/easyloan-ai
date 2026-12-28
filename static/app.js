@@ -24,6 +24,7 @@
     loginRole: 'business_owner',
     authMode: 'signin',      // signin | signup | forgot
     authError: '',
+    authNotice: '',
     demos: [],
     samples: [],
     activeDemoId: 'sri-lakshmi-kirana',
@@ -504,6 +505,7 @@
             </div>
             ${state.loginRole === 'super_admin' ? `<div class="card-sub" style="margin-bottom:8px;">${esc(t('admin_no_signup'))}</div>` : ''}
             ${state.authError ? `<div class="field-err" role="alert">${esc(state.authError)}</div>` : ''}
+            ${state.authNotice ? `<div class="oversight-banner" role="status" style="margin:8px 0 10px;font-size:12px;">${ELIcon('shield-check', 15)}<span>${esc(state.authNotice)}</span></div>` : ''}
             ${formBody}
           </div>
         </main>
@@ -1662,7 +1664,7 @@
     const forgotForm = document.getElementById('forgotForm');
     if (forgotForm) forgotForm.onsubmit = handleForgot;
     const gBtn = document.getElementById('googleLoginBtn');
-    if (gBtn) gBtn.onclick = () => toast('Google OAuth activates once Firebase Web App keys are configured; use Email or Demo accounts.', true);
+    if (gBtn) gBtn.onclick = handleGoogleSignIn;
 
     const uz = document.getElementById('uploadZone');
     const fi = document.getElementById('ownerFileInput');
@@ -1832,6 +1834,69 @@
     saveSession(data.token, data.user);
     toast(`Manager account created (${data.user.bank_name})`);
     await navigate('manager', 'analytics');
+  }
+
+  async function loadScriptOnce(src) {
+    if (document.querySelector(`script[src="${src}"]`)) return;
+    await new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = src;
+      s.async = true;
+      s.onload = resolve;
+      s.onerror = reject;
+      document.head.appendChild(s);
+    });
+  }
+
+  async function handleGoogleSignIn() {
+    state.authError = '';
+    state.authNotice = '';
+    const cfg = state.authConfig || {};
+    if (!cfg.firebase_configured || !cfg.firebase) {
+      state.authNotice = t('google_auth_unavailable');
+      render();
+      return;
+    }
+    try {
+      state.authNotice = t('google_signing_in');
+      render();
+      await loadScriptOnce('https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js');
+      await loadScriptOnce('https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js');
+      if (!window.firebase.apps.length) {
+        window.firebase.initializeApp(cfg.firebase);
+      }
+      const provider = new window.firebase.auth.GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: 'select_account' });
+      const cred = await window.firebase.auth().signInWithPopup(provider);
+      const idToken = await cred.user.getIdToken();
+      const preferredRole = state.loginRole === 'super_admin' ? null : state.loginRole;
+      const r = await fetch('/api/auth/firebase', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id_token: idToken, role: preferredRole }),
+      });
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.detail || 'exchange_failed');
+      saveSession(data.token, data.user);
+      state.authNotice = '';
+      if (data.user.needs_role) {
+        const chosen = preferredRole || 'business_owner';
+        const rr = await fetch('/api/auth/role', {
+          method: 'POST',
+          headers: authHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ role: chosen }),
+        });
+        if (rr.ok) {
+          const rd = await rr.json();
+          saveSession(rd.token, rd.user);
+        }
+      }
+      toast(`Welcome, ${state.user.display_name}`);
+      await navigate(routeForRole(state.user.role));
+    } catch (_) {
+      state.authNotice = t('google_auth_failed');
+      render();
+    }
   }
 
   async function handleForgot(ev) {

@@ -348,3 +348,69 @@ window.EASYLOAN_I18N = {
     window.EASYLOAN_I18N[code] = Object.assign({}, window.EASYLOAN_I18N[code] || {}, p6[code]);
   });
 })();
+
+
+/* Phase 6 OAuth UX — calm inline Google sign-in messages across all 13 Indian languages */
+(function () {
+  const msgs = {
+    en: {
+      google_auth_unavailable: "Google sign-in is temporarily unavailable. Please sign in with your email, mobile, or a demo account below.",
+      google_auth_failed: "Google sign-in could not be completed. Please try again or use email sign-in.",
+      google_signing_in: "Opening Google sign-in..."
+    },
+    hi: {
+      google_auth_unavailable: "Google साइन इन अभी उपलब्ध नहीं है। कृपया ईमेल, मोबाइल या डेमो खाते से साइन इन करें।",
+      google_auth_failed: "Google साइन इन पूरा नहीं हो सका। कृपया पुनः प्रयास करें या ईमेल से साइन इन करें।",
+      google_signing_in: "Google साइन इन खुल रहा है..."
+    },
+    te: {
+      google_auth_unavailable: "Google సైన్ ఇన్ తాత్కాలికంగా అందుబాటులో లేదు. దయచేసి ఇమెయిల్, మొబైల్ లేదా డెమో ఖాతాతో సైన్ ఇన్ చేయండి.",
+      google_auth_failed: "Google సైన్ ఇన్ పూర్తి కాలేదు. దయచేసి మళ్లీ ప్రయత్నించండి లేదా ఇమెయిల్‌తో సైన్ ఇన్ చేయండి.",
+      google_signing_in: "Google సైన్ ఇన్ తెరుచుకుంటోంది..."
+    },
+    ta: {
+      google_auth_unavailable: "Google உள்நுழைவு தற்காலிகமாக கிடைக்கவில்லை. மின்னஞ்சல் அல்லது டெமோ கணக்கைப் பயன்படுத்தவும்.",
+      google_auth_failed: "Google உள்நுழைவை முடிக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்."
+    },
+    kn: {
+      google_auth_unavailable: "Google ಸೈನ್ ಇನ್ ತಾತ್ಕಾಲಿಕವಾಗಿ ಲಭ್ಯವಿಲ್ಲ. ದಯವಿಟ್ಟು ಇಮೇಲ್ ಅಥವಾ ಡೆಮೊ ಖಾತೆ ಬಳಸಿ.",
+      google_auth_failed: "Google ಸೈನ್ ಇನ್ ಪೂರ್ಣಗೊಳ್ಳಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."
+    },
+    ml: {
+      google_auth_unavailable: "Google സൈൻ ഇൻ താൽക്കാലികമായി ലഭ്യമല്ല. ദയവായി ഇമെയിൽ അല്ലെങ്കിൽ ഡെമോ അക്കൗണ്ട് ഉപയോഗിക്കുക.",
+      google_auth_failed: "Google സൈൻ ഇൻ പൂർത്തിയാക്കാനായില്ല. ദയവായി വീണ്ടും ശ്രമിക്കുക."
+    },
+    mr: {
+      google_auth_unavailable: "Google साइन इन तात्पुरते उपलब्ध नाही. कृपया ईमेल किंवा डेमो खात्याने साइन इन करा.",
+      google_auth_failed: "Google साइन इन पूर्ण झाले नाही. कृपया पुन्हा प्रयत्न करा."
+    },
+    bn: {
+      google_auth_unavailable: "Google সাইন ইন সাময়িকভাবে অনুপলব্ধ। অনুগ্রহ করে ইমেইল বা ডেমো অ্যাকাউন্ট ব্যবহার করুন।",
+      google_auth_failed: "Google সাইন ইন সম্পন্ন করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।"
+    },
+    gu: {
+      google_auth_unavailable: "Google સાઇન ઇન હાલમાં ઉપલબ્ધ નથી. કૃપા કરીને ઇમેઇલ અથવા ડેમો ખાતાનો ઉપયોગ કરો.",
+      google_auth_failed: "Google સાઇન ઇન પૂર્ણ થઈ શક્યું નથી. કૃપા કરીને ફરી પ્રયાસ કરો."
+    },
+    pa: {
+      google_auth_unavailable: "Google ਸਾਈਨ ਇਨ ਅਸਥਾਈ ਤੌਰ 'ਤੇ ਉਪਲਬਧ ਨਹੀਂ ਹੈ। ਕਿਰਪਾ ਕਰਕੇ ਈਮੇਲ ਜਾਂ ਡੈਮੋ ਖਾਤਾ ਵਰਤੋ।",
+      google_auth_failed: "Google ਸਾਈਨ ਇਨ ਪੂਰਾ ਨਹੀਂ ਹੋ ਸਕਿਆ। ਕਿਰਪਾ ਕਰਕੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।"
+    },
+    or: {
+      google_auth_unavailable: "Google ସାଇନ୍ ଇନ୍ ସାମୟିକ ଭାବେ ଉପଲବ୍ଧ ନାହିଁ। ଦୟାକରି ଇମେଲ୍ କିମ୍ବା ଡେମୋ ଖାତା ବ୍ୟବହାର କରନ୍ତୁ।",
+      google_auth_failed: "Google ସାଇନ୍ ଇନ୍ ସମ୍ପୂର୍ଣ୍ଣ ହୋଇପାରିଲା ନାହିଁ। ଦୟାକରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।"
+    },
+    as: {
+      google_auth_unavailable: "Google ছাইন ইন সাময়িকভাৱে অনুপলব্ধ। অনুগ্ৰহ কৰি ইমেইল বা ডেমো একাউণ্ট ব্যৱহাৰ কৰক।",
+      google_auth_failed: "Google ছাইন ইন সম্পূৰ্ণ নহ'ল। অনুগ্ৰহ কৰি পুনৰ চেষ্টা কৰক।"
+    },
+    ur: {
+      google_auth_unavailable: "Google سائن ان عارضی طور پر دستیاب نہیں ہے۔ براہ کرم ای میل یا ڈیمو اکاؤنٹ سے سائن ان کریں۔",
+      google_auth_failed: "Google سائن ان مکمل نہیں ہو سکا۔ براہ کرم دوبارہ کوشش کریں۔",
+      google_signing_in: "Google سائن ان کھل رہا ہے..."
+    }
+  };
+  Object.keys(msgs).forEach((code) => {
+    window.EASYLOAN_I18N[code] = Object.assign({}, window.EASYLOAN_I18N[code] || {}, msgs[code]);
+  });
+})();
