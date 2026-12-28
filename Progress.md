@@ -145,3 +145,6 @@
 - Renamed roles across all 13 Indian languages: `Business Applicant`, `Bank Manager`, `Admin` (internal keys untouched).
 - Added mounted shell navigation (`swapShellContentOnly` — zero white flash, scroll preserved per route, nav hover prefetch), replaced raw JSON box with readable labelled rows + `source_page` chips, and expanded animated SVG icons (`prefers-reduced-motion` respected).
 - Added `tests/test_phase8_polish.py` (**56/56 passing**; all 5 demo scores unchanged: `88 / 68 / 64 / 41 / 62-HELD`).
+- Deployed branch `phase8` to Cloud Run `asia-south1`: revision **`easyloan-ai-00013-j2c`** (`https://easyloan-ai-136069590387.asia-south1.run.app`).
+- Live checks: `/health` (`status: ok`, `mode: live`, `gemini_configured: true`, `firebase_configured: true`, `persistence: firestore`), all 3 seeded logins (`200`), live PDF `sri_lakshmi_kirana_pack.pdf` exact score **`88`** (`APPROVED`, `Rs 14.9 lakh / 36 months`).
+- Captured & visually verified all 7 live desktop + mobile screenshots (`01_homepage`, `02_login`, `03_applicant_analytics`, `04_manager_analytics`, `05_admin_analytics`, `06_mobile_homepage`, `07_mobile_login`).
