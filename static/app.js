@@ -2058,6 +2058,11 @@
         const nextLang = el.dataset.quickLang;
         if (state.lang === nextLang) return;
         state.lang = nextLang;
+        const meta = (window.EASYLOAN_LANGUAGES || []).find((l) => l.code === state.lang) || { dir: 'ltr' };
+        document.documentElement.lang = state.lang;
+        document.documentElement.dir = meta.dir || 'ltr';
+        const gSel = document.getElementById('globalLangSelect');
+        if (gSel) gSel.value = state.lang;
         const grp = el.closest('.segmented');
         if (grp) {
           grp.querySelectorAll('button').forEach((x) => x.classList.toggle('active', x === el));
@@ -2066,7 +2071,10 @@
         const mBox = document.querySelector('.memo-box');
         if (mBox) mBox.classList.add('is-swapping');
         if (state.currentResult) await loadMemo(state.currentResult);
-        if (mBox) mBox.classList.remove('is-swapping');
+        if (mBox) {
+          mBox.dir = (state.memoTab === 'owner' && state.lang === 'ur') ? 'rtl' : 'ltr';
+          mBox.classList.remove('is-swapping');
+        }
       };
     });
     document.querySelectorAll('[data-pick-role]').forEach((el) => {
