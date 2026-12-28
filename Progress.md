@@ -56,6 +56,11 @@
 - Upgraded Login/Signup split screen (`static/app.js`, `static/styles.css`): 3 role cards (Owner / Manager / Super Admin with Oreo Indian SVG avatars), SYNTHETIC DEMO ACCOUNTS 1-click fill box (`owner@demo.easyloan.ai`, `manager@demo.easyloan.ai`, `admin@demo.easyloan.ai` / `demo1234`), full Owner & Manager signup fields with inline validation errors, Forgot Password, Super Admin login-only enforcement.
 - Built Super Admin Dashboard (`#admin`): grouped Minimals.cc sidebar (`OVERVIEW` / `MANAGEMENT` + held count badge), `⌘K` search + notifications dot + avatar menu topbar, Row 1 dark welcome banner (8 cols) + live insight card (4 cols), Row 2 6 KPI sparkline cards, Row 3 4-col Status Donut + 8-col Stacked Monthly Bars (`6 Months` / `YTD`), Row 4 side-by-side dashed-divider tables (Loan Requesting People & Banks/Managers) with search/filters/pagination, CSV export, and Read-Only Oversight Application Drawer with automatic `ADMIN_VIEWED` audit logging.
 - Upgraded Owner & Manager dashboards to the same Minimals.cc addendum positions (Row 1 welcome banner + insight card, grouped sidebars, dashed tables with pagination, `⌘K` topbar).
+
+### P5-M3: Cloud Run Deploy, Live Verification & Screenshots ✅
+- Deployed `phase5` to Cloud Run `asia-south1` (`easyloan-ai-00007-tqd`): https://easyloan-ai-136069590387.asia-south1.run.app
+- Verified live `/health` (`persistence: firestore`, `gemini_configured: true`, `mode: live`, `gemini-3.8-flash`), all 3 seeded accounts (`owner@demo.easyloan.ai` with masked GSTIN `XXXXXXXXXXXK1Z4`, `manager@demo.easyloan.ai`, `admin@demo.easyloan.ai`), strict 403 role isolation, `ADMIN_VIEWED` audit logging (`aud-ebb105fc55`), and live sample PDF upload (`sri_lakshmi_kirana_pack.pdf` -> exact **88 / Rs 14.9 lakh / 36m**).
+- Captured desktop & mobile screenshots of Login (with Demo Accounts box), Owner Dashboard, Manager Analytics, Super Admin Analytics, and Super Admin Side-by-Side Tables.
 ### P2-M1: Persistence Store & Government Document Checklist ✅
 - `store.py`: Firestore (when `FIRESTORE_ENABLED=true` & reachable) with automatic in-memory fallback. Seeds 5 canonical demos + 7 generated SYNTHETIC applications across Indian languages.
 - Timestamped audit trail on every score, submission, and manager decision (`APPROVED` / `HOLD` / `REJECTED` with required reason).
