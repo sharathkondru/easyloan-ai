@@ -114,6 +114,16 @@ class TestPhase11NoJerkAndRaceSafety(unittest.TestCase):
             oa = self.client.get(f"/api/owner/analytics?demo_id={did}").json()
             self.assertEqual(oa["kpis"]["total_score"], score)
 
+    def test_cache_first_demo_switch_no_prefetch_storm(self) -> None:
+        js = self.client.get("/static/app.js").text
+        self.assertIn("ownerMemoCache", js)
+        self.assertIn("renderMountedOrFull", js)
+        self.assertIn("updateOwnerShellIdentity", js)
+        # Ensure selectDemo does not trigger a 10-request prefetchAllDemos storm
+        self.assertNotIn("selectedFiles: [],\n    });\n    prefetchAllDemos();", js)
+        # Ensure hover does not fire redundant un-deduped API calls
+        self.assertNotIn("el.onmouseenter = () => {", js)
+
 
 if __name__ == "__main__":
     unittest.main()

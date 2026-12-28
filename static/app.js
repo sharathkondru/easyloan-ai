@@ -70,6 +70,7 @@
     ownerAnalytics: null,
     ownerScoreCache: {},
     ownerAnalyticsCache: {},
+    ownerMemoCache: {},
     lastNavTs: 0,
     lastToastMsg: '',
     lastToastTs: 0,
@@ -1780,13 +1781,6 @@
     document.querySelectorAll('[data-seeded-login]').forEach((el) => { el.onclick = () => loginSeeded(el.dataset.seededLogin); });
     document.querySelectorAll('[data-subtab]').forEach((el) => {
       el.onclick = () => switchSubTab(el.dataset.subtab);
-      el.onmouseenter = () => {
-        const tab = el.dataset.subtab;
-        if (state.route === 'admin' && tab === 'applications' && !state.adminAppsData) loadAdminApplications();
-        if (state.route === 'admin' && tab === 'owners' && !state.adminOwnersData) loadAdminOwners();
-        if (state.route === 'admin' && tab === 'managers' && !state.adminMgrsData) loadAdminManagers();
-        if (state.route === 'manager' && tab === 'queue' && !state.mgrQueueData) loadManagerQueue();
-      };
     });
     document.querySelectorAll('[data-select-demo]').forEach((el) => { el.onclick = () => selectDemo(el.dataset.selectDemo); });
     document.querySelectorAll('[data-run-sample]').forEach((el) => { el.onclick = () => runSample(el.dataset.runSample); });
@@ -2027,6 +2021,7 @@
   }
 
   async function switchSubTab(tab) {
+    if (state.subTab === tab) return;
     const now = Date.now();
     if ((now - state.lastNavTs) < 150) return;
     state.lastNavTs = now;
@@ -2046,18 +2041,18 @@
     } else {
       render();
     }
-    if (state.route === 'owner' && tab === 'application') await loadOwnerApps();
+    if (state.route === 'owner' && tab === 'application' && !state.ownerApps.length) await loadOwnerApps();
     if (state.route === 'manager') {
-      if (tab === 'decisions') await loadDecisions();
-      else if (tab === 'queue') await loadManagerQueue();
-      else await loadManagerData();
+      if (tab === 'decisions' && !state.decisions.length) await loadDecisions();
+      else if (tab === 'queue' && !state.mgrQueueData) await loadManagerQueue();
+      else if (tab === 'analytics' && !state.mgrAnalyticsV7) await loadManagerData();
     }
     if (state.route === 'admin') {
-      if (tab === 'decisions') await loadDecisions();
-      else if (tab === 'applications') await loadAdminApplications();
-      else if (tab === 'owners') await loadAdminOwners();
-      else if (tab === 'managers') await loadAdminManagers();
-      else await loadAdminData();
+      if (tab === 'decisions' && !state.decisions.length) await loadDecisions();
+      else if (tab === 'applications' && !state.adminAppsData) await loadAdminApplications();
+      else if (tab === 'owners' && !state.adminOwnersData) await loadAdminOwners();
+      else if (tab === 'managers' && !state.adminMgrsData) await loadAdminManagers();
+      else if (tab === 'analytics' && !state.adminOverview) await loadAdminData();
     }
   }
 
@@ -2251,6 +2246,33 @@
     return { seq: ++state.switchSeq, signal: state.switchAbort.signal, memoSignal: state.memoAbort.signal };
   }
 
+  function updateOwnerShellIdentity() {
+    if (state.route !== 'owner') return;
+    const ident = resolveActiveApplicantIdentity();
+    const prof = document.querySelector('.sidebar-profile');
+    if (prof && window.ELAvatar) {
+      prof.innerHTML = `${ELAvatar(ident.id, 38, ident.owner_name, 'applicant')}<div><strong>${esc(ident.owner_name)}</strong><span>${esc(ident.business_name)}</span></div>`;
+    }
+    const avBtn = document.getElementById('avatarMenuBtn');
+    if (avBtn && window.ELAvatar) {
+      avBtn.innerHTML = ELAvatar(ident.id, 36, ident.owner_name, 'applicant');
+    }
+  }
+
+  function renderMountedOrFull() {
+    if (state.route === 'owner' && document.getElementById('shellMain')) {
+      updateOwnerShellIdentity();
+      if (swapShellContentOnly(renderOwnerBody())) return;
+    }
+    if (state.route === 'manager' && document.getElementById('shellMain')) {
+      if (swapShellContentOnly(renderManagerBody())) return;
+    }
+    if (state.route === 'admin' && document.getElementById('shellMain')) {
+      if (swapShellContentOnly(renderAdminBody())) return;
+    }
+    render();
+  }
+
   function commitBusinessState({ seq, demoId, result, analytics, businessData, memo, extractStage, selectedFiles }) {
     if (seq !== state.switchSeq) return false;
     state.activeDemoId = demoId;
@@ -2266,18 +2288,42 @@
     }
     if (memo !== undefined) state.memo = memo;
     if (extractStage !== undefined) state.extractStage = extractStage;
-    render();
+    renderMountedOrFull();
     return true;
   }
 
   async function selectDemo(id) {
+    // Clicking the already-active business with cached data = ZERO redundant hits & renders!
+    const memoKey = `${id}::${state.lang}`;
+    const cachedScore = state.ownerScoreCache[id] || null;
+    const cachedAnalytics = state.ownerAnalyticsCache[id] || null;
+    const cachedMemo = state.ownerMemoCache[memoKey] || null;
+    if (state.activeDemoId === id && state.currentResult && cachedScore && cachedAnalytics && state.memo === cachedMemo && cachedMemo) {
+      return;
+    }
+
     const { seq, signal } = abortInFlightSwitch();
     clearToasts();
 
-    const cachedScore = state.ownerScoreCache[id] || null;
-    const cachedAnalytics = state.ownerAnalyticsCache[id] || null;
+    // Cache-first: if both score & analytics are cached, commit ONCE and hit ZERO score/analytics endpoints!
+    if (cachedScore && cachedAnalytics) {
+      commitBusinessState({
+        seq,
+        demoId: id,
+        result: cachedScore,
+        analytics: cachedAnalytics,
+        businessData: null,
+        memo: cachedMemo,
+        extractStage: 0,
+        selectedFiles: [],
+      });
+      if (!cachedMemo) {
+        await loadMemo(cachedScore, seq, id);
+      }
+      return;
+    }
 
-    // Atomic optimistic commit — never mixes old analytics/files/memo with new identity!
+    // Not cached yet: render optimistic skeleton ONCE (zero 10-request prefetch storm!)
     commitBusinessState({
       seq,
       demoId: id,
@@ -2288,47 +2334,64 @@
       extractStage: 0,
       selectedFiles: [],
     });
-    prefetchAllDemos();
 
     try {
       const [r, oaR] = await Promise.all([
-        fetch('/api/score', { method: 'POST', signal, headers: authHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ demo_id: id }) }),
-        fetch(`/api/owner/analytics?demo_id=${encodeURIComponent(id)}`, { signal, headers: authHeaders() }),
+        cachedScore ? Promise.resolve(null) : fetch('/api/score', { method: 'POST', signal, headers: authHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ demo_id: id }) }),
+        cachedAnalytics ? Promise.resolve(null) : fetch(`/api/owner/analytics?demo_id=${encodeURIComponent(id)}`, { signal, headers: authHeaders() }),
       ]);
       if (seq !== state.switchSeq) return;
-      const freshScore = await r.json();
-      const freshAnalytics = oaR.ok ? await oaR.json() : null;
-      if (seq !== state.switchSeq) return;
+      const freshScore = cachedScore || (r && r.ok ? await r.json() : null);
+      const freshAnalytics = cachedAnalytics || (oaR && oaR.ok ? await oaR.json() : null);
+      if (seq !== state.switchSeq || !freshScore) return;
 
       state.ownerScoreCache[id] = freshScore;
       if (freshAnalytics) state.ownerAnalyticsCache[id] = freshAnalytics;
 
-      // Commit score + analytics atomically in ONE render
+      // Commit score + analytics (+ cached memo if present) in ONE mounted render
       commitBusinessState({
         seq,
         demoId: id,
         result: freshScore,
         analytics: freshAnalytics,
         businessData: null,
-        memo: null,
+        memo: cachedMemo,
       });
-      await loadMemo(freshScore, seq);
+      if (!cachedMemo) {
+        await loadMemo(freshScore, seq, id);
+      }
     } catch (err) {
       if (err && err.name === 'AbortError') return;
     }
   }
 
-  async function loadMemo(result, callerSeq = null) {
+  async function loadMemo(result, callerSeq = null, demoIdOverride = null) {
     if (!result) return;
     const seq = callerSeq !== null ? callerSeq : state.switchSeq;
     if (seq !== state.switchSeq) return;
+    const memoId = demoIdOverride !== null ? demoIdOverride : (state.activeDemoId || result.business_name || 'custom');
+    const memoKey = `${memoId}::${state.lang}`;
+    if (state.ownerMemoCache[memoKey]) {
+      state.memo = state.ownerMemoCache[memoKey];
+      // Update memo text in-place when possible (no full page re-render!)
+      const box = document.querySelector('.memo-box');
+      if (box) {
+        const m = state.memo;
+        const txt = state.memoTab === 'officer'
+          ? m.officer_memo
+          : (m.owner_explanation || (m.owner_explanations || {})[state.lang] || (m.owner_explanations || {}).en || '');
+        box.dir = state.memoTab === 'owner' && state.lang === 'ur' ? 'rtl' : 'ltr';
+        box.textContent = txt;
+        return;
+      }
+      renderMountedOrFull();
+      return;
+    }
     if (state.memoAbort) {
       try { state.memoAbort.abort(); } catch (_) {}
     }
     const ctrl = new AbortController();
     state.memoAbort = ctrl;
-    state.memo = null;
-    render();
     try {
       const r = await fetch('/api/memo', {
         method: 'POST',
@@ -2339,8 +2402,19 @@
       if (seq !== state.switchSeq) return;
       const memoJson = await r.json();
       if (seq !== state.switchSeq) return;
+      state.ownerMemoCache[memoKey] = memoJson;
       state.memo = memoJson;
-      render();
+      // Update ONLY the memo box DOM node (zero full re-render on async memo arrival!)
+      const box = document.querySelector('.memo-box');
+      if (box) {
+        const txt = state.memoTab === 'officer'
+          ? memoJson.officer_memo
+          : (memoJson.owner_explanation || (memoJson.owner_explanations || {})[state.lang] || (memoJson.owner_explanations || {}).en || '');
+        box.dir = state.memoTab === 'owner' && state.lang === 'ur' ? 'rtl' : 'ltr';
+        box.textContent = txt;
+      } else {
+        renderMountedOrFull();
+      }
     } catch (err) {
       if (err && err.name === 'AbortError') return;
     }
@@ -2478,7 +2552,7 @@
     const r = await fetch(`/api/manager/queue?${p.toString()}`, { headers: authHeaders() });
     state.lastLatencyMs = Math.round(performance.now() - t0);
     if (r.ok) state.mgrQueueData = await r.json();
-    render();
+    renderMountedOrFull();
   }
 
   async function loadManagerData() {
@@ -2523,7 +2597,7 @@
     const r = await fetch(`/api/admin/applications?${p.toString()}`, { headers: authHeaders() });
     state.lastLatencyMs = Math.round(performance.now() - t0);
     if (r.ok) state.adminAppsData = await r.json();
-    render();
+    renderMountedOrFull();
   }
 
   async function loadAdminOwners() {
@@ -2534,7 +2608,7 @@
     const r = await fetch(`/api/admin/owners?${p.toString()}`, { headers: authHeaders() });
     state.lastLatencyMs = Math.round(performance.now() - t0);
     if (r.ok) state.adminOwnersData = await r.json();
-    render();
+    renderMountedOrFull();
   }
 
   async function loadAdminManagers() {
@@ -2546,7 +2620,7 @@
     const r = await fetch(`/api/admin/managers?${p.toString()}`, { headers: authHeaders() });
     state.lastLatencyMs = Math.round(performance.now() - t0);
     if (r.ok) state.adminMgrsData = await r.json();
-    render();
+    renderMountedOrFull();
   }
 
   async function loadAdminData() {
@@ -2567,13 +2641,13 @@
     if (state.subTab === 'applications' && !state.adminAppsData) await loadAdminApplications();
     if (state.subTab === 'owners' && !state.adminOwnersData) await loadAdminOwners();
     if (state.subTab === 'managers' && !state.adminMgrsData) await loadAdminManagers();
-    render();
+    renderMountedOrFull();
   }
 
   async function loadDecisions() {
     const r = await fetch('/api/decisions', { headers: authHeaders() });
     if (r.ok) state.decisions = (await r.json()).decisions || [];
-    render();
+    renderMountedOrFull();
   }
 
   async function downloadAdminCsv() {
