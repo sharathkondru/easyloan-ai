@@ -291,9 +291,10 @@
 
   /* Run count-up animation for KPI tickers + bind spotlight hover + slide sidebar pill */
   function runPostRenderMotion() {
-    // 1. Sliding Sidebar Active Pill
-    const nav = document.querySelector('.side-nav');
-    if (nav) {
+    // 1. Sliding Sidebar Active Pill (synced on next frame after layout settles)
+    requestAnimationFrame(() => {
+      const nav = document.querySelector('.side-nav');
+      if (!nav) return;
       let pill = nav.querySelector('.side-active-pill');
       const active = nav.querySelector('.side-item.active');
       if (active) {
@@ -310,7 +311,7 @@
       } else if (pill) {
         pill.style.opacity = '0';
       }
-    }
+    });
 
     // 2. Spotlight Hover Cards (mouse-tracking radial glow)
     document.querySelectorAll('.spotlight-card').forEach((card) => {

@@ -954,8 +954,8 @@ td { border-bottom: 1px dashed var(--border); }
 ::view-transition-new(root) { animation: p6PageEnter 240ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 
 @keyframes p6FadeOut { from { opacity: 1; } to { opacity: 0; } }
-@keyframes p6PageEnter { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
-@keyframes p6CardEnter { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes p6PageEnter { from { opacity: 1; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes p6CardEnter { from { opacity: 1; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes p6DrawerSlide { from { opacity: 0; transform: translateX(36px); } to { opacity: 1; transform: translateX(0); } }
 @keyframes p6ModalScale { from { opacity: 0; transform: scale(0.96) translateY(6px); } to { opacity: 1; transform: scale(1) translateY(0); } }
 @keyframes p6ToastIn { from { opacity: 0; transform: translateY(16px) scale(0.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
@@ -965,13 +965,13 @@ td { border-bottom: 1px dashed var(--border); }
 @keyframes p6SparkDraw { from { stroke-dashoffset: 220; } to { stroke-dashoffset: 0; } }
 @keyframes p6BarGrowY { from { transform: scaleY(0); } to { transform: scaleY(1); } }
 @keyframes p6BarGrowX { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-@keyframes p6RadarPop { from { opacity: 0; transform: scale(0.7); } to { opacity: 1; transform: scale(1); } }
+@keyframes p6RadarPop { from { opacity: 1; transform: scale(0.86); } to { opacity: 1; transform: scale(1); } }
 
 /* Page entrance + Staggered card motion (40ms step, transform/opacity only = 60fps) */
-.page-enter { animation: p6PageEnter 240ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.page-enter { animation: p6PageEnter 220ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
 .stagger-item {
-  animation: p6CardEnter 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  animation-delay: calc(var(--stagger-i, 0) * 40ms);
+  animation: p6CardEnter 240ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation-delay: calc(var(--stagger-i, 0) * 32ms);
 }
 .card, .kpi-card, .pastel-kpi, .sample-card, .bento-card, .testimonial-card {
   transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms ease, border-color 180ms ease;
