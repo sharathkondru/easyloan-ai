@@ -2100,7 +2100,7 @@
         const gSel = document.getElementById('globalLangSelect');
         if (gSel) gSel.value = state.lang;
         if (fromLangsTab) {
-          renderMountedOrFull();
+          render();
           toast(`UI language set to ${meta.native}`);
           return;
         }
