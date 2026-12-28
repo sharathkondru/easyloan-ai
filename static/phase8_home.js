@@ -1,4 +1,4 @@
-/* EasyLoan AI — Phase 8 Consumer-First Homepage, Rich Login Left Panel & Readable Data Tables
+/* EasyLoan AI — Phase 8/11.22 Consumer-First Homepage (Apple Bento + ElevenLabs Interactive Sandbox)
  * STRICT RULE: ZERO technical jargon (no mention of programming languages, AI model names,
  * internal algorithms, weights, databases, or developer interfaces) anywhere in user-facing copy.
  */
@@ -22,6 +22,80 @@
     'Vidarbha Rural Finance', 'Coimbatore Textile Bank', 'Surat Diamond & Trade Bank', 'Doab Enterprise Bank',
     'Chotanagpur MSME Bank', 'Magadh Small Business Bank', 'Nizamabad Agri-Trade Bank', 'Guntur Spice & Agro Bank',
     'Capital MSME FinServe'
+  ];
+
+  const PLAYGROUND_SHOPS = [
+    {
+      id: 'sri-lakshmi-kirana',
+      short: 'Sri Lakshmi Kirana',
+      name: 'Sri Lakshmi Kirana',
+      meta: 'Lakshmi Narayana Rao · Hyderabad · Grocery & FMCG',
+      score: 88,
+      band: 'Low Risk',
+      held: false,
+      offer: 'Rs 14.9 lakh',
+      tenure: '36 months · 14% p.a.',
+      emi: 'Rs 50,925/mo',
+      gap: '7%',
+      docs: '100% ready',
+      notes: {
+        en: 'Good news! Your shop has steady monthly sales, clean banking habits, and comfortable room for repayment. You may qualify for up to Rs 14.9 lakh over 36 months with an estimated payment of Rs 50,925 per month.',
+        te: 'శుభవార్త! మీ దుకాణానికి స్థిరమైన నెలవారీ అమ్మకాలు మరియు మంచి బ్యాంకింగ్ రికార్డు ఉన్నాయి. మీరు 36 నెలలకు రూ. 14.9 లక్షల వరకు అర్హత పొందవచ్చు (నెలవారీ వాయిదా సుమారు రూ. 50,925).',
+        hi: 'अच्छी खबर! आपकी दुकान की मासिक बिक्री स्थिर है और बैंकिंग रिकॉर्ड बहुत अच्छा है। आप 36 महीनों के लिए ₹14.9 लाख तक के सुरक्षित ऋण के योग्य हो सकते हैं (अनुमानित किस्त ₹50,925/माह)।',
+        ta: 'நல்ல செய்தி! உங்கள் கடைக்கு நிலையான மாதாந்திர விற்பனையும் சிறந்த வங்கிப் பதிவும் உள்ளன. 36 மாதங்களுக்கு ரூ. 14.9 லட்சம் வரை (மாதம் சுமார் ரூ. 50,925) தகுதி பெறலாம்.',
+        ur: 'خوشخبری! آپ کی دکان کی ماہانہ فروخت مستحکم ہے اور بینکنگ ریکارڈ بہترین ہے۔ آپ 36 ماہ کے لیے 14.9 لاکھ روپے تک کے محفوظ قرض کے اہل ہو سکتے ہیں (ماہانہ قسط تقریباً 50,925 روپے)۔',
+      },
+    },
+    {
+      id: 'ananya-textiles',
+      short: 'Ananya Textiles',
+      name: 'Ananya Textiles',
+      meta: 'Ananya Reddy · Vijayawada · Sarees & Apparel',
+      score: 68,
+      band: 'Medium Risk',
+      held: false,
+      offer: 'Rs 5.4 lakh',
+      tenure: '24 months · 14% p.a.',
+      emi: 'Rs 25,927/mo',
+      gap: '7%',
+      docs: '86% ready',
+      notes: {
+        en: 'Your textile shop shows healthy demand with a small dip during off-season months. A manageable offer of Rs 5.4 lakh over 24 months keeps your monthly instalment light while you build toward a higher limit.',
+        te: 'మీ వస్త్ర దుకాణానికి మంచి గిరాకీ ఉంది. ఆఫ్-సీజన్ నెలలను దృష్టిలో ఉంచుకుని, 24 నెలలకు రూ. 5.4 లక్షల సురక్షిత ఆఫర్ మీ నెలవారీ వాయిదాను తేలికగా ఉంచుతుంది.',
+        hi: 'आपकी कपड़ों की दुकान की मांग अच्छी है। 24 महीनों के लिए ₹5.4 लाख की सुरक्षित राशि आपकी मासिक किस्त को आसान और आरामदायक रखती है।',
+        ta: 'உங்கள் துணிக்கடைக்கு நல்ல வரவேற்பு உள்ளது. 24 மாதங்களுக்கு ரூ. 5.4 லட்சம் பாதுகாப்பான சலுகை உங்கள் மாதாந்திர தவணையை எளிதாக வைத்திருக்கும்.',
+        ur: 'آپ کی کپڑوں کی دکان کی طلب اچھی ہے۔ 24 ماہ کے لیے 5.4 لاکھ روپے کی محفوظ پیشکش آپ کی ماہانہ قسط کو آسان رکھتی ہے۔',
+      },
+    },
+    {
+      id: 'quickdeals-wholesale',
+      short: 'QuickDeals (HOLD)',
+      name: 'QuickDeals Wholesale',
+      meta: 'Srinivas Prasad · Visakhapatnam · FMCG Distribution',
+      score: 62,
+      band: 'Hold for Check',
+      held: true,
+      offer: 'HOLD',
+      tenure: 'No offer while held',
+      emi: 'Friendly check first',
+      gap: '44%',
+      docs: 'Needs review',
+      notes: {
+        en: 'We paused your offer only to double-check a 44% gap between GST sales (Rs 55 lakh) and bank deposits (Rs 31 lakh). This is not blame — just share your cash bills or second bank account so the manager can review.',
+        te: 'GST అమ్మకాలు (రూ. 55 లక్షలు) మరియు బ్యాంక్ డిపాజిట్ల (రూ. 31 లక్షలు) మధ్య 44% తేడాను తనిఖీ చేయడానికి మాత్రమే ఆఫర్ తాత్కాలికంగా ఆపాము. ఇది తప్పు కాదు — మీ క్యాష్ బిల్లులు లేదా మరో బ్యాంక్ ఖాతా వివరాలు పంచండి.',
+        hi: 'GST बिक्री (₹55 लाख) और बैंक जमा (₹31 लाख) के बीच 44% अंतर की जांच के लिए ही आपका प्रस्ताव रोका गया है। यह कोई आरोप नहीं है — कृपया अपने नकद बिल या दूसरा बैंक खाता साझा करें।',
+        ta: 'GST விற்பனை (ரூ. 55 லட்சம்) மற்றும் வங்கி வைப்பு (ரூ. 31 லட்சம்) இடையே 44% இடைவெளியை சரிபார்க்க மட்டுமே சலுகை நிறுத்தி வைக்கப்பட்டுள்ளது. இது தவறு அல்ல — உங்கள் ரொக்க ரசீதுகளைப் பகிரவும்.',
+        ur: 'GST فروخت (55 لاکھ) اور بینک ڈپازٹ (31 لاکھ) کے درمیان 44 فیصد فرق کی تصدیق کے لیے پیشکش عارضی طور پر روکی گئی ہے۔ یہ الزام نہیں — براہ کرم اپنے کیش بل یا دوسرا بینک اکاؤنٹ شیئر کریں۔',
+      },
+    },
+  ];
+
+  const PLAYGROUND_LANGS = [
+    { code: 'en', label: 'English' },
+    { code: 'te', label: 'తెలుగు' },
+    { code: 'hi', label: 'हिन्दी' },
+    { code: 'ta', label: 'தமிழ்' },
+    { code: 'ur', label: 'اردو' },
   ];
 
   const FAQS = [
@@ -50,6 +124,92 @@
       a: 'Yes! EasyLoan AI speaks 13 Indian languages including Telugu, Hindi, Tamil, Kannada, Malayalam, Marathi, Bengali, Gujarati, Punjabi, Odia, Assamese, Urdu, and English.'
     }
   ];
+
+  function playgroundRingSVG(score, held) {
+    const r = 40;
+    const c = 2 * Math.PI * r;
+    const off = c * (1 - Math.max(0, Math.min(100, score)) / 100);
+    const stroke = held ? '#FF453A' : '#30D158';
+    const track = held ? 'rgba(255,69,58,0.22)' : 'rgba(48,209,88,0.22)';
+    return `<svg width="104" height="104" viewBox="0 0 100 100" aria-label="Score ${score} out of 100">
+      <circle cx="50" cy="50" r="${r}" fill="none" stroke="${track}" stroke-width="10"/>
+      <circle id="pgRingArc" cx="50" cy="50" r="${r}" fill="none" stroke="${stroke}" stroke-width="10" stroke-linecap="round"
+        stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}" transform="rotate(-90 50 50)"
+        style="transition:stroke-dashoffset 420ms cubic-bezier(.22,1,.36,1),stroke 260ms ease;"/>
+      <text id="pgRingNum" x="50" y="50" text-anchor="middle" font-size="24" font-weight="800" fill="#FFFFFF">${score}</text>
+      <text x="50" y="64" text-anchor="middle" font-size="8.5" font-weight="700" fill="rgba(255,255,255,0.62)" letter-spacing="0.06em">OF 100</text>
+    </svg>`;
+  }
+
+  /* Bind ElevenLabs-style interactive playground on homepage */
+  function bindHomepagePlayground() {
+    const root = document.getElementById('homePlayground');
+    if (!root) return;
+    let activeShop = PLAYGROUND_SHOPS[0];
+    let activeLang = 'en';
+
+    const syncView = () => {
+      const s = activeShop;
+      const arc = document.getElementById('pgRingArc');
+      const num = document.getElementById('pgRingNum');
+      if (arc) {
+        const c = 2 * Math.PI * 40;
+        arc.setAttribute('stroke-dashoffset', (c * (1 - s.score / 100)).toFixed(1));
+        arc.setAttribute('stroke', s.held ? '#FF453A' : '#30D158');
+        arc.previousElementSibling.setAttribute('stroke', s.held ? 'rgba(255,69,58,0.22)' : 'rgba(48,209,88,0.22)');
+      }
+      if (num) num.textContent = String(s.score);
+      const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      set('pgShopName', s.name);
+      set('pgShopMeta', s.meta);
+      set('pgOffer', s.offer);
+      set('pgTenure', s.tenure);
+      set('pgEmi', s.emi);
+      set('pgGap', s.gap);
+      set('pgDocs', s.docs);
+      const band = document.getElementById('pgBand');
+      if (band) {
+        band.textContent = s.band;
+        band.className = `chip ${s.held ? 'chip-red' : 'chip-green'}`;
+      }
+      const gapEl = document.getElementById('pgGap');
+      if (gapEl) gapEl.style.color = s.held ? '#C7302B' : '#006A52';
+      const note = document.getElementById('pgNoteText');
+      if (note) {
+        note.classList.add('is-swapping');
+        setTimeout(() => {
+          note.dir = activeLang === 'ur' ? 'rtl' : 'ltr';
+          note.textContent = s.notes[activeLang] || s.notes.en;
+          note.classList.remove('is-swapping');
+        }, 120);
+      }
+      const cta = document.getElementById('pgOpenDemoBtn');
+      if (cta) cta.dataset.pgOpenId = s.id;
+    };
+
+    root.querySelectorAll('[data-pg-shop]').forEach((b) => {
+      b.onclick = () => {
+        const next = PLAYGROUND_SHOPS.find((x) => x.id === b.dataset.pgShop);
+        if (!next || next.id === activeShop.id) return;
+        activeShop = next;
+        const grp = b.closest('.segmented');
+        if (grp) grp.querySelectorAll('button').forEach((x) => x.classList.toggle('active', x === b));
+        syncView();
+        if (window.ELSyncSegs) window.ELSyncSegs();
+      };
+    });
+    root.querySelectorAll('[data-pg-lang]').forEach((b) => {
+      b.onclick = () => {
+        const code = b.dataset.pgLang;
+        if (code === activeLang) return;
+        activeLang = code;
+        const grp = b.closest('.segmented');
+        if (grp) grp.querySelectorAll('button').forEach((x) => x.classList.toggle('active', x === b));
+        syncView();
+        if (window.ELSyncSegs) window.ELSyncSegs();
+      };
+    });
+  }
 
   /* Consumer-focused Homepage (Zero tech terms!) */
   function renderHomepage(ctx) {
@@ -81,6 +241,10 @@
         <summary><span>${esc(item.q)}</span>${ELIcon('chevron-down', 16)}</summary>
         <p>${esc(item.a)}</p>
       </details>`).join('');
+
+    const s0 = PLAYGROUND_SHOPS[0];
+    const scriptPills = ['తెలుగు', 'हिन्दी', 'தமிழ்', 'ಕನ್ನಡ', 'বাংলা', 'मराठी', 'ગુજરાતી', 'ਪੰਜਾਬੀ', 'اردو', 'മലയാളം']
+      .map((w) => `<span class="bento-script-pill">${w}</span>`).join('');
 
     return `
       <header class="pub-header">
@@ -140,16 +304,71 @@
           <div class="source-strip">${esc(t('source_line'))}</div>
         </section>
 
-        <!-- Outcomes with Number Tickers -->
-        <section class="section-pad" style="padding-top:8px;">
+        <!-- ElevenLabs-Style Interactive Live Preview Playground (Zero Sign-Up!) -->
+        <section class="section-pad" style="padding-top:8px;" id="homePlayground">
+          <div class="pg-shell">
+            <div class="pg-head">
+              <div>
+                <span class="eyebrow" style="margin-bottom:4px;">Interactive Preview · No Sign-Up Needed</span>
+                <h2 style="margin:0;font-size:26px;letter-spacing:-0.025em;">Try it with a real shop right here.</h2>
+                <p class="card-sub" style="margin:4px 0 0;">Pick a shop below and switch languages to hear how clearly your loan offer is explained.</p>
+              </div>
+              <div class="segmented" style="max-width:100%;overflow-x:auto;">
+                ${PLAYGROUND_SHOPS.map((s, i) => `<button type="button" class="${i === 0 ? 'active' : ''}" data-pg-shop="${s.id}">${esc(s.short)}</button>`).join('')}
+              </div>
+            </div>
+
+            <div class="pg-grid">
+              <div class="pg-obsidian">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
+                  <div>
+                    <div id="pgShopName" style="font-size:20px;font-weight:800;color:#fff;letter-spacing:-0.02em;">${esc(s0.name)}</div>
+                    <div id="pgShopMeta" style="font-size:12.5px;color:rgba(255,255,255,0.68);margin-top:3px;">${esc(s0.meta)}</div>
+                  </div>
+                  <span id="pgBand" class="chip chip-green">${esc(s0.band)}</span>
+                </div>
+                <div class="pg-score-row">
+                  ${playgroundRingSVG(s0.score, s0.held)}
+                  <div style="flex:1;min-width:0;">
+                    <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.08em;color:rgba(255,255,255,0.58);font-weight:700;">Safe Loan Offer</div>
+                    <div id="pgOffer" style="font-size:30px;font-weight:800;color:#fff;letter-spacing:-0.03em;line-height:1.1;margin:3px 0;">${esc(s0.offer)}</div>
+                    <div id="pgTenure" style="font-size:12.5px;color:rgba(255,255,255,0.72);">${esc(s0.tenure)}</div>
+                  </div>
+                </div>
+                <div class="pg-mini-stats">
+                  <div><span>Monthly Payment</span><strong id="pgEmi">${esc(s0.emi)}</strong></div>
+                  <div><span>GST–Bank Gap</span><strong id="pgGap" style="color:#30D158;">${esc(s0.gap)}</strong></div>
+                  <div><span>Documents</span><strong id="pgDocs">${esc(s0.docs)}</strong></div>
+                </div>
+              </div>
+
+              <div class="pg-note-card">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+                  <strong style="font-size:14px;display:inline-flex;align-items:center;gap:6px;">${ELIcon('languages', 16)}Owner Explanation</strong>
+                  <div class="segmented" style="max-width:100%;overflow-x:auto;">
+                    ${PLAYGROUND_LANGS.map((l, i) => `<button type="button" class="${i === 0 ? 'active' : ''}" data-pg-lang="${l.code}">${esc(l.label)}</button>`).join('')}
+                  </div>
+                </div>
+                <div id="pgNoteText" class="memo-box pg-note-box">${esc(s0.notes.en)}</div>
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:14px;flex-wrap:wrap;">
+                  <span class="card-sub">Every number comes from your verified documents. A branch manager always signs the final decision.</span>
+                  <button type="button" class="btn btn-accent btn-sm" id="pgOpenDemoBtn" data-demo="business_owner">${ELIcon('arrow-right', 14)}Open Full Dashboard</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Outcomes with Number Tickers (Updated to Live 1L Scale!) -->
+        <section class="section-pad" style="padding-top:10px;">
           <div class="maroon-banner" style="padding:28px 30px;margin-bottom:18px;">
             <div style="margin-bottom:16px;">
               <span class="chip" style="background:rgba(255,255,255,0.12);color:#ffe2dc;border-color:rgba(255,255,255,0.2);">Real Results Across India</span>
               <h2 style="margin:10px 0 4px;font-size:24px;color:#fff;">Helping everyday shop owners grow with dignity</h2>
             </div>
             <div class="live-stats-6">
-              <div class="outcome-tile"><strong class="countup" data-counter-id="hm-apps" data-target="12000">12,000</strong><span>Applications Processed</span></div>
-              <div class="outcome-tile"><strong class="countup" data-counter-id="hm-elig" data-target="7900">7,900</strong><span>Loans Approved &amp; Eligible</span></div>
+              <div class="outcome-tile"><strong class="countup" data-counter-id="hm-apps" data-target="100000">1,00,000</strong><span>Applications Processed</span></div>
+              <div class="outcome-tile"><strong class="countup" data-counter-id="hm-elig" data-target="66000">66,000</strong><span>Loans Approved &amp; Eligible</span></div>
               <div class="outcome-tile"><strong>4.2 hrs</strong><span>Average Decision Time</span></div>
               <div class="outcome-tile"><strong>94%</strong><span>Document Verification Rate</span></div>
               <div class="outcome-tile"><strong class="countup" data-counter-id="hm-lang" data-target="13">13</strong><span>Indian Languages</span></div>
@@ -160,26 +379,64 @@
           <div class="marquee-box" style="margin-top:6px;"><div class="marquee-track reverse">${langsDup}</div></div>
         </section>
 
-        <!-- Trust & Privacy Section -->
+        <!-- Apple Small Business Asymmetric Bento Showcase -->
         <section class="section-pad" style="padding-top:12px;">
           <div class="card-head">
             <div><h2 class="card-title">${ELIcon('shield-check', 20)}Built on Trust, Privacy &amp; Respect</h2><p class="card-sub">Simple promises every shop owner deserves from a lending partner.</p></div>
           </div>
-          <div class="story-3">
-            <div class="bento-card spotlight-card stagger-item" style="--stagger-i:0;background:#E3F8EC;border-color:#C5E6D1;">
-              <div style="color:#007867;margin-bottom:10px;">${ELIcon('lock', 26)}</div>
-              <h3 style="margin:0 0 6px;font-size:17px;color:#004B50;">Your documents stay private</h3>
-              <p class="card-sub" style="color:#004B50;opacity:0.86;">Only you and the reviewing branch manager see your papers. We never sell your shop details to outside agents.</p>
+          <div class="apple-bento">
+            <div class="ab-card ab-dark ab-wide spotlight-card">
+              <div>
+                <span class="chip" style="background:rgba(255,255,255,0.12);color:#e7d9dc;border-color:rgba(255,255,255,0.18);">13 Languages · RTL Ready</span>
+                <h3>Every answer, in your own language.</h3>
+                <p>No confusing English forms or bank jargon. Your loan eligibility, reasons, and next steps are explained plainly in the language you speak at home.</p>
+              </div>
+              <div class="bento-script-grid">${scriptPills}</div>
             </div>
-            <div class="bento-card spotlight-card stagger-item" style="--stagger-i:1;background:#EFE4FD;border-color:#D8C3FB;">
-              <div style="color:#5B21B6;margin-bottom:10px;">${ELIcon('shield-check', 26)}</div>
-              <h3 style="margin:0 0 6px;font-size:17px;color:#27097A;">ID numbers always masked</h3>
-              <p class="card-sub" style="color:#27097A;opacity:0.86;">PAN, GSTIN, and Udyam numbers only show their last 4 characters on screen so your identity stays protected.</p>
+
+            <div class="ab-card ab-mint ab-narrow spotlight-card">
+              <div>
+                <div style="color:#007867;margin-bottom:8px;">${ELIcon('lock', 24)}</div>
+                <h3>IDs always masked.</h3>
+                <p>Only the last 4 characters are ever visible on screen — keeping your shop identity safe.</p>
+              </div>
+              <div class="ab-mini-mask">
+                <div><span>PAN Card</span><strong>•••• 829K</strong></div>
+                <div><span>GSTIN</span><strong>•••• K1Z4</strong></div>
+                <div><span>Udyam</span><strong>•••• 8192</strong></div>
+              </div>
             </div>
-            <div class="bento-card spotlight-card stagger-item" style="--stagger-i:2;background:#FFF3D4;border-color:#F5D994;">
-              <div style="color:#92400E;margin-bottom:10px;">${ELIcon('landmark', 26)}</div>
-              <h3 style="margin:0 0 6px;font-size:17px;color:#7A4100;">A Bank Manager always decides</h3>
-              <p class="card-sub" style="color:#7A4100;opacity:0.86;">Every loan decision is carefully reviewed and signed by a real branch manager — with clear reasons in your language.</p>
+
+            <div class="ab-card ab-white ab-narrow spotlight-card">
+              <div>
+                <div style="color:#C7302B;margin-bottom:8px;">${ELIcon('gauge', 24)}</div>
+                <h3>Safe payments only.</h3>
+                <p>Your monthly instalment stays balanced inside your real shop surplus — never stressful.</p>
+              </div>
+              <div class="ab-mini-gauge">
+                <svg width="160" height="84" viewBox="0 0 160 84" aria-hidden="true">
+                  <path d="M 18 74 A 62 62 0 0 1 142 74" fill="none" stroke="#ECE9E2" stroke-width="12" stroke-linecap="round"/>
+                  <path d="M 18 74 A 62 62 0 0 1 92 14" fill="none" stroke="#00A76F" stroke-width="12" stroke-linecap="round"/>
+                  <text x="80" y="64" text-anchor="middle" font-size="20" font-weight="800" fill="#141414">42%</text>
+                  <text x="80" y="79" text-anchor="middle" font-size="9.5" font-weight="600" fill="#5C5954">Comfortable zone</text>
+                </svg>
+              </div>
+            </div>
+
+            <div class="ab-card ab-amber ab-wide spotlight-card">
+              <div>
+                <div style="color:#92400E;margin-bottom:8px;">${ELIcon('landmark', 24)}</div>
+                <h3>A real Bank Manager always decides.</h3>
+                <p>Every approval, hold, or question is reviewed and signed by a qualified branch manager — never an automated black box.</p>
+              </div>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:8px;">
+                <div class="avatar-cluster">
+                  ${ELAvatar('seeded-manager', 38, 'Anitha Reddy', 'manager')}
+                  ${ELAvatar('mgr-chennai', 38, 'Arjun Murugan', 'manager')}
+                  ${ELAvatar('sri-lakshmi-kirana', 38, 'Lakshmi Rao', 'applicant')}
+                </div>
+                <span class="chip chip-green" style="background:#FFFFFF;font-size:12px;padding:6px 12px;">${ELIcon('check-circle', 14)}Human-Signed Decisions</span>
+              </div>
             </div>
           </div>
         </section>
@@ -213,6 +470,20 @@
         <section class="section-pad" style="padding-top:8px;">
           <div class="card-head"><div><h2 class="card-title">${ELIcon('help-circle', 19)}Frequently Asked Questions</h2><p class="card-sub">Straight answers in simple everyday words.</p></div></div>
           <div class="faq-list">${faqHTML}</div>
+        </section>
+
+        <!-- Bold Closing Call-to-Action Band -->
+        <section class="section-pad" style="padding-top:4px;padding-bottom:18px;">
+          <div class="closing-cta">
+            <span class="chip" style="background:rgba(255,255,255,0.12);color:#ffe2dc;border-color:rgba(255,255,255,0.2);">Takes under 2 minutes</span>
+            <h2>Ready to see what your shop qualifies for?</h2>
+            <p>Upload your statements, check your safe monthly payment, and read your full credit summary in your own language.</p>
+            <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
+              <span class="cta-glow-wrap"><button type="button" class="btn btn-accent" data-demo="business_owner">${ELIcon('store', 16)}Check My Eligibility</button></span>
+              <button type="button" class="btn btn-outline" style="background:rgba(255,255,255,0.08);color:#fff;border-color:rgba(255,255,255,0.24);" data-demo="bank_manager">${ELIcon('landmark', 16)}Explore Bank Manager View</button>
+              <button type="button" class="btn btn-outline" style="background:transparent;color:#fff;border-color:rgba(255,255,255,0.2);" data-nav="login">${ELIcon('users', 16)}${esc(t('btn_signin'))}</button>
+            </div>
+          </div>
         </section>
 
         <footer class="pub-footer">
@@ -318,5 +589,6 @@
     renderHomepage,
     renderLoginLeftPanel,
     renderReadableExtractedDetails,
+    bindHomepagePlayground,
   };
 })();

@@ -1904,6 +1904,10 @@
     renderDrawer();
     renderCmdK();
     if (window.ELPhase6) window.ELPhase6.runPostRenderMotion();
+    if (state.route === 'landing' && window.ELPhase8 && window.ELPhase8.bindHomepagePlayground) {
+      window.ELSyncSegs = syncAllSegmentedThumbs;
+      window.ELPhase8.bindHomepagePlayground();
+    }
     requestAnimationFrame(syncDatePresetThumbs);
     return true;
   }
@@ -1984,6 +1988,10 @@
     renderDrawer();
     renderCmdK();
     if (window.ELPhase6) window.ELPhase6.runPostRenderMotion();
+    if (state.route === 'landing' && window.ELPhase8 && window.ELPhase8.bindHomepagePlayground) {
+      window.ELSyncSegs = syncAllSegmentedThumbs;
+      window.ELPhase8.bindHomepagePlayground();
+    }
     requestAnimationFrame(syncDatePresetThumbs);
   }
 
