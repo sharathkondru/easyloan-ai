@@ -1003,9 +1003,7 @@
       </div>`;
   }
 
-  function renderAdminManagers() {
-    const pg = state.adminMgrsData;
-    if (!pg) return `<div class="card"><div class="skeleton" style="width:100%;height:260px;"></div></div>`;
+  function adminMgrsResultsInner(pg) {
     const rows = (pg.managers || []).map((m) => `
       <tr>
         <td><div class="cell-person">${ELAvatar(m.uid, 36, m.display_name)}<div><strong>${esc(m.display_name)}</strong><div class="card-sub">${esc(m.email)}</div></div></div></td>
@@ -1015,21 +1013,27 @@
         <td><strong>${m.decisions_count}</strong></td>
         <td><span class="chip chip-green">${m.approval_rate_pct}%</span></td>
       </tr>`).join('');
+    return (pg.managers || []).length ? `
+      <div class="table-wrap"><table><thead><tr><th>Manager</th><th>Bank / Branch</th><th>Employee ID</th><th>Role</th><th>Decisions</th><th>Approval Rate</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <div class="table-footer">
+        <span>Page <strong>${pg.page}</strong> of <strong>${pg.total_pages}</strong> · Total ${(pg.total || 0).toLocaleString('en-IN')} managers</span>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn btn-outline btn-sm" id="adminMgrsPrev" ${pg.prev_cursor == null ? 'disabled' : ''}>Prev 25</button>
+          <button type="button" class="btn btn-outline btn-sm" id="adminMgrsNext" ${!pg.next_cursor ? 'disabled' : ''}>Next 25</button>
+        </div>
+      </div>` : `<div class="empty-box">${ELIllustrations.emptyState()}<strong>No managers match this search.</strong></div>`;
+  }
+
+  function renderAdminManagers() {
+    const pg = state.adminMgrsData;
+    if (!pg) return `<div class="card"><div class="skeleton" style="width:100%;height:260px;"></div></div>`;
     return `
-      <div class="page-head"><div><h1>${esc(t('nav_admin_managers'))}</h1><p><strong>${(pg.total || 0).toLocaleString('en-IN')}</strong> bank officers across 25 partner banks (25/page cursor pagination)</p></div></div>
+      <div class="page-head"><div><h1>${esc(t('nav_admin_managers'))}</h1><p><strong id="adminMgrsTotalLbl">${(pg.total || 0).toLocaleString('en-IN')}</strong> bank officers across 25 partner banks (25/page cursor pagination)</p></div></div>
       <div class="card">
         <div class="table-toolbar">
-          <input class="input" id="adminMgrsSearchInp" style="max-width:260px;" value="${esc(state.adminMgrsSearch)}" placeholder="Search manager, bank, branch..." />
-          <button type="button" class="btn btn-outline btn-sm" id="adminMgrsFilterBtn">${ELIcon('search', 14)}Filter</button>
+          <input class="input" id="adminMgrsSearchInp" style="max-width:300px;" value="${esc(state.adminMgrsSearch)}" placeholder="Search manager, bank, branch..." />
         </div>
-        <div class="table-wrap"><table><thead><tr><th>Manager</th><th>Bank / Branch</th><th>Employee ID</th><th>Role</th><th>Decisions</th><th>Approval Rate</th></tr></thead><tbody>${rows}</tbody></table></div>
-        <div class="table-footer">
-          <span>Page <strong>${pg.page}</strong> of <strong>${pg.total_pages}</strong> · Total ${(pg.total || 0).toLocaleString('en-IN')} managers</span>
-          <div style="display:flex;gap:8px;">
-            <button type="button" class="btn btn-outline btn-sm" id="adminMgrsPrev" ${pg.prev_cursor == null ? 'disabled' : ''}>Prev 25</button>
-            <button type="button" class="btn btn-outline btn-sm" id="adminMgrsNext" ${!pg.next_cursor ? 'disabled' : ''}>Next 25</button>
-          </div>
-        </div>
+        <div id="adminMgrsResults" class="table-results-pane">${adminMgrsResultsInner(pg)}</div>
       </div>`;
   }
 
@@ -2144,11 +2148,16 @@
     });
     bindPg('adminMgrsPrev', () => { state.adminMgrsCursor = state.adminMgrsData.prev_cursor; loadAdminManagers(); });
     bindPg('adminMgrsNext', () => { state.adminMgrsCursor = state.adminMgrsData.next_cursor; loadAdminManagers(); });
-    bindPg('adminMgrsFilterBtn', () => {
-      state.adminMgrsSearch = (document.getElementById('adminMgrsSearchInp') || {}).value || '';
-      state.adminMgrsCursor = null;
-      loadAdminManagers();
-    });
+    const amSearch = document.getElementById('adminMgrsSearchInp');
+    let _amTimer = null;
+    if (amSearch) amSearch.oninput = () => {
+      clearTimeout(_amTimer);
+      _amTimer = setTimeout(() => {
+        state.adminMgrsSearch = amSearch.value || '';
+        state.adminMgrsCursor = null;
+        loadAdminManagers();
+      }, 220);
+    };
 
     ['menuSignOut', 'sideSignOut', 'settingsSignOut'].forEach((id) => {
       const b = document.getElementById(id);
@@ -3002,10 +3011,14 @@
     if (mp) mp.onclick = () => { state.mgrQueueCursor = state.mgrQueueData.prev_cursor; loadManagerQueue(); };
     const mn = document.getElementById('mqNextBtn');
     if (mn) mn.onclick = () => { state.mgrQueueCursor = state.mgrQueueData.next_cursor; loadManagerQueue(); };
+    const bmp = document.getElementById('adminMgrsPrev');
+    if (bmp) bmp.onclick = () => { state.adminMgrsCursor = state.adminMgrsData.prev_cursor; loadAdminManagers(); };
+    const bmn = document.getElementById('adminMgrsNext');
+    if (bmn) bmn.onclick = () => { state.adminMgrsCursor = state.adminMgrsData.next_cursor; loadAdminManagers(); };
   }
 
-  const _filterSeq = { adminApps: 0, mq: 0, dec: 0 };
-  const _filterCtrl = { adminApps: null, mq: null, dec: null };
+  const _filterSeq = { adminApps: 0, adminMgrs: 0, mq: 0, dec: 0 };
+  const _filterCtrl = { adminApps: null, adminMgrs: null, mq: null, dec: null };
 
   function swapResultsPane(paneId, html) {
     const pane = document.getElementById(paneId);
@@ -3168,14 +3181,31 @@
   }
 
   async function loadAdminManagers() {
+    const seq = ++_filterSeq.adminMgrs;
+    if (_filterCtrl.adminMgrs) { try { _filterCtrl.adminMgrs.abort(); } catch (_) {} }
+    const ctrl = new AbortController();
+    _filterCtrl.adminMgrs = ctrl;
+    const pane = document.getElementById('adminMgrsResults');
+    if (pane) pane.classList.add('is-loading');
     const p = new URLSearchParams({ limit: '25' });
     if (state.adminMgrsCursor) p.set('cursor', state.adminMgrsCursor);
     if (state.adminMgrsSearch) p.set('q', state.adminMgrsSearch);
     if (state.adminMgrsBank) p.set('bank', state.adminMgrsBank);
     const t0 = performance.now();
-    const r = await fetch(`/api/admin/managers?${p.toString()}`, { headers: authHeaders() });
-    state.lastLatencyMs = Math.round(performance.now() - t0);
-    if (r.ok) state.adminMgrsData = await r.json();
+    try {
+      const r = await fetch(`/api/admin/managers?${p.toString()}`, { headers: authHeaders(), signal: ctrl.signal });
+      if (seq !== _filterSeq.adminMgrs) return;
+      state.lastLatencyMs = Math.round(performance.now() - t0);
+      if (r.ok) state.adminMgrsData = await r.json();
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;
+      if (pane && seq === _filterSeq.adminMgrs) pane.classList.remove('is-loading');
+      return;
+    }
+    if (seq !== _filterSeq.adminMgrs) return;
+    const lbl = document.getElementById('adminMgrsTotalLbl');
+    if (lbl && state.adminMgrsData) lbl.textContent = (state.adminMgrsData.total || 0).toLocaleString('en-IN');
+    if (state.adminMgrsData && swapResultsPane('adminMgrsResults', adminMgrsResultsInner(state.adminMgrsData))) return;
     renderMountedOrFull();
   }
 

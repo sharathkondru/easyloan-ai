@@ -2290,6 +2290,17 @@ html { scrollbar-gutter: stable; }
 #adminAppsResults th:nth-child(7), #adminAppsResults td:nth-child(7) { width: 12%; }
 #adminAppsResults th:nth-child(8), #adminAppsResults td:nth-child(8) { width: 9%; }
 #adminAppsResults td { overflow: hidden; text-overflow: ellipsis; }
+#adminMgrsResults table {
+  table-layout: fixed;
+  width: 100%;
+}
+#adminMgrsResults th:nth-child(1), #adminMgrsResults td:nth-child(1) { width: 26%; }
+#adminMgrsResults th:nth-child(2), #adminMgrsResults td:nth-child(2) { width: 26%; }
+#adminMgrsResults th:nth-child(3), #adminMgrsResults td:nth-child(3) { width: 13%; }
+#adminMgrsResults th:nth-child(4), #adminMgrsResults td:nth-child(4) { width: 13%; }
+#adminMgrsResults th:nth-child(5), #adminMgrsResults td:nth-child(5) { width: 10%; }
+#adminMgrsResults th:nth-child(6), #adminMgrsResults td:nth-child(6) { width: 12%; }
+#adminMgrsResults td { overflow: hidden; text-overflow: ellipsis; }
 @media (prefers-reduced-motion: reduce) {
   .date-preset-thumb, .date-preset-btn, .table-results-pane { transition: none !important; }
   .table-rows-in { animation: none !important; }
