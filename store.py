@@ -587,7 +587,12 @@ class ApplicationStore:
         return deepcopy(rec)
 
     # --- Decisions (audit log) collection ---
-    def list_decisions(self, app_id: Optional[str] = None) -> List[Dict[str, Any]]:
+    def list_decisions(
+        self,
+        app_id: Optional[str] = None,
+        date_from: str = "",
+        date_to: str = "",
+    ) -> List[Dict[str, Any]]:
         loaded = self._fs_load_collection(COLLECTION_DECISIONS)
         if loaded is not None:
             with self._lock:
@@ -596,6 +601,18 @@ class ApplicationStore:
             rows = list(self._decisions.values())
         if app_id:
             rows = [d for d in rows if d.get("application_id") == app_id]
+        df = date_from.strip()[:10]
+        dt = date_to.strip()[:10]
+        if df or dt:
+            dated: List[Dict[str, Any]] = []
+            for d in rows:
+                sd = str(d.get("timestamp") or "")[:10]
+                if df and sd < df:
+                    continue
+                if dt and sd > dt:
+                    continue
+                dated.append(d)
+            rows = dated
         rows.sort(key=lambda d: d.get("timestamp", ""), reverse=True)
         # Deduplicate accidental repeated rows (same app, decision, actor, reason, and minute)
         seen_keys = set()
@@ -1002,6 +1019,7 @@ class ApplicationStore:
                     "mismatch_pct": eo["gst_bank_mismatch_pct"],
                     "status": a["queue_status"],
                     "queue_status": a["queue_status"],
+                    "submitted_date": str(a.get("created_at") or a.get("updated_at") or "2026-12-28")[:10],
                     "engine_output": eo,
                     "is_synthetic": bool(a.get("is_synthetic", False)),
                     "label": a.get("label", "SYNTHETIC DEMO"),
@@ -1017,6 +1035,8 @@ class ApplicationStore:
         q: str = "",
         status: str = "",
         lang: str = "",
+        date_from: str = "",
+        date_to: str = "",
     ) -> Dict[str, Any]:
         """Server-side filtered + cursor-paginated query across live + 12,000 scale applications."""
         scale_apps = build_scale_dataset()["applications"]
@@ -1025,14 +1045,22 @@ class ApplicationStore:
         q_norm = q.strip().lower()
         st_norm = status.strip().upper()
         lang_norm = lang.strip().lower()
+        df = date_from.strip()[:10]
+        dt = date_to.strip()[:10]
 
-        if q_norm or st_norm or lang_norm:
+        if q_norm or st_norm or lang_norm or df or dt:
             filtered = []
             for r in combined:
                 if st_norm and str(r.get("status", "")).upper() != st_norm:
                     continue
                 if lang_norm and str(r.get("language", "")).lower() != lang_norm:
                     continue
+                if df or dt:
+                    sd = str(r.get("submitted_date") or "")[:10]
+                    if df and sd < df:
+                        continue
+                    if dt and sd > dt:
+                        continue
                 if q_norm:
                     hay = f"{r['id']} {r['business_name']} {r.get('owner_name', '')} {r.get('city', '')} {r.get('sector', '')}".lower()
                     if q_norm not in hay:
@@ -1729,6 +1757,8 @@ class ApplicationStore:
         lang: str = "",
         score_band: str = "",
         mismatch_only: bool = False,
+        date_from: str = "",
+        date_to: str = "",
     ) -> Dict[str, Any]:
         """Server-side filtered + cursor-paginated Manager Approval Queue across live + 12K scale apps."""
         scale_apps = build_scale_dataset()["applications"]
@@ -1738,6 +1768,8 @@ class ApplicationStore:
         st_norm = status.strip().upper()
         lang_norm = lang.strip().lower()
         sb_norm = score_band.strip()
+        df = date_from.strip()[:10]
+        dt = date_to.strip()[:10]
 
         def _match_band(score: int) -> bool:
             if not sb_norm:
@@ -1760,6 +1792,12 @@ class ApplicationStore:
                 continue
             if mismatch_only and float(r.get("mismatch_pct") or 0) <= 25.0:
                 continue
+            if df or dt:
+                sd = str(r.get("submitted_date") or "")[:10]
+                if df and sd < df:
+                    continue
+                if dt and sd > dt:
+                    continue
             if not _match_band(int(r.get("score") or 0)):
                 continue
             if q_norm:

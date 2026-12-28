@@ -307,6 +307,11 @@ def build_scale_dataset() -> Dict[str, Any]:
         factor_avgs[3] += min(100.0, ratio * 101.0)
         factor_avgs[4] += 28.0 if held else min(100.0, ratio * 106.0)
 
+        # Deterministic calendar date within month m_idx (arithmetic only — keeps RNG stream & scores 100% identical!)
+        _max_days = (31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 28)
+        _day = (i % _max_days[m_idx]) + 1
+        _submitted_date = f"2026-{m_idx + 1:02d}-{_day:02d}"
+
         applications.append(
             {
                 "id": f"sc-app-{i + 1:05d}",
@@ -324,6 +329,7 @@ def build_scale_dataset() -> Dict[str, Any]:
                 "mismatch_pct": mismatch,
                 "status": status,
                 "month": _MONTHS_12[m_idx],
+                "submitted_date": _submitted_date,
                 "is_synthetic": True,
                 "label": "SYNTHETIC 10K",
             }

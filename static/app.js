@@ -55,6 +55,9 @@
     adminAppsSearch: '',
     adminAppsStatus: '',
     adminAppsLang: '',
+    adminAppsDateFrom: '',
+    adminAppsDateTo: '',
+    adminAppsPreset: 'all',
     adminOwnersCursor: null,
     adminOwnersData: null,
     adminOwnersSearch: '',
@@ -93,6 +96,12 @@
     mgrQueueLang: '',
     mgrQueueBand: '',
     mgrQueueMismatchOnly: false,
+    mgrQueueDateFrom: '',
+    mgrQueueDateTo: '',
+    mgrQueuePreset: 'all',
+    decDateFrom: '',
+    decDateTo: '',
+    decPreset: 'all',
   };
 
   function t(key) {
@@ -122,6 +131,46 @@
     hr = hr % 12 || 12;
     const min = String(d.getMinutes()).padStart(2, '0');
     return `${d.getDate()} ${mon} ${d.getFullYear()}, ${hr}:${min} ${ampm}`;
+  }
+
+  function fmtShortDate(iso) {
+    if (!iso) return '—';
+    const parts = String(iso).slice(0, 10).split('-');
+    if (parts.length !== 3) return String(iso).slice(0, 10);
+    const mon = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][Number(parts[1]) - 1] || parts[1];
+    return `${Number(parts[2])} ${mon} ${parts[0]}`;
+  }
+
+  function datePresetRange(preset) {
+    const end = new Date('2026-12-28T00:00:00Z');
+    const pad = (n) => String(n).padStart(2, '0');
+    const fmt = (d) => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+    if (preset === 'today') return { from: fmt(end), to: fmt(end) };
+    if (preset === '7d') { const s = new Date(end); s.setUTCDate(s.getUTCDate() - 6); return { from: fmt(s), to: fmt(end) }; }
+    if (preset === '30d') { const s = new Date(end); s.setUTCDate(s.getUTCDate() - 29); return { from: fmt(s), to: fmt(end) }; }
+    if (preset === '90d') { const s = new Date(end); s.setUTCDate(s.getUTCDate() - 89); return { from: fmt(s), to: fmt(end) }; }
+    if (preset === 'ytd') return { from: '2026-01-01', to: fmt(end) };
+    return { from: '', to: '' };
+  }
+
+  function dateFilterBarHTML(prefix, df, dt, activePreset) {
+    const presets = [
+      ['all', 'All'], ['today', 'Today'], ['7d', '7d'], ['30d', '30d'], ['90d', '90d'], ['ytd', 'YTD'],
+    ];
+    const hasDates = !!(df || dt);
+    return `
+      <div class="date-filter-bar" role="group" aria-label="Filter by date range">
+        <div class="date-presets">
+          ${presets.map(([id, lbl]) => `<button type="button" class="date-preset-btn ${(activePreset || 'all') === id ? 'active' : ''}" data-date-preset="${id}" data-date-scope="${prefix}">${lbl}</button>`).join('')}
+        </div>
+        <div class="date-range-pill">
+          ${ELIcon('calendar', 14)}
+          <input type="date" class="date-input" id="${prefix}DateFrom" value="${esc(df || '')}" aria-label="From date" />
+          <span class="date-sep">&rarr;</span>
+          <input type="date" class="date-input" id="${prefix}DateTo" value="${esc(dt || '')}" aria-label="To date" />
+          ${hasDates ? `<button type="button" class="date-clear-btn" data-date-clear="${prefix}" title="Clear date filter" aria-label="Clear dates">&times;</button>` : ''}
+        </div>
+      </div>`;
   }
 
   function fmtMasked(val) {
@@ -887,6 +936,7 @@
         <td><strong>${p.score}/100</strong></td>
         <td>${esc(p.amount_display || '—')}</td>
         <td>${Math.round(p.mismatch_pct || 0)}%</td>
+        <td class="date-cell">${esc(fmtShortDate(p.submitted_date))}</td>
         <td>${statusChip(p.status)}</td>
         <td><button type="button" class="btn btn-outline btn-sm" data-admin-inspect="${esc(p.id)}">${ELIcon('eye', 14)}Inspect</button></td>
       </tr>`).join('');
@@ -896,6 +946,7 @@
         <button type="button" class="btn btn-accent btn-sm" id="adminExportCsvBtn">${ELIcon('download', 14)}${esc(t('btn_export_csv'))}</button>
       </div>
       <div class="card">
+        ${dateFilterBarHTML('adminApps', state.adminAppsDateFrom, state.adminAppsDateTo, state.adminAppsPreset)}
         <div class="table-toolbar">
           <input class="input" id="adminAppsSearchInp" style="max-width:260px;" value="${esc(state.adminAppsSearch)}" placeholder="Search business, owner, city..." />
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -910,7 +961,7 @@
             <button type="button" class="btn btn-outline btn-sm" id="adminAppsFilterBtn">${ELIcon('search', 14)}Apply</button>
           </div>
         </div>
-        <div class="table-wrap"><table><thead><tr><th>Business / ID</th><th>City / Lang</th><th>Score</th><th>Offer</th><th>Gap</th><th>Status</th><th>Action</th></tr></thead><tbody>${rows}</tbody></table></div>
+        <div class="table-wrap"><table><thead><tr><th>Business / ID</th><th>City / Lang</th><th>Score</th><th>Offer</th><th>Gap</th><th>Date</th><th>Status</th><th>Action</th></tr></thead><tbody>${rows}</tbody></table></div>
         <div class="table-footer">
           <span>Page <strong>${pg.page}</strong> of <strong>${pg.total_pages}</strong> · Total ${(pg.total || 0).toLocaleString('en-IN')} records</span>
           <div style="display:flex;gap:8px;">
@@ -1504,6 +1555,7 @@
           <td><strong>${a.score}/100</strong></td>
           <td>${esc(a.amount_display || '—')}</td>
           <td>${isHeld ? `<span class="chip chip-red">${ELIcon('alert-triangle', 13)}${gap}%</span>` : `${gap}%`}</td>
+          <td class="date-cell">${esc(fmtShortDate(a.submitted_date))}</td>
           <td>${statusChip(a.status)}</td>
           <td><button type="button" class="btn btn-outline btn-sm" data-open-drawer="${esc(a.id)}">${esc(t('btn_inspect'))}${ELIcon('chevron-right', 14)}</button></td>
         </tr>`;
@@ -1512,6 +1564,7 @@
     return `
       ${queueHead}
       <div class="card">
+        ${dateFilterBarHTML('mq', state.mgrQueueDateFrom, state.mgrQueueDateTo, state.mgrQueuePreset)}
         <div class="table-toolbar">
           <input class="input" id="mqSearchInp" style="max-width:210px;" value="${esc(state.mgrQueueSearch)}" placeholder="Search business, city..." />
           <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
@@ -1534,7 +1587,7 @@
           </div>
         </div>
         ${(pg.applications || []).length ? `
-          <div class="table-wrap"><table><thead><tr><th>Business</th><th>Score</th><th>Recommended</th><th>GST–Bank Gap</th><th>Status</th><th>Action</th></tr></thead><tbody>${rows}</tbody></table></div>
+          <div class="table-wrap"><table><thead><tr><th>Business</th><th>Score</th><th>Recommended</th><th>GST–Bank Gap</th><th>Date</th><th>Status</th><th>Action</th></tr></thead><tbody>${rows}</tbody></table></div>
           <div class="table-footer">
             <span>Page <strong>${pg.page}</strong> of <strong>${pg.total_pages}</strong> · Total ${(pg.total || 0).toLocaleString('en-IN')}</span>
             <div style="display:flex;gap:6px;">
@@ -1557,7 +1610,10 @@
       </tr>`).join('');
     return `
       <div class="page-head"><div><h1>${esc(t('decisions_title'))}</h1><p>${esc(t('decisions_sub'))}</p></div><button type="button" class="btn btn-outline btn-sm" id="refreshDecBtn">${ELIcon('refresh-cw', 14)}Refresh</button></div>
-      <div class="card">${rows ? `<div class="table-wrap"><table class="decisions-table"><thead><tr><th>Application</th><th>Action</th><th>Score</th><th>Reason</th><th>Actor</th><th>Timestamp</th></tr></thead><tbody>${rows}</tbody></table></div>` : `<div class="empty-box">${ELIllustrations.emptyState()}<strong>${esc(t('decisions_empty'))}</strong></div>`}</div>`;
+      <div class="card">
+        ${dateFilterBarHTML('dec', state.decDateFrom, state.decDateTo, state.decPreset)}
+        ${rows ? `<div class="table-wrap"><table class="decisions-table"><thead><tr><th>Application</th><th>Action</th><th>Score</th><th>Reason</th><th>Actor</th><th>Timestamp</th></tr></thead><tbody>${rows}</tbody></table></div>` : `<div class="empty-box">${ELIllustrations.emptyState()}<strong>${esc(t('decisions_empty'))}</strong></div>`}
+      </div>`;
   }
 
   function renderSettings(role) {
@@ -1887,8 +1943,51 @@
       state.adminAppsSearch = (document.getElementById('adminAppsSearchInp') || {}).value || '';
       state.adminAppsStatus = (document.getElementById('adminAppsStatusSel') || {}).value || '';
       state.adminAppsLang = (document.getElementById('adminAppsLangSel') || {}).value || '';
+      state.adminAppsDateFrom = (document.getElementById('adminAppsDateFrom') || {}).value || '';
+      state.adminAppsDateTo = (document.getElementById('adminAppsDateTo') || {}).value || '';
+      state.adminAppsPreset = (state.adminAppsDateFrom || state.adminAppsDateTo) ? 'custom' : 'all';
       state.adminAppsCursor = null;
       loadAdminApplications();
+    });
+
+    // Sleek Date-Range Filter Bars (Admin Apps, Manager Queue, Decisions Audit)
+    const runDateScope = (scope) => {
+      if (scope === 'adminApps') { state.adminAppsCursor = null; loadAdminApplications(); }
+      else if (scope === 'mq') { state.mgrQueueCursor = null; loadManagerQueue(); }
+      else if (scope === 'dec') { loadDecisions(); }
+    };
+    const setScopeDates = (scope, df, dt, preset) => {
+      if (scope === 'adminApps') { state.adminAppsDateFrom = df; state.adminAppsDateTo = dt; state.adminAppsPreset = preset; }
+      else if (scope === 'mq') { state.mgrQueueDateFrom = df; state.mgrQueueDateTo = dt; state.mgrQueuePreset = preset; }
+      else if (scope === 'dec') { state.decDateFrom = df; state.decDateTo = dt; state.decPreset = preset; }
+    };
+    document.querySelectorAll('[data-date-preset]').forEach((b) => {
+      b.onclick = () => {
+        const scope = b.dataset.dateScope;
+        const preset = b.dataset.datePreset;
+        const r = datePresetRange(preset);
+        setScopeDates(scope, r.from, r.to, preset);
+        runDateScope(scope);
+      };
+    });
+    document.querySelectorAll('[data-date-clear]').forEach((b) => {
+      b.onclick = () => {
+        const scope = b.dataset.dateClear;
+        setScopeDates(scope, '', '', 'all');
+        runDateScope(scope);
+      };
+    });
+    ['adminApps', 'mq', 'dec'].forEach((scope) => {
+      const fEl = document.getElementById(`${scope}DateFrom`);
+      const tEl = document.getElementById(`${scope}DateTo`);
+      const onDateChange = () => {
+        const df = fEl ? fEl.value : '';
+        const dt = tEl ? tEl.value : '';
+        setScopeDates(scope, df, dt, (df || dt) ? 'custom' : 'all');
+        runDateScope(scope);
+      };
+      if (fEl) fEl.onchange = onDateChange;
+      if (tEl) tEl.onchange = onDateChange;
     });
     bindPg('adminOwnersPrev', () => { state.adminOwnersCursor = state.adminOwnersData.prev_cursor; loadAdminOwners(); });
     bindPg('adminOwnersNext', () => { state.adminOwnersCursor = state.adminOwnersData.next_cursor; loadAdminOwners(); });
@@ -2688,6 +2787,8 @@
     if (state.mgrQueueLang) p.set('lang', state.mgrQueueLang);
     if (state.mgrQueueBand) p.set('score_band', state.mgrQueueBand);
     if (state.mgrQueueMismatchOnly) p.set('mismatch_only', 'true');
+    if (state.mgrQueueDateFrom) p.set('date_from', state.mgrQueueDateFrom);
+    if (state.mgrQueueDateTo) p.set('date_to', state.mgrQueueDateTo);
     const t0 = performance.now();
     const r = await fetch(`/api/manager/queue?${p.toString()}`, { headers: authHeaders() });
     state.lastLatencyMs = Math.round(performance.now() - t0);
@@ -2756,6 +2857,8 @@
     if (state.adminAppsSearch) p.set('q', state.adminAppsSearch);
     if (state.adminAppsStatus) p.set('status', state.adminAppsStatus);
     if (state.adminAppsLang) p.set('lang', state.adminAppsLang);
+    if (state.adminAppsDateFrom) p.set('date_from', state.adminAppsDateFrom);
+    if (state.adminAppsDateTo) p.set('date_to', state.adminAppsDateTo);
     const t0 = performance.now();
     const r = await fetch(`/api/admin/applications?${p.toString()}`, { headers: authHeaders() });
     state.lastLatencyMs = Math.round(performance.now() - t0);
@@ -2808,7 +2911,11 @@
   }
 
   async function loadDecisions() {
-    const r = await fetch('/api/decisions', { headers: authHeaders() });
+    const p = new URLSearchParams();
+    if (state.decDateFrom) p.set('date_from', state.decDateFrom);
+    if (state.decDateTo) p.set('date_to', state.decDateTo);
+    const qs = p.toString();
+    const r = await fetch(`/api/decisions${qs ? '?' + qs : ''}`, { headers: authHeaders() });
     if (r.ok) state.decisions = (await r.json()).decisions || [];
     renderMountedOrFull();
   }

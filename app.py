@@ -613,12 +613,14 @@ def decide_app(
 @app.get("/api/decisions")
 def get_decisions(
     app_id: Optional[str] = Query(default=None),
+    date_from: str = Query(default=""),
+    date_to: str = Query(default=""),
     authorization: Optional[str] = Header(default=None),
 ) -> Dict[str, Any]:
     user = auth.resolve_user_from_header(authorization, store)
     if user and user.get("role") == "business_owner" and not user.get("is_demo"):
         raise HTTPException(status_code=403, detail="Business owners cannot access portfolio decision logs.")
-    rows = store.list_decisions(app_id=app_id)
+    rows = store.list_decisions(app_id=app_id, date_from=date_from, date_to=date_to)
     return {"count": len(rows), "decisions": rows}
 
 
@@ -808,6 +810,8 @@ def api_manager_queue(
     lang: str = Query(default=""),
     score_band: str = Query(default=""),
     mismatch_only: bool = Query(default=False),
+    date_from: str = Query(default=""),
+    date_to: str = Query(default=""),
     authorization: Optional[str] = Header(default=None),
 ) -> Dict[str, Any]:
     """Server-side filtered + cursor-paginated Manager Approval Queue across live + 12K scale apps."""
@@ -822,6 +826,8 @@ def api_manager_queue(
         lang=lang,
         score_band=score_band,
         mismatch_only=mismatch_only,
+        date_from=date_from,
+        date_to=date_to,
     )
     return {
         "count": len(page["items"]),
@@ -908,10 +914,14 @@ def api_admin_applications(
     q: str = Query(default=""),
     status: str = Query(default=""),
     lang: str = Query(default=""),
+    date_from: str = Query(default=""),
+    date_to: str = Query(default=""),
     authorization: Optional[str] = Header(default=None),
 ) -> Dict[str, Any]:
     _require_super_admin(authorization)
-    page = store.query_admin_applications(cursor=cursor, limit=limit, q=q, status=status, lang=lang)
+    page = store.query_admin_applications(
+        cursor=cursor, limit=limit, q=q, status=status, lang=lang, date_from=date_from, date_to=date_to
+    )
     return {
         "count": len(page["items"]),
         "total": page["total"],
