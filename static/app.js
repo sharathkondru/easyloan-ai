@@ -1067,9 +1067,7 @@
       </div>`;
   }
 
-  function renderAdminOwners() {
-    const pg = state.adminOwnersData;
-    if (!pg) return `<div class="card"><div class="skeleton" style="width:100%;height:260px;"></div></div>`;
+  function adminOwnersResultsInner(pg) {
     const rows = (pg.owners || []).map((o) => `
       <tr>
         <td><div class="cell-person">${ELAvatar(o.uid, 36, o.display_name)}<div><strong>${esc(o.display_name)}</strong><div class="card-sub">${esc(o.email)}</div></div></div></td>
@@ -1079,21 +1077,27 @@
         <td class="masked-id">${esc(fmtMasked(o.udyam_masked))}</td>
         <td><span class="chip">${esc((o.preferred_language || 'en').toUpperCase())}</span></td>
       </tr>`).join('');
+    return (pg.owners || []).length ? `
+      <div class="table-wrap"><table><thead><tr><th>Owner</th><th>Business</th><th>Location</th><th>GSTIN (Masked)</th><th>Udyam (Masked)</th><th>Language</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <div class="table-footer">
+        <span>Page <strong>${pg.page}</strong> of <strong>${pg.total_pages}</strong> · Total ${(pg.total || 0).toLocaleString('en-IN')} owners</span>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn btn-outline btn-sm" id="adminOwnersPrev" ${pg.prev_cursor == null ? 'disabled' : ''}>Prev 25</button>
+          <button type="button" class="btn btn-outline btn-sm" id="adminOwnersNext" ${!pg.next_cursor ? 'disabled' : ''}>Next 25</button>
+        </div>
+      </div>` : `<div class="empty-box">${ELIllustrations.emptyState()}<strong>No business applicants match this search.</strong></div>`;
+  }
+
+  function renderAdminOwners() {
+    const pg = state.adminOwnersData;
+    if (!pg) return `<div class="card"><div class="skeleton" style="width:100%;height:260px;"></div></div>`;
     return `
-      <div class="page-head"><div><h1>${esc(t('nav_admin_owners'))}</h1><p><strong>${(pg.total || 0).toLocaleString('en-IN')}</strong> business owners · GSTIN &amp; Udyam masked to last 4 digits (25/page)</p></div></div>
+      <div class="page-head"><div><h1>${esc(t('nav_admin_owners'))}</h1><p><strong id="adminOwnersTotalLbl">${(pg.total || 0).toLocaleString('en-IN')}</strong> business owners · GSTIN &amp; Udyam masked to last 4 digits (25/page)</p></div></div>
       <div class="card">
         <div class="table-toolbar">
-          <input class="input" id="adminOwnersSearchInp" style="max-width:260px;" value="${esc(state.adminOwnersSearch)}" placeholder="Search owner, business, city..." />
-          <button type="button" class="btn btn-outline btn-sm" id="adminOwnersFilterBtn">${ELIcon('search', 14)}Filter</button>
+          <input class="input" id="adminOwnersSearchInp" style="max-width:300px;" value="${esc(state.adminOwnersSearch)}" placeholder="Search owner, business, city..." />
         </div>
-        <div class="table-wrap"><table><thead><tr><th>Owner</th><th>Business</th><th>Location</th><th>GSTIN (Masked)</th><th>Udyam (Masked)</th><th>Language</th></tr></thead><tbody>${rows}</tbody></table></div>
-        <div class="table-footer">
-          <span>Page <strong>${pg.page}</strong> of <strong>${pg.total_pages}</strong> · Total ${(pg.total || 0).toLocaleString('en-IN')} owners</span>
-          <div style="display:flex;gap:8px;">
-            <button type="button" class="btn btn-outline btn-sm" id="adminOwnersPrev" ${pg.prev_cursor == null ? 'disabled' : ''}>Prev 25</button>
-            <button type="button" class="btn btn-outline btn-sm" id="adminOwnersNext" ${!pg.next_cursor ? 'disabled' : ''}>Next 25</button>
-          </div>
-        </div>
+        <div id="adminOwnersResults" class="table-results-pane">${adminOwnersResultsInner(pg)}</div>
       </div>`;
   }
 
@@ -2224,11 +2228,16 @@
     });
     bindPg('adminOwnersPrev', () => { state.adminOwnersCursor = state.adminOwnersData.prev_cursor; loadAdminOwners(); });
     bindPg('adminOwnersNext', () => { state.adminOwnersCursor = state.adminOwnersData.next_cursor; loadAdminOwners(); });
-    bindPg('adminOwnersFilterBtn', () => {
-      state.adminOwnersSearch = (document.getElementById('adminOwnersSearchInp') || {}).value || '';
-      state.adminOwnersCursor = null;
-      loadAdminOwners();
-    });
+    const aoSearch = document.getElementById('adminOwnersSearchInp');
+    let _aoTimer = null;
+    if (aoSearch) aoSearch.oninput = () => {
+      clearTimeout(_aoTimer);
+      _aoTimer = setTimeout(() => {
+        state.adminOwnersSearch = aoSearch.value || '';
+        state.adminOwnersCursor = null;
+        loadAdminOwners();
+      }, 220);
+    };
     bindPg('adminMgrsPrev', () => { state.adminMgrsCursor = state.adminMgrsData.prev_cursor; loadAdminManagers(); });
     bindPg('adminMgrsNext', () => { state.adminMgrsCursor = state.adminMgrsData.next_cursor; loadAdminManagers(); });
     const amSearch = document.getElementById('adminMgrsSearchInp');
@@ -3142,10 +3151,14 @@
     if (bmp) bmp.onclick = () => { state.adminMgrsCursor = state.adminMgrsData.prev_cursor; loadAdminManagers(); };
     const bmn = document.getElementById('adminMgrsNext');
     if (bmn) bmn.onclick = () => { state.adminMgrsCursor = state.adminMgrsData.next_cursor; loadAdminManagers(); };
+    const bop = document.getElementById('adminOwnersPrev');
+    if (bop) bop.onclick = () => { state.adminOwnersCursor = state.adminOwnersData.prev_cursor; loadAdminOwners(); };
+    const bon = document.getElementById('adminOwnersNext');
+    if (bon) bon.onclick = () => { state.adminOwnersCursor = state.adminOwnersData.next_cursor; loadAdminOwners(); };
   }
 
-  const _filterSeq = { adminApps: 0, adminMgrs: 0, mq: 0, dec: 0 };
-  const _filterCtrl = { adminApps: null, adminMgrs: null, mq: null, dec: null };
+  const _filterSeq = { adminApps: 0, adminMgrs: 0, adminOwners: 0, mq: 0, dec: 0 };
+  const _filterCtrl = { adminApps: null, adminMgrs: null, adminOwners: null, mq: null, dec: null };
 
   function swapResultsPane(paneId, html) {
     const pane = document.getElementById(paneId);
@@ -3297,13 +3310,30 @@
   }
 
   async function loadAdminOwners() {
+    const seq = ++_filterSeq.adminOwners;
+    if (_filterCtrl.adminOwners) { try { _filterCtrl.adminOwners.abort(); } catch (_) {} }
+    const ctrl = new AbortController();
+    _filterCtrl.adminOwners = ctrl;
+    const pane = document.getElementById('adminOwnersResults');
+    if (pane) pane.classList.add('is-loading');
     const p = new URLSearchParams({ limit: '25' });
     if (state.adminOwnersCursor) p.set('cursor', state.adminOwnersCursor);
     if (state.adminOwnersSearch) p.set('q', state.adminOwnersSearch);
     const t0 = performance.now();
-    const r = await fetch(`/api/admin/owners?${p.toString()}`, { headers: authHeaders() });
-    state.lastLatencyMs = Math.round(performance.now() - t0);
-    if (r.ok) state.adminOwnersData = await r.json();
+    try {
+      const r = await fetch(`/api/admin/owners?${p.toString()}`, { headers: authHeaders(), signal: ctrl.signal });
+      if (seq !== _filterSeq.adminOwners) return;
+      state.lastLatencyMs = Math.round(performance.now() - t0);
+      if (r.ok) state.adminOwnersData = await r.json();
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;
+      if (pane && seq === _filterSeq.adminOwners) pane.classList.remove('is-loading');
+      return;
+    }
+    if (seq !== _filterSeq.adminOwners) return;
+    const lbl = document.getElementById('adminOwnersTotalLbl');
+    if (lbl && state.adminOwnersData) lbl.textContent = (state.adminOwnersData.total || 0).toLocaleString('en-IN');
+    if (state.adminOwnersData && swapResultsPane('adminOwnersResults', adminOwnersResultsInner(state.adminOwnersData))) return;
     renderMountedOrFull();
   }
 

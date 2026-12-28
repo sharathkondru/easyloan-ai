@@ -2444,6 +2444,17 @@ html { scrollbar-gutter: stable; }
 #adminMgrsResults th:nth-child(5), #adminMgrsResults td:nth-child(5) { width: 10%; }
 #adminMgrsResults th:nth-child(6), #adminMgrsResults td:nth-child(6) { width: 12%; }
 #adminMgrsResults td { overflow: hidden; text-overflow: ellipsis; }
+#adminOwnersResults table {
+  table-layout: fixed;
+  width: 100%;
+}
+#adminOwnersResults th:nth-child(1), #adminOwnersResults td:nth-child(1) { width: 25%; }
+#adminOwnersResults th:nth-child(2), #adminOwnersResults td:nth-child(2) { width: 22%; }
+#adminOwnersResults th:nth-child(3), #adminOwnersResults td:nth-child(3) { width: 17%; }
+#adminOwnersResults th:nth-child(4), #adminOwnersResults td:nth-child(4) { width: 13%; }
+#adminOwnersResults th:nth-child(5), #adminOwnersResults td:nth-child(5) { width: 13%; }
+#adminOwnersResults th:nth-child(6), #adminOwnersResults td:nth-child(6) { width: 10%; }
+#adminOwnersResults td { overflow: hidden; text-overflow: ellipsis; }
 @media (prefers-reduced-motion: reduce) {
   .date-preset-thumb, .date-preset-btn, .table-results-pane { transition: none !important; }
   .table-rows-in { animation: none !important; }

@@ -1085,7 +1085,7 @@ class ApplicationStore:
         if q_norm:
             combined = [
                 o for o in combined
-                if q_norm in f"{o.get('display_name', '')} {o.get('business_name', '')} {o.get('city', '')} {o.get('email', '')}".lower()
+                if q_norm in f"{o.get('display_name', '')} {o.get('business_name', '')} {o.get('business_type', '')} {o.get('city', '')} {o.get('state', '')} {o.get('email', '')} {o.get('preferred_language', '')}".lower()
             ]
         return paginate_cursor(combined, cursor=cursor, limit=limit)
 
