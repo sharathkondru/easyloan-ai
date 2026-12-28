@@ -71,6 +71,7 @@
     ownerScoreCache: {},
     ownerAnalyticsCache: {},
     ownerMemoCache: {},
+    memoInFlightKey: null,
     lastNavTs: 0,
     lastToastMsg: '',
     lastToastTs: 0,
@@ -2243,6 +2244,7 @@
     }
     state.switchAbort = new AbortController();
     state.memoAbort = new AbortController();
+    state.memoInFlightKey = null;
     return { seq: ++state.switchSeq, signal: state.switchAbort.signal, memoSignal: state.memoAbort.signal };
   }
 
@@ -2298,7 +2300,7 @@
     const cachedScore = state.ownerScoreCache[id] || null;
     const cachedAnalytics = state.ownerAnalyticsCache[id] || null;
     const cachedMemo = state.ownerMemoCache[memoKey] || null;
-    if (state.activeDemoId === id && state.currentResult && cachedScore && cachedAnalytics && state.memo === cachedMemo && cachedMemo) {
+    if (state.activeDemoId === id && state.currentResult && cachedScore && cachedAnalytics && (cachedMemo || state.memoInFlightKey === memoKey)) {
       return;
     }
 
@@ -2392,6 +2394,7 @@
     }
     const ctrl = new AbortController();
     state.memoAbort = ctrl;
+    state.memoInFlightKey = memoKey;
     try {
       const r = await fetch('/api/memo', {
         method: 'POST',
@@ -2417,6 +2420,8 @@
       }
     } catch (err) {
       if (err && err.name === 'AbortError') return;
+    } finally {
+      if (state.memoInFlightKey === memoKey) state.memoInFlightKey = null;
     }
   }
 
