@@ -90,9 +90,11 @@ class TestPhase12DateFiltering(unittest.TestCase):
         css = self.client.get("/static/styles.css").text
         self.assertIn("buildGoldCoinsHTML", js)
         self.assertIn("coins-burst", js)
+        self.assertIn("coin-blast-layer", js)
         self.assertIn("sidebarRoleBadgeHTML", js)
-        self.assertIn(".gold-coin", css)
-        self.assertIn("@keyframes coinBurstPop", css)
+        self.assertIn(".coin-3d-wrap", css)
+        self.assertIn("@keyframes coinBlastFly", css)
+        self.assertIn("@keyframes coinSpin3D", css)
         self.assertIn(".sidebar-role-badge", css)
 
 

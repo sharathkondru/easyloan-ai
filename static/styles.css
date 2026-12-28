@@ -2429,34 +2429,97 @@ html { scrollbar-gutter: stable; }
   .hint-modal-backdrop, .hint-modal-card, .card-hint-btn { transition: none !important; }
 }
 
-/* ==================== GOLD COINS CELEBRATION BURST (100% FILL) ==================== */
-.mb-coins-layer {
-  position: absolute;
-  inset: -40px -80px;
+/* ==================== FULL-SCREEN 3D GOLD COINS BLAST CELEBRATION (100% FILL) ==================== */
+.coin-blast-layer {
+  position: fixed;
+  inset: 0;
   pointer-events: none;
-  z-index: 5;
-  overflow: visible;
+  z-index: 128;
+  overflow: hidden;
+  perspective: 900px;
+  perspective-origin: 50% 48%;
 }
-.gold-coin {
-  position: absolute;
+.coin-3d-wrap {
+  position: fixed;
   left: 50%;
-  top: 44%;
-  width: 26px;
-  height: 26px;
-  margin-left: -13px;
-  margin-top: -13px;
+  top: 46%;
+  width: var(--csize, 34px);
+  height: var(--csize, 34px);
+  margin-left: calc(var(--csize, 34px) / -2);
+  margin-top: calc(var(--csize, 34px) / -2);
+  transform-style: preserve-3d;
   opacity: 0;
-  filter: drop-shadow(0 4px 8px rgba(180, 118, 0, 0.34));
-  transform-origin: center;
+  will-change: transform, opacity;
 }
-.extract-overlay.coins-burst .gold-coin {
-  animation: coinBurstPop 980ms cubic-bezier(0.18, 0.88, 0.32, 1.12) var(--coin-delay, 0ms) forwards;
+.extract-overlay.coins-burst ~ .coin-blast-layer .coin-3d-wrap {
+  animation: coinBlastFly var(--cdur, 1850ms) cubic-bezier(0.16, 0.72, 0.34, 1) var(--cdelay, 0ms) forwards;
 }
-@keyframes coinBurstPop {
-  0%   { opacity: 0; transform: translate(0, 0) scale(0.35) rotate(0deg); }
-  16%  { opacity: 1; }
-  62%  { opacity: 1; transform: translate(var(--tx, 0px), var(--ty, -90px)) scale(1.06) rotate(var(--rot, 180deg)); }
-  100% { opacity: 0; transform: translate(calc(var(--tx, 0px) * 1.18), calc(var(--ty, -90px) + 46px)) scale(0.75) rotate(calc(var(--rot, 180deg) * 1.4)); }
+.coin-3d-disc {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+}
+.extract-overlay.coins-burst ~ .coin-blast-layer .coin-3d-disc {
+  animation: coinSpin3D var(--cspin, 760ms) linear var(--cdelay, 0ms) infinite;
+}
+.coin-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  backface-visibility: hidden;
+  display: grid;
+  place-items: center;
+  font-weight: 900;
+  font-size: calc(var(--csize, 34px) * 0.48);
+  color: #7A4B00;
+  background:
+    radial-gradient(circle at 30% 26%, #FFF6C2 0%, #F7CE46 34%, #E09F1F 74%, #A86B00 100%);
+  border: 2px solid #FFE28A;
+  box-shadow:
+    inset 0 0 0 3px rgba(168, 107, 0, 0.42),
+    inset 0 2px 5px rgba(255, 255, 255, 0.75),
+    0 6px 14px rgba(122, 75, 0, 0.34);
+}
+.coin-face.back {
+  transform: rotateY(180deg) translateZ(3px);
+}
+.coin-face.front {
+  transform: translateZ(3px);
+}
+.coin-edge {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: linear-gradient(90deg, #9C6200, #F7CE46, #7A4B00, #FFE082, #9C6200);
+  transform: translateZ(0px);
+}
+@keyframes coinBlastFly {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, -40px) scale(0.32);
+  }
+  8% {
+    opacity: 1;
+    transform: translate3d(calc(var(--tx) * 0.18), calc(var(--ty) * 0.48), 40px) scale(1.06);
+  }
+  38% {
+    opacity: 1;
+    transform: translate3d(calc(var(--tx) * 0.68), var(--ty), var(--tz, 90px)) scale(var(--cscale, 1));
+  }
+  76% {
+    opacity: 1;
+    transform: translate3d(var(--tx), calc(var(--ty) + var(--drop, 460px)), calc(var(--tz, 90px) * 0.4)) scale(calc(var(--cscale, 1) * 0.94));
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(calc(var(--tx) * 1.12), calc(var(--ty) + var(--drop, 460px) + 210px), -60px) scale(0.72);
+  }
+}
+@keyframes coinSpin3D {
+  0%   { transform: rotateY(0deg) rotateX(0deg) rotateZ(0deg); }
+  50%  { transform: rotateY(var(--ry, 360deg)) rotateX(var(--rx, 180deg)) rotateZ(var(--rz, 90deg)); }
+  100% { transform: rotateY(calc(var(--ry, 360deg) * 2)) rotateX(calc(var(--rx, 180deg) * 2)) rotateZ(calc(var(--rz, 90deg) * 2)); }
 }
 .extract-celebrate-badge {
   display: inline-flex;
@@ -2478,7 +2541,7 @@ html { scrollbar-gutter: stable; }
   transform: scale(1);
 }
 @media (prefers-reduced-motion: reduce) {
-  .extract-overlay.coins-burst .gold-coin { animation: none !important; opacity: 1; }
+  .coin-blast-layer { display: none !important; }
   .extract-celebrate-badge { transition: none !important; }
 }
 .date-range-pill {

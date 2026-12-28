@@ -2609,18 +2609,35 @@
   let _extractPctTimer = null;
 
   function buildGoldCoinsHTML() {
-    const specs = [
-      [-118, -96, -240, 0], [-92, -124, 190, 40], [-60, -142, -160, 80], [-24, -152, 220, 20],
-      [18, -148, -210, 60], [54, -138, 175, 100], [88, -120, -180, 30], [116, -92, 250, 70],
-      [-136, -54, -200, 110], [132, -48, 210, 120], [-74, -84, 140, 140], [72, -82, -150, 150],
-      [-34, -110, -195, 170], [32, -106, 205, 160],
-    ];
-    return specs.map(([tx, ty, rot, delay]) => `
-      <svg class="gold-coin" viewBox="0 0 36 36" style="--tx:${tx}px;--ty:${ty}px;--rot:${rot}deg;--coin-delay:${delay}ms;" aria-hidden="true">
-        <circle cx="18" cy="18" r="16" fill="#F6C945" stroke="#B7791F" stroke-width="2.5"/>
-        <circle cx="18" cy="18" r="11.5" fill="#FFE082" stroke="#D69E2E" stroke-width="1.2"/>
-        <text x="18" y="23" text-anchor="middle" font-size="14" font-weight="800" fill="#8A5600">&#8377;</text>
-      </svg>`).join('');
+    // 48 deterministic radial 3D metallic coins blasting across the ENTIRE viewport
+    const parts = [];
+    const total = 48;
+    for (let i = 0; i < total; i++) {
+      const wave = i < 28 ? 0 : 1;
+      const angle = ((i * 137.508) % 360) * (Math.PI / 180); // golden-angle radial blast
+      const distX = (220 + ((i * 97) % 480)) * (wave ? 0.92 : 1.05);
+      const tx = Math.round(Math.cos(angle) * distX);
+      const ty = Math.round(-Math.abs(Math.sin(angle) * (170 + ((i * 61) % 260))) - 60 - ((i % 4) * 28));
+      const tz = Math.round(-60 + ((i * 53) % 220));
+      const drop = Math.round(420 + ((i * 71) % 320));
+      const size = 24 + ((i * 7) % 20);
+      const scale = (0.85 + ((i % 5) * 0.11)).toFixed(2);
+      const delay = wave * 170 + ((i * 23) % 180);
+      const dur = 1650 + ((i * 89) % 520);
+      const spin = 580 + ((i * 47) % 420);
+      const ry = 240 + ((i * 59) % 260);
+      const rx = 140 + ((i * 43) % 220);
+      const rz = 60 + ((i * 31) % 180);
+      parts.push(`
+        <div class="coin-3d-wrap" style="--tx:${tx}px;--ty:${ty}px;--tz:${tz}px;--drop:${drop}px;--csize:${size}px;--cscale:${scale};--cdelay:${delay}ms;--cdur:${dur}ms;--cspin:${spin}ms;--ry:${ry}deg;--rx:${rx}deg;--rz:${rz}deg;">
+          <div class="coin-3d-disc">
+            <span class="coin-edge"></span>
+            <span class="coin-face front">&#8377;</span>
+            <span class="coin-face back">&#8377;</span>
+          </div>
+        </div>`);
+    }
+    return parts.join('');
   }
 
   function ensureExtractOverlay() {
@@ -2634,10 +2651,7 @@
       const logo = window.ELMoneyBagLiquidSVG ? window.ELMoneyBagLiquidSVG(148) : '';
       el.innerHTML = `
         <div class="extract-overlay-card">
-          <div class="mb-liquid-stage" id="mbLiquidStage">
-            ${logo}
-            <div class="mb-coins-layer" aria-hidden="true">${buildGoldCoinsHTML()}</div>
-          </div>
+          <div class="mb-liquid-stage" id="mbLiquidStage">${logo}</div>
           <span class="extract-celebrate-badge" id="extractCelebrateBadge">&#10003; Analysis Complete</span>
           <h3 class="extract-overlay-title" id="extractOverlayTitle">Analysing your documents…</h3>
           <p class="extract-overlay-sub" id="extractOverlaySub">Reading PDF pages securely</p>
@@ -2653,6 +2667,15 @@
         if (el.classList.contains('coins-burst')) hideExtractOverlay();
       });
       document.body.appendChild(el);
+    }
+    let layer = document.getElementById('coinBlastLayer');
+    if (!layer) {
+      layer = document.createElement('div');
+      layer.id = 'coinBlastLayer';
+      layer.className = 'coin-blast-layer';
+      layer.setAttribute('aria-hidden', 'true');
+      layer.innerHTML = buildGoldCoinsHTML();
+      el.insertAdjacentElement('afterend', layer);
     }
     return el;
   }
@@ -2764,7 +2787,7 @@
             ? 'Review Ready · Held for Verification'
             : (freshScore.loan_recommendation ? `Unlocked · ${freshScore.loan_recommendation.recommended_amount_display}` : 'Score Unlocked');
         }
-        await new Promise((res) => setTimeout(res, 1180));
+        await new Promise((res) => setTimeout(res, 1950));
         hideExtractOverlay();
       }
       commitBusinessState({
