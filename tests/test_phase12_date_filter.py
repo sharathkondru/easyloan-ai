@@ -68,6 +68,11 @@ class TestPhase12DateFiltering(unittest.TestCase):
         self.assertIn("date_to", js)
         self.assertIn(".date-filter-bar", css)
         self.assertIn(".date-range-pill", css)
+        self.assertIn("date-preset-thumb", js)
+        self.assertIn("date-preset-thumb", css)
+        self.assertIn("swapResultsPane", js)
+        self.assertNotIn('id="adminAppsFilterBtn"', js)
+        self.assertNotIn('id="mqApplyBtn"', js)
 
 
 if __name__ == "__main__":

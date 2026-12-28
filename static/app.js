@@ -160,7 +160,8 @@
     const hasDates = !!(df || dt);
     return `
       <div class="date-filter-bar" role="group" aria-label="Filter by date range">
-        <div class="date-presets">
+        <div class="date-presets" data-preset-group="${prefix}">
+          <span class="date-preset-thumb" aria-hidden="true"></span>
           ${presets.map(([id, lbl]) => `<button type="button" class="date-preset-btn ${(activePreset || 'all') === id ? 'active' : ''}" data-date-preset="${id}" data-date-scope="${prefix}">${lbl}</button>`).join('')}
         </div>
         <div class="date-range-pill">
@@ -168,9 +169,24 @@
           <input type="date" class="date-input" id="${prefix}DateFrom" value="${esc(df || '')}" aria-label="From date" />
           <span class="date-sep">&rarr;</span>
           <input type="date" class="date-input" id="${prefix}DateTo" value="${esc(dt || '')}" aria-label="To date" />
-          ${hasDates ? `<button type="button" class="date-clear-btn" data-date-clear="${prefix}" title="Clear date filter" aria-label="Clear dates">&times;</button>` : ''}
+          <button type="button" class="date-clear-btn ${hasDates ? '' : 'hidden'}" id="${prefix}DateClear" data-date-clear="${prefix}" title="Clear date filter" aria-label="Clear dates">&times;</button>
         </div>
       </div>`;
+  }
+
+  function syncDatePresetThumbs() {
+    document.querySelectorAll('.date-presets').forEach((grp) => {
+      const thumb = grp.querySelector('.date-preset-thumb');
+      const active = grp.querySelector('.date-preset-btn.active');
+      if (!thumb) return;
+      if (active) {
+        thumb.style.width = `${active.offsetWidth}px`;
+        thumb.style.transform = `translateX(${active.offsetLeft}px)`;
+        thumb.style.opacity = '1';
+      } else {
+        thumb.style.opacity = '0';
+      }
+    });
   }
 
   function fmtMasked(val) {
@@ -926,9 +942,7 @@
       ${ov.scale_meta ? `<div class="oversight-banner" style="margin-top:18px;">${ELIcon('shield-check', 16)}<span><strong>Data Source Note:</strong> ${esc(ov.scale_meta.data_source_note)}</span></div>` : ''}`;
   }
 
-  function renderAdminApplications() {
-    const pg = state.adminAppsData;
-    if (!pg) return `<div class="card"><div class="skeleton" style="width:100%;height:260px;"></div></div>`;
+  function adminAppsResultsInner(pg) {
     const rows = (pg.applications || []).map((p) => `
       <tr style="cursor:pointer;" data-admin-inspect="${esc(p.id)}">
         <td><div class="cell-person">${ELAvatar(p.id, 34, p.owner_name || p.business_name)}<div><strong>${esc(p.business_name)}</strong><div class="card-sub">${esc(p.owner_name || 'Owner')} · ${esc(p.id)}</div></div></div></td>
@@ -940,9 +954,23 @@
         <td>${statusChip(p.status)}</td>
         <td><button type="button" class="btn btn-outline btn-sm" data-admin-inspect="${esc(p.id)}">${ELIcon('eye', 14)}Inspect</button></td>
       </tr>`).join('');
+    return (pg.applications || []).length ? `
+      <div class="table-wrap"><table><thead><tr><th>Business / ID</th><th>City / Lang</th><th>Score</th><th>Offer</th><th>Gap</th><th>Date</th><th>Status</th><th>Action</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <div class="table-footer">
+        <span>Page <strong>${pg.page}</strong> of <strong>${pg.total_pages}</strong> · Total ${(pg.total || 0).toLocaleString('en-IN')} records</span>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn btn-outline btn-sm" id="adminAppsPrev" ${pg.prev_cursor == null ? 'disabled' : ''}>Prev 25</button>
+          <button type="button" class="btn btn-outline btn-sm" id="adminAppsNext" ${!pg.next_cursor ? 'disabled' : ''}>Next 25</button>
+        </div>
+      </div>` : `<div class="empty-box">${ELIllustrations.emptyState()}<strong>No applications match these filters.</strong></div>`;
+  }
+
+  function renderAdminApplications() {
+    const pg = state.adminAppsData;
+    if (!pg) return `<div class="card"><div class="skeleton" style="width:100%;height:260px;"></div></div>`;
     return `
       <div class="page-head">
-        <div><h1>${esc(t('nav_admin_apps'))}</h1><p>Server-side cursor pagination · <strong>${(pg.total || 0).toLocaleString('en-IN')}</strong> applications (25/page) · every inspection logs ADMIN_VIEWED</p></div>
+        <div><h1>${esc(t('nav_admin_apps'))}</h1><p>Server-side cursor pagination · <strong id="adminAppsTotalLbl">${(pg.total || 0).toLocaleString('en-IN')}</strong> applications (25/page) · every inspection logs ADMIN_VIEWED</p></div>
         <button type="button" class="btn btn-accent btn-sm" id="adminExportCsvBtn">${ELIcon('download', 14)}${esc(t('btn_export_csv'))}</button>
       </div>
       <div class="card">
@@ -958,17 +986,9 @@
               <option value="">All Languages</option>
               ${(window.EASYLOAN_LANGUAGES || []).map((l) => `<option value="${l.code}" ${state.adminAppsLang === l.code ? 'selected' : ''}>${esc(l.native)}</option>`).join('')}
             </select>
-            <button type="button" class="btn btn-outline btn-sm" id="adminAppsFilterBtn">${ELIcon('search', 14)}Apply</button>
           </div>
         </div>
-        <div class="table-wrap"><table><thead><tr><th>Business / ID</th><th>City / Lang</th><th>Score</th><th>Offer</th><th>Gap</th><th>Date</th><th>Status</th><th>Action</th></tr></thead><tbody>${rows}</tbody></table></div>
-        <div class="table-footer">
-          <span>Page <strong>${pg.page}</strong> of <strong>${pg.total_pages}</strong> · Total ${(pg.total || 0).toLocaleString('en-IN')} records</span>
-          <div style="display:flex;gap:8px;">
-            <button type="button" class="btn btn-outline btn-sm" id="adminAppsPrev" ${pg.prev_cursor == null ? 'disabled' : ''}>Prev 25</button>
-            <button type="button" class="btn btn-outline btn-sm" id="adminAppsNext" ${!pg.next_cursor ? 'disabled' : ''}>Next 25</button>
-          </div>
-        </div>
+        <div id="adminAppsResults" class="table-results-pane">${adminAppsResultsInner(pg)}</div>
       </div>`;
   }
 
@@ -1535,17 +1555,7 @@
       </div>`;
   }
 
-  function renderManagerQueue() {
-    const pg = state.mgrQueueData;
-    const queueHead = `
-      <div class="page-head">
-        <div>
-          <h1>${esc(t('queue_title'))}</h1>
-          <p>Server-side cursor pagination · <strong>${((pg && pg.total) || 0).toLocaleString('en-IN')}</strong> applications (25/page)</p>
-        </div>
-        <button type="button" class="btn btn-outline btn-sm" data-subtab="analytics">${ELIcon('bar-chart-3', 14)}Back to Analytics</button>
-      </div>`;
-    if (!pg) return `${queueHead}<div class="card"><div class="skeleton" style="width:100%;height:220px;"></div></div>`;
+  function mqResultsInner(pg) {
     const rows = (pg.applications || []).map((a) => {
       const gap = Math.round(a.mismatch_pct || 0);
       const isHeld = a.status === 'HOLD' || gap > 25;
@@ -1560,6 +1570,28 @@
           <td><button type="button" class="btn btn-outline btn-sm" data-open-drawer="${esc(a.id)}">${esc(t('btn_inspect'))}${ELIcon('chevron-right', 14)}</button></td>
         </tr>`;
     }).join('');
+    return (pg.applications || []).length ? `
+      <div class="table-wrap"><table><thead><tr><th>Business</th><th>Score</th><th>Recommended</th><th>GST–Bank Gap</th><th>Date</th><th>Status</th><th>Action</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <div class="table-footer">
+        <span>Page <strong>${pg.page}</strong> of <strong>${pg.total_pages}</strong> · Total ${(pg.total || 0).toLocaleString('en-IN')}</span>
+        <div style="display:flex;gap:6px;">
+          <button type="button" class="btn btn-outline btn-sm" id="mqPrevBtn" ${pg.prev_cursor == null ? 'disabled' : ''}>Prev 25</button>
+          <button type="button" class="btn btn-outline btn-sm" id="mqNextBtn" ${!pg.next_cursor ? 'disabled' : ''}>Next 25</button>
+        </div>
+      </div>` : `<div class="empty-box">${ELIllustrations.emptyState()}<strong>${esc(t('queue_empty'))}</strong></div>`;
+  }
+
+  function renderManagerQueue() {
+    const pg = state.mgrQueueData;
+    const queueHead = `
+      <div class="page-head">
+        <div>
+          <h1>${esc(t('queue_title'))}</h1>
+          <p>Server-side cursor pagination · <strong id="mqTotalLbl">${((pg && pg.total) || 0).toLocaleString('en-IN')}</strong> applications (25/page)</p>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" data-subtab="analytics">${ELIcon('bar-chart-3', 14)}Back to Analytics</button>
+      </div>`;
+    if (!pg) return `${queueHead}<div class="card"><div class="skeleton" style="width:100%;height:220px;"></div></div>`;
 
     return `
       ${queueHead}
@@ -1583,22 +1615,13 @@
             <label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;cursor:pointer;">
               <input type="checkbox" id="mqMismatchChk" ${state.mgrQueueMismatchOnly ? 'checked' : ''} /> Mismatch &gt;25%
             </label>
-            <button type="button" class="btn btn-outline btn-sm" id="mqApplyBtn">${ELIcon('search', 13)}Filter</button>
           </div>
         </div>
-        ${(pg.applications || []).length ? `
-          <div class="table-wrap"><table><thead><tr><th>Business</th><th>Score</th><th>Recommended</th><th>GST–Bank Gap</th><th>Date</th><th>Status</th><th>Action</th></tr></thead><tbody>${rows}</tbody></table></div>
-          <div class="table-footer">
-            <span>Page <strong>${pg.page}</strong> of <strong>${pg.total_pages}</strong> · Total ${(pg.total || 0).toLocaleString('en-IN')}</span>
-            <div style="display:flex;gap:6px;">
-              <button type="button" class="btn btn-outline btn-sm" id="mqPrevBtn" ${pg.prev_cursor == null ? 'disabled' : ''}>Prev 25</button>
-              <button type="button" class="btn btn-outline btn-sm" id="mqNextBtn" ${!pg.next_cursor ? 'disabled' : ''}>Next 25</button>
-            </div>
-          </div>` : `<div class="empty-box">${ELIllustrations.emptyState()}<strong>${esc(t('queue_empty'))}</strong></div>`}
+        <div id="mqResults" class="table-results-pane">${mqResultsInner(pg)}</div>
       </div>`;
   }
 
-  function renderManagerDecisions() {
+  function decResultsInner() {
     const rows = state.decisions.map((d) => `
       <tr>
         <td><strong>${esc(d.business_name)}</strong><div class="card-sub">${esc(d.application_id)}</div></td>
@@ -1608,11 +1631,15 @@
         <td><strong>${esc(d.manager_name)}</strong><div class="card-sub">${esc(d.manager_id)}</div></td>
         <td style="white-space:nowrap;font-size:12px;">${esc(fmtDecisionTime(d.timestamp))}</td>
       </tr>`).join('');
+    return rows ? `<div class="table-wrap"><table class="decisions-table"><thead><tr><th>Application</th><th>Action</th><th>Score</th><th>Reason</th><th>Actor</th><th>Timestamp</th></tr></thead><tbody>${rows}</tbody></table></div>` : `<div class="empty-box">${ELIllustrations.emptyState()}<strong>${esc(t('decisions_empty'))}</strong></div>`;
+  }
+
+  function renderManagerDecisions() {
     return `
       <div class="page-head"><div><h1>${esc(t('decisions_title'))}</h1><p>${esc(t('decisions_sub'))}</p></div><button type="button" class="btn btn-outline btn-sm" id="refreshDecBtn">${ELIcon('refresh-cw', 14)}Refresh</button></div>
       <div class="card">
         ${dateFilterBarHTML('dec', state.decDateFrom, state.decDateTo, state.decPreset)}
-        ${rows ? `<div class="table-wrap"><table class="decisions-table"><thead><tr><th>Application</th><th>Action</th><th>Score</th><th>Reason</th><th>Actor</th><th>Timestamp</th></tr></thead><tbody>${rows}</tbody></table></div>` : `<div class="empty-box">${ELIllustrations.emptyState()}<strong>${esc(t('decisions_empty'))}</strong></div>`}
+        <div id="decResults" class="table-results-pane">${decResultsInner()}</div>
       </div>`;
   }
 
@@ -1759,6 +1786,7 @@
     renderDrawer();
     renderCmdK();
     if (window.ELPhase6) window.ELPhase6.runPostRenderMotion();
+    requestAnimationFrame(syncDatePresetThumbs);
     return true;
   }
 
@@ -1838,6 +1866,7 @@
     renderDrawer();
     renderCmdK();
     if (window.ELPhase6) window.ELPhase6.runPostRenderMotion();
+    requestAnimationFrame(syncDatePresetThumbs);
   }
 
   function bindEvents() {
@@ -1935,22 +1964,27 @@
     const printBtn = document.getElementById('printMemoBtn');
     if (printBtn) printBtn.onclick = () => window.print();
 
-    // Server-side 10K/12K cursor pagination handlers
+    // Server-side 1L cursor pagination & instant auto-filter handlers (no Apply button!)
     const bindPg = (id, fn) => { const el = document.getElementById(id); if (el) el.onclick = fn; };
     bindPg('adminAppsPrev', () => { state.adminAppsCursor = state.adminAppsData.prev_cursor; loadAdminApplications(); });
     bindPg('adminAppsNext', () => { state.adminAppsCursor = state.adminAppsData.next_cursor; loadAdminApplications(); });
-    bindPg('adminAppsFilterBtn', () => {
-      state.adminAppsSearch = (document.getElementById('adminAppsSearchInp') || {}).value || '';
-      state.adminAppsStatus = (document.getElementById('adminAppsStatusSel') || {}).value || '';
-      state.adminAppsLang = (document.getElementById('adminAppsLangSel') || {}).value || '';
-      state.adminAppsDateFrom = (document.getElementById('adminAppsDateFrom') || {}).value || '';
-      state.adminAppsDateTo = (document.getElementById('adminAppsDateTo') || {}).value || '';
-      state.adminAppsPreset = (state.adminAppsDateFrom || state.adminAppsDateTo) ? 'custom' : 'all';
-      state.adminAppsCursor = null;
-      loadAdminApplications();
-    });
 
-    // Sleek Date-Range Filter Bars (Admin Apps, Manager Queue, Decisions Audit)
+    const aaSearch = document.getElementById('adminAppsSearchInp');
+    const aaStatus = document.getElementById('adminAppsStatusSel');
+    const aaLang = document.getElementById('adminAppsLangSel');
+    let _aaTimer = null;
+    if (aaSearch) aaSearch.oninput = () => {
+      clearTimeout(_aaTimer);
+      _aaTimer = setTimeout(() => {
+        state.adminAppsSearch = aaSearch.value || '';
+        state.adminAppsCursor = null;
+        loadAdminApplications();
+      }, 260);
+    };
+    if (aaStatus) aaStatus.onchange = () => { state.adminAppsStatus = aaStatus.value || ''; state.adminAppsCursor = null; loadAdminApplications(); };
+    if (aaLang) aaLang.onchange = () => { state.adminAppsLang = aaLang.value || ''; state.adminAppsCursor = null; loadAdminApplications(); };
+
+    // Sleek Sliding Date-Range Filter Bars (Admin Apps, Manager Queue, Decisions Audit)
     const runDateScope = (scope) => {
       if (scope === 'adminApps') { state.adminAppsCursor = null; loadAdminApplications(); }
       else if (scope === 'mq') { state.mgrQueueCursor = null; loadManagerQueue(); }
@@ -1960,6 +1994,17 @@
       if (scope === 'adminApps') { state.adminAppsDateFrom = df; state.adminAppsDateTo = dt; state.adminAppsPreset = preset; }
       else if (scope === 'mq') { state.mgrQueueDateFrom = df; state.mgrQueueDateTo = dt; state.mgrQueuePreset = preset; }
       else if (scope === 'dec') { state.decDateFrom = df; state.decDateTo = dt; state.decPreset = preset; }
+      // Update inputs, clear button & active pill class IN PLACE so thumb glides smoothly!
+      const fEl = document.getElementById(`${scope}DateFrom`);
+      const tEl = document.getElementById(`${scope}DateTo`);
+      const cEl = document.getElementById(`${scope}DateClear`);
+      if (fEl) fEl.value = df || '';
+      if (tEl) tEl.value = dt || '';
+      if (cEl) cEl.classList.toggle('hidden', !(df || dt));
+      document.querySelectorAll(`[data-date-scope="${scope}"][data-date-preset]`).forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.datePreset === preset);
+      });
+      requestAnimationFrame(syncDatePresetThumbs);
     };
     document.querySelectorAll('[data-date-preset]').forEach((b) => {
       b.onclick = () => {
@@ -2071,20 +2116,24 @@
       };
     });
 
-    // Phase 7 Manager Analytics period toggle + server-side filtered 12K queue handlers
+    // Phase 7 Manager Analytics period toggle + instant auto-filtered 1L queue handlers (no Filter button!)
     document.querySelectorAll('[data-mgr-period]').forEach((b) => {
       b.onclick = async () => { state.mgrPeriod = b.dataset.mgrPeriod; await loadManagerData(); };
     });
-    const mqApply = document.getElementById('mqApplyBtn');
-    if (mqApply) mqApply.onclick = () => {
-      state.mgrQueueSearch = (document.getElementById('mqSearchInp') || {}).value || '';
-      state.mgrQueueStatus = (document.getElementById('mqStatusSel') || {}).value || '';
-      state.mgrQueueLang = (document.getElementById('mqLangSel') || {}).value || '';
-      state.mgrQueueBand = (document.getElementById('mqBandSel') || {}).value || '';
-      state.mgrQueueMismatchOnly = !!(document.getElementById('mqMismatchChk') || {}).checked;
-      state.mgrQueueCursor = null;
-      loadManagerQueue();
+    const mqSearch = document.getElementById('mqSearchInp');
+    const mqStatus = document.getElementById('mqStatusSel');
+    const mqLang = document.getElementById('mqLangSel');
+    const mqBand = document.getElementById('mqBandSel');
+    const mqMis = document.getElementById('mqMismatchChk');
+    let _mqTimer = null;
+    if (mqSearch) mqSearch.oninput = () => {
+      clearTimeout(_mqTimer);
+      _mqTimer = setTimeout(() => { state.mgrQueueSearch = mqSearch.value || ''; state.mgrQueueCursor = null; loadManagerQueue(); }, 260);
     };
+    if (mqStatus) mqStatus.onchange = () => { state.mgrQueueStatus = mqStatus.value || ''; state.mgrQueueCursor = null; loadManagerQueue(); };
+    if (mqLang) mqLang.onchange = () => { state.mgrQueueLang = mqLang.value || ''; state.mgrQueueCursor = null; loadManagerQueue(); };
+    if (mqBand) mqBand.onchange = () => { state.mgrQueueBand = mqBand.value || ''; state.mgrQueueCursor = null; loadManagerQueue(); };
+    if (mqMis) mqMis.onchange = () => { state.mgrQueueMismatchOnly = !!mqMis.checked; state.mgrQueueCursor = null; loadManagerQueue(); };
     const mqPrev = document.getElementById('mqPrevBtn');
     if (mqPrev) mqPrev.onclick = () => { state.mgrQueueCursor = state.mgrQueueData.prev_cursor; loadManagerQueue(); };
     const mqNext = document.getElementById('mqNextBtn');
@@ -2779,7 +2828,34 @@
     render();
   }
 
+  function bindResultsPane(pane) {
+    if (!pane) return;
+    pane.querySelectorAll('[data-admin-inspect]').forEach((el) => { el.onclick = () => openDrawer(el.dataset.adminInspect, true); });
+    pane.querySelectorAll('[data-open-drawer]').forEach((el) => { el.onclick = () => openDrawer(el.dataset.openDrawer, false); });
+    const ap = document.getElementById('adminAppsPrev');
+    if (ap) ap.onclick = () => { state.adminAppsCursor = state.adminAppsData.prev_cursor; loadAdminApplications(); };
+    const an = document.getElementById('adminAppsNext');
+    if (an) an.onclick = () => { state.adminAppsCursor = state.adminAppsData.next_cursor; loadAdminApplications(); };
+    const mp = document.getElementById('mqPrevBtn');
+    if (mp) mp.onclick = () => { state.mgrQueueCursor = state.mgrQueueData.prev_cursor; loadManagerQueue(); };
+    const mn = document.getElementById('mqNextBtn');
+    if (mn) mn.onclick = () => { state.mgrQueueCursor = state.mgrQueueData.next_cursor; loadManagerQueue(); };
+  }
+
+  function swapResultsPane(paneId, html) {
+    const pane = document.getElementById(paneId);
+    if (!pane) return false;
+    pane.classList.remove('is-loading', 'table-rows-in');
+    void pane.offsetWidth;
+    pane.innerHTML = html;
+    pane.classList.add('table-rows-in');
+    bindResultsPane(pane);
+    return true;
+  }
+
   async function loadManagerQueue() {
+    const pane = document.getElementById('mqResults');
+    if (pane) pane.classList.add('is-loading');
     const p = new URLSearchParams({ limit: '25' });
     if (state.mgrQueueCursor) p.set('cursor', state.mgrQueueCursor);
     if (state.mgrQueueSearch) p.set('q', state.mgrQueueSearch);
@@ -2793,6 +2869,9 @@
     const r = await fetch(`/api/manager/queue?${p.toString()}`, { headers: authHeaders() });
     state.lastLatencyMs = Math.round(performance.now() - t0);
     if (r.ok) state.mgrQueueData = await r.json();
+    const lbl = document.getElementById('mqTotalLbl');
+    if (lbl && state.mgrQueueData) lbl.textContent = (state.mgrQueueData.total || 0).toLocaleString('en-IN');
+    if (state.mgrQueueData && swapResultsPane('mqResults', mqResultsInner(state.mgrQueueData))) return;
     renderMountedOrFull();
   }
 
@@ -2852,6 +2931,8 @@
   }
 
   async function loadAdminApplications() {
+    const pane = document.getElementById('adminAppsResults');
+    if (pane) pane.classList.add('is-loading');
     const p = new URLSearchParams({ limit: '25' });
     if (state.adminAppsCursor) p.set('cursor', state.adminAppsCursor);
     if (state.adminAppsSearch) p.set('q', state.adminAppsSearch);
@@ -2863,6 +2944,9 @@
     const r = await fetch(`/api/admin/applications?${p.toString()}`, { headers: authHeaders() });
     state.lastLatencyMs = Math.round(performance.now() - t0);
     if (r.ok) state.adminAppsData = await r.json();
+    const lbl = document.getElementById('adminAppsTotalLbl');
+    if (lbl && state.adminAppsData) lbl.textContent = (state.adminAppsData.total || 0).toLocaleString('en-IN');
+    if (state.adminAppsData && swapResultsPane('adminAppsResults', adminAppsResultsInner(state.adminAppsData))) return;
     renderMountedOrFull();
   }
 
@@ -2911,12 +2995,15 @@
   }
 
   async function loadDecisions() {
+    const pane = document.getElementById('decResults');
+    if (pane) pane.classList.add('is-loading');
     const p = new URLSearchParams();
     if (state.decDateFrom) p.set('date_from', state.decDateFrom);
     if (state.decDateTo) p.set('date_to', state.decDateTo);
     const qs = p.toString();
     const r = await fetch(`/api/decisions${qs ? '?' + qs : ''}`, { headers: authHeaders() });
     if (r.ok) state.decisions = (await r.json()).decisions || [];
+    if (swapResultsPane('decResults', decResultsInner())) return;
     renderMountedOrFull();
   }
 
