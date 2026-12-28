@@ -64,6 +64,18 @@
     adminMgrsBank: '',
     lastLatencyMs: null,
     langSpin: false,
+    ownerAnalytics: null,
+    whatIfAmt: null,
+    whatIfTenure: 36,
+    mgrAnalyticsV7: null,
+    mgrPeriod: '6m',
+    mgrQueueData: null,
+    mgrQueueCursor: null,
+    mgrQueueSearch: '',
+    mgrQueueStatus: '',
+    mgrQueueLang: '',
+    mgrQueueBand: '',
+    mgrQueueMismatchOnly: false,
   };
 
   function t(key) {
@@ -990,14 +1002,6 @@
     const q = state.search.trim().toLowerCase();
     const visibleDemos = state.demos.filter((d) => !q || `${d.business_name} ${d.sector} ${d.location}`.toLowerCase().includes(q));
 
-    const kpiRow = res ? `
-      <div class="kpi-4">
-        <div class="kpi-card"><div><div class="kpi-label">${esc(t('kpi_score'))}</div><div class="kpi-num ${res.held ? 'accent' : ''}">${res.total_score}/100</div><div class="kpi-sub">${esc(res.risk_band)} Risk</div></div>${miniScoreRing(res.total_score, res.held)}</div>
-        <div class="kpi-card"><div><div class="kpi-label">${esc(t('kpi_loan'))}</div><div class="kpi-num">${rec ? esc(rec.recommended_amount_display) : 'Held'}</div><div class="kpi-sub">${rec ? `${rec.tenure_months}m · ${rec.annual_interest_rate_pct}% p.a.` : `Gap ${Math.round(res.gst_bank_mismatch_pct)}%`}</div></div>${miniSparkline([12, 18, 16, 22, 24, 28], res.held ? '#C7302B' : '#141414')}</div>
-        <div class="kpi-card"><div><div class="kpi-label">${esc(t('kpi_docs'))}</div><div class="kpi-num">${chk ? chk.readiness_pct : 0}%</div><div class="kpi-sub">${chk ? `${chk.verified_count}/${chk.total_documents} verified` : '—'}</div></div>${ELIcon('clipboard-check', 24)}</div>
-        <div class="kpi-card"><div><div class="kpi-label">${esc(t('kpi_status'))}</div><div style="margin-top:6px;">${statusChip(res.held ? 'HOLD' : res.status)}</div><div class="kpi-sub">${esc(res.business_name)}</div></div>${ELAvatar(state.activeDemoId || res.business_name, 42, res.business_name)}</div>
-      </div>` : `<div class="kpi-4">${Array(4).fill('<div class="kpi-card"><div class="skeleton" style="width:100%;height:48px;"></div></div>').join('')}</div>`;
-
     const demoCards = visibleDemos.map((d) => {
       const p = d.preview;
       return `
@@ -1047,19 +1051,78 @@
           : (state.memo.owner_explanation || (state.memo.owner_explanations || {})[state.lang] || (state.memo.owner_explanations || {}).en || ''))
       : '';
 
+    const oa = state.ownerAnalytics;
+    const P6 = window.ELPhase6;
+    const P7 = window.ELPhase7;
+    const okpis = (oa && oa.kpis) || null;
+    const nxt = (oa && oa.next_action) || { title: 'Keep Clean Cashflow', detail: 'Upload 6 months of bank, GST & UPI statements to score your business.', potential_gain: '+5 pts' };
+
+    const kpiRow = res ? `
+      <div class="pastel-kpi-4">
+        <div class="pastel-kpi pastel-mint stagger-item" style="--stagger-i:0;">
+          <div class="pastel-top">
+            <div class="pastel-icon">${ELIcon('gauge', 20, 'anim-gauge')}</div>
+            <span class="pastel-trend">${esc(res.risk_band)} Risk</span>
+          </div>
+          <div class="pastel-bottom">
+            <div><div class="pastel-lbl">${esc(t('kpi_score'))}</div><div class="pastel-num countup" data-target="${res.total_score}">${res.total_score}</div></div>
+            ${P6 ? P6.glowingScoreRing(res.total_score, res.held, 62) : miniScoreRing(res.total_score, res.held)}
+          </div>
+        </div>
+        ${P6.pastelKpiCard('pastel-lav', 'wallet', rec ? `${rec.tenure_months}m @ 14%` : 'HELD', !res.held, t('kpi_loan'), rec ? rec.recommended_amount_display : 'Held', null, [20, 38, 42, 60, 74, 88], '#7635DC')}
+        ${P6.pastelKpiCard('pastel-amber', 'trending-up', 'Verified', true, 'Monthly Surplus', okpis ? okpis.monthly_surplus_display : (rec ? fmtINR(rec.verified_monthly_surplus) : '—'), null, [40, 48, 52, 68, 62, 82], '#B76E00')}
+        ${P6.pastelKpiCard('pastel-coral', 'shield-check', chk ? `${chk.verified_count}/${chk.total_documents}` : '7/7', true, t('kpi_docs'), `${chk ? chk.readiness_pct : 100}%`, chk ? chk.readiness_pct : 100, [50, 62, 70, 78, 86, chk ? chk.readiness_pct : 100], '#B71D18')}
+      </div>` : `<div class="pastel-kpi-4">${Array(4).fill('<div class="pastel-kpi pastel-mint"><div class="skeleton" style="width:100%;height:78px;"></div></div>').join('')}</div>`;
+
+    const ownerDonut = (oa && oa.factor_donut && P6)
+      ? P6.colorfulDonutHTML(oa.factor_donut.map((d) => ({ label: d.label, val: d.score, color: d.color })), 'Total Score')
+      : '';
+
+    const ownerBars = (oa && oa.monthly_cashflow && P7)
+      ? P7.dualGroupedBarsHTML(oa.monthly_cashflow, 'inflow', 'Monthly Inflow', '#007867', 'outflow', 'Monthly Outflow', '#FFAB00', fmtINR)
+      : '';
+
+    const ownerPeerBars = (oa && oa.factor_vs_peer && P7)
+      ? P7.dualHorizontalCompareHTML(oa.factor_vs_peer, oa.peer_label)
+      : '';
+
+    const ownerRadar = (oa && oa.radar_mine && P7)
+      ? P7.dualRadarHTML(oa.radar_mine, 'My Business', '#00A76F', 'rgba(0,167,111,0.22)', oa.radar_peer, oa.peer_label || 'Peer Avg', '#FFAB00', 'rgba(255,171,0,0.18)')
+      : '';
+
+    const ownerFeed = (oa && oa.activity_feed) ? oa.activity_feed.slice(0, 5).map((ev) => `
+      <div class="feed-item">
+        <span style="width:34px;height:34px;border-radius:10px;background:${ev.type === 'extraction' ? '#E3F8EC' : '#EFE4FD'};color:${ev.type === 'extraction' ? '#007867' : '#7635DC'};display:grid;place-items:center;flex-shrink:0;">
+          ${ELIcon(ev.type === 'extraction' ? 'file-text' : 'activity', 16)}
+        </span>
+        <div class="feed-body"><strong>${esc(ev.title)}</strong><span>${esc(ev.subtitle)}</span></div>
+        <span class="chip">${esc(ev.badge)}</span>
+      </div>`).join('') : '';
+
+    const ownerJourney = (oa && oa.journey_timeline) ? oa.journey_timeline.map((s) => `
+      <li><span class="dot ${s.done ? 'green' : ''}" style="${s.done ? 'border-color:#00A76F;background:#00A76F;' : ''}"></span>
+      <strong>${esc(s.step)}</strong>
+      <div class="card-sub">${esc(s.note)}</div></li>`).join('') : '';
+
+    const chkPills = chk ? `<div class="checklist-mini-grid">${(chk.items || []).map((it) => `
+      <div class="chk-pill ${it.status === 'VERIFIED' ? 'ok' : 'miss'}">
+        ${ELIcon(it.status === 'VERIFIED' ? 'shield-check' : 'alert-triangle', 14, it.status === 'VERIFIED' ? 'anim-shield' : '')}
+        <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><strong>${esc(it.name)}</strong></span>
+      </div>`).join('')}</div>` : '';
+
     return `
-      <!-- Row 1: Dark Welcome Banner (8 cols) + Insight Card (4 cols) -->
+      <!-- Row 1: Dark Welcome Banner (8 cols) + Next Best Action Insight Card (4 cols) -->
       <div class="grid-12">
         <div class="col-8">
           <div class="welcome-banner">
             <div>
-              <span class="chip" style="background:rgba(199,48,43,0.22);color:#ffb4b0;border-color:rgba(199,48,43,0.4);margin-bottom:10px;">
-                ${ELIcon('store', 13)}Business Owner Workspace
+              <span class="chip" style="background:rgba(0,167,111,0.22);color:#9bf0c9;border-color:rgba(0,167,111,0.4);margin-bottom:10px;">
+                ${ELIcon('store', 13)}${esc((res && res.business_name) || (state.user && state.user.business_name) || 'Business Owner')}
               </span>
               <h2>Namaste, ${esc((state.user && state.user.display_name) || 'Business Owner')}</h2>
-              <p>Upload your 6-month bank statement, GST return, and UPI export — see your deterministic 0-100 score, safe loan amount, and explanation in your language.</p>
+              <p>${res ? (res.held ? `Score ${res.total_score}/100 — HELD for GST–bank verification (${Math.round(res.gst_bank_mismatch_pct)}% gap).` : `Score ${res.total_score}/100 (${res.risk_band} Risk) · Safe working capital offer: ${rec ? rec.recommended_amount_display : '—'} for ${rec ? rec.tenure_months : 0} months.`) : 'Upload your bank statement, GST return & UPI export for an instant 0–100 score.'}</p>
               <div style="display:flex;gap:10px;flex-wrap:wrap;">
-                <button type="button" class="btn btn-accent btn-sm" data-subtab="samples">${ELIcon('download', 14)}Download Sample PDFs</button>
+                <button type="button" class="btn btn-accent btn-sm" id="heroUploadCta">${ELIcon('upload', 14)}Upload new statement</button>
                 <button type="button" class="btn btn-outline btn-sm" style="background:transparent;color:#fff;border-color:#3f3f46;" data-subtab="application">${ELIcon('clipboard-check', 14)}Track Application</button>
               </div>
             </div>
@@ -1068,22 +1131,27 @@
         <div class="col-4">
           <div class="insight-card">
             <div>
-              <div class="insight-eyebrow">${ELIcon('shield-check', 14)}Transparent Rule</div>
-              <h3 style="margin:8px 0 6px;font-size:17px;">Surplus-Capped Fair EMI</h3>
-              <p class="card-sub">Loan sizing is capped at 50% of verified monthly surplus at illustrative 14% p.a. GST vs bank gaps above 25% pause for verification — never proof of fraud.</p>
+              <div class="insight-eyebrow">${ELIcon('sparkles', 14)}Next Best Action</div>
+              <h3 style="margin:8px 0 6px;font-size:17px;">${esc(nxt.title)}</h3>
+              <p class="card-sub">${esc(nxt.detail)}</p>
             </div>
-            <span class="chip">${state.user && state.user.gstin_masked ? 'GSTIN: ' + esc(state.user.gstin_masked) : 'IDs Masked · Last 4 Only'}</span>
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span class="chip chip-green">${esc(nxt.potential_gain)}</span>
+              <span class="chip">${state.user && state.user.gstin_masked ? 'GSTIN: ' + esc(state.user.gstin_masked) : 'IDs Masked'}</span>
+            </div>
           </div>
         </div>
       </div>
 
+      <!-- Row 2: 4 Pastel KPI Cards -->
       ${kpiRow}
 
-      <div class="card" style="padding:18px 20px;">
+      <!-- Upload Zone + 5 Hero Demo Switcher -->
+      <div class="card" style="padding:16px 20px;">
         <div class="upload-zone" id="uploadZone" role="button" tabindex="0">
           <input type="file" id="ownerFileInput" multiple accept=".pdf,.csv,.json,.txt" hidden />
           <div style="display:flex;align-items:center;gap:14px;">
-            <div class="upload-icon-box">${ELIcon('upload', 22)}</div>
+            <div class="upload-icon-box">${ELIcon('upload', 22, 'anim-upload')}</div>
             <div>
               <div style="font-weight:700;font-size:14px;">${esc(t('upload_title'))}</div>
               <div class="card-sub">${esc(t('upload_sub'))}</div>
@@ -1100,33 +1168,78 @@
 
       <div class="demo-5">${demoCards}</div>
 
-      ${res ? `
-      <div class="grid-main-side">
-        <div class="card">
-          <div class="card-head">
-            <div style="display:flex;align-items:center;gap:10px;">
-              ${ELAvatar(state.activeDemoId || res.business_name, 44, res.business_name)}
-              <div><h2 class="card-title">${esc(res.business_name)}</h2><p class="card-sub">${esc(res.sector)} · ${esc(res.location)}</p></div>
-            </div>
-          </div>
-          ${offerDetail}
-          ${(res.flags || []).length ? `<div style="margin-top:12px;display:flex;flex-direction:column;gap:6px;">${res.flags.map((fl) => `<div class="hold-alert">${esc(fl)}</div>`).join('')}</div>` : ''}
-          <div style="margin-top:16px;padding-top:14px;border-top:1px dashed var(--border);">
-            <div class="kpi-label">${esc(t('submit_title'))}</div>
-            <input class="input" id="ownerSubmitNote" placeholder="${esc(t('submit_note_ph'))}" style="margin:6px 0 10px;" />
-            <button type="button" class="btn btn-accent btn-full" id="ownerSubmitBtn">${ELIcon('clipboard-check', 16)}${esc(t('btn_submit'))}</button>
+      <!-- Row 3: 5-Factor Contribution Donut (4 cols) + 6-Month Inflow vs Outflow Grouped Bars (8 cols) -->
+      ${oa && !oa.empty ? `
+      <div class="grid-12">
+        <div class="col-4">
+          <div class="card stagger-item" style="height:100%;margin-bottom:0;--stagger-i:1;">
+            <div class="card-head"><h2 class="card-title">${ELIcon('gauge', 17, 'anim-gauge')}Score Composition (5 Factors)</h2></div>
+            ${ownerDonut}
           </div>
         </div>
-
-        <div class="card">
-          <div class="card-head">
-            <div><h2 class="card-title">${ELIcon('gauge', 18)}${esc(t('factors_title'))}</h2><p class="card-sub">${esc(t('factors_sub'))}</p></div>
-            <span class="chip ${res.held ? 'chip-red' : ''}">${esc(t('mismatch_lbl'))}: ${Math.round(res.gst_bank_mismatch_pct)}%</span>
+        <div class="col-8">
+          <div class="card stagger-item" style="height:100%;margin-bottom:0;--stagger-i:2;">
+            <div class="card-head">
+              <div><h2 class="card-title">${ELIcon('bar-chart-3', 17)}Monthly Inflow vs Outflow (6 Months)</h2><p class="card-sub">Verified cashflow trend anchored on extracted bank &amp; UPI totals</p></div>
+              <span class="chip chip-green">6m Trend</span>
+            </div>
+            ${ownerBars}
           </div>
-          ${factorRows}
         </div>
       </div>
 
+      <!-- Row 4: Horizontal Factor vs Peer Comparison (8 cols) + 5-Axis Radar Chart (4 cols) -->
+      <div class="grid-12">
+        <div class="col-8">
+          <div class="card stagger-item" style="height:100%;margin-bottom:0;--stagger-i:3;">
+            <div class="card-head">
+              <div><h2 class="card-title">${ELIcon('building-2', 17)}My Factor Scores vs Sector Peer Average</h2><p class="card-sub">Every factor includes exact source_page citation</p></div>
+              <span class="chip ${res && res.held ? 'chip-red' : ''}">${esc(t('mismatch_lbl'))}: ${res ? Math.round(res.gst_bank_mismatch_pct) : 0}%</span>
+            </div>
+            ${ownerPeerBars}
+          </div>
+        </div>
+        <div class="col-4">
+          <div class="card stagger-item" style="height:100%;margin-bottom:0;--stagger-i:4;">
+            <div class="card-head"><h2 class="card-title">${ELIcon('shield-check', 17, 'anim-shield')}My Business vs Peer Radar</h2></div>
+            ${ownerRadar}
+          </div>
+        </div>
+      </div>
+
+      <!-- What-If Deterministic Loan Simulator + EMI Affordability Gauge -->
+      <div style="margin-bottom:18px;">
+        ${P7 ? P7.whatIfCardHTML(oa.emi_gauge, state.whatIfAmt || oa.emi_gauge.default_amount, state.whatIfTenure || oa.emi_gauge.default_tenure) : ''}
+      </div>
+
+      <!-- Row 5: Activity Feed (7 cols) + Application Journey Timeline (5 cols) -->
+      <div class="grid-12">
+        <div class="col-8">
+          <div class="card stagger-item" style="height:100%;margin-bottom:0;--stagger-i:6;">
+            <div class="card-head"><h2 class="card-title">${ELIcon('activity', 17)}Document &amp; Extraction Activity Feed</h2><span class="chip">Cited</span></div>
+            ${ownerFeed}
+          </div>
+        </div>
+        <div class="col-4">
+          <div class="card stagger-item" style="height:100%;margin-bottom:0;--stagger-i:7;">
+            <div class="card-head"><h2 class="card-title">${ELIcon('clock', 17)}Application Journey</h2></div>
+            <ul class="timeline">${ownerJourney}</ul>
+          </div>
+        </div>
+      </div>` : ''}
+
+      <!-- Government Checklist Progress with Animated Ticks -->
+      ${chk ? `
+      <div class="card">
+        <div class="card-head">
+          <div><h2 class="card-title">${ELIcon('clipboard-check', 18)}Document Checklist Readiness</h2><p class="card-sub">All PAN / GSTIN / Udyam IDs masked to last 4 digits</p></div>
+          <span class="chip chip-green">${chk.readiness_pct}% Ready</span>
+        </div>
+        <div class="bar-bg" style="height:9px;"><div class="bar-fg" style="width:${chk.readiness_pct}%;background:#00A76F;"></div></div>
+        ${chkPills}
+      </div>` : ''}
+
+      ${res ? `
       <div class="card">
         <div class="card-head">
           <div><h2 class="card-title">${ELIcon('languages', 18)}${esc(t('memo_title'))}</h2><p class="card-sub">${esc(t('memo_sub'))}</p></div>
@@ -1141,6 +1254,10 @@
           </div>
         </div>
         <div class="memo-box" dir="${state.memoTab === 'owner' && state.lang === 'ur' ? 'rtl' : 'ltr'}">${state.memo ? esc(memoText) : '<div class="skeleton" style="width:78%;margin-bottom:8px;"></div><div class="skeleton" style="width:94%;"></div>'}</div>
+        <div style="margin-top:16px;padding-top:14px;border-top:1px dashed var(--border);display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+          <input class="input" id="ownerSubmitNote" placeholder="${esc(t('submit_note_ph'))}" style="flex:1;min-width:220px;" />
+          <button type="button" class="btn btn-accent" id="ownerSubmitBtn">${ELIcon('clipboard-check', 16)}${esc(t('btn_submit'))}</button>
+        </div>
       </div>` : ''}`;
   }
 
@@ -1206,23 +1323,40 @@
   }
 
   function renderManagerAnalytics() {
-    const an = state.analytics;
-    if (!an) return `<div class="kpi-5">${Array(5).fill('<div class="kpi-card"><div class="skeleton" style="width:100%;height:48px;"></div></div>').join('')}</div>`;
-    const riskDonut = donutChartHTML([
-      { label: 'Low Risk', color: '#141414', val: Number((an.portfolio_risk_mix || {}).LOW || 0) },
-      { label: 'Medium Risk', color: '#5C5954', val: Number((an.portfolio_risk_mix || {}).MEDIUM || 0) },
-      { label: 'High Risk', color: '#B0A99F', val: Number((an.portfolio_risk_mix || {}).HIGH || 0) },
-      { label: 'Hold / Flagged', color: '#C7302B', val: Number((an.portfolio_risk_mix || {}).HOLD || 0) + Number((an.portfolio_risk_mix || {}).VERY_HIGH || 0) },
-    ], 'MSMEs');
+    const m = state.mgrAnalyticsV7;
+    if (!m) return `<div class="pastel-kpi-4">${Array(4).fill('<div class="pastel-kpi pastel-mint"><div class="skeleton" style="width:100%;height:78px;"></div></div>').join('')}</div>`;
+    const k = m.kpis;
+    const st = m.status_breakdown;
+    const P6 = window.ELPhase6;
+    const P7 = window.ELPhase7;
+    const pr = m.priority_application;
 
-    const flags = (an.mismatch_flags || []).map((f) => `
-      <div class="hold-alert" style="margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:10px;">
-        <div><strong>${esc(f.business_name)} · ${Math.round(f.mismatch_pct)}% mismatch</strong>Score ${f.score}/100 · ${esc(f.status)}</div>
-        <button type="button" class="btn btn-outline btn-sm" data-open-drawer="${esc(f.id)}">${esc(t('btn_inspect'))}</button>
-      </div>`).join('') || `<div class="card-sub">No GST vs Bank mismatch flags above 25%.</div>`;
+    const statusDonut = P6.colorfulDonutHTML([
+      { label: 'Approved', color: '#00A76F', val: st.APPROVED || 0 },
+      { label: 'Conditional', color: '#FFAB00', val: st.CONDITIONAL || 0 },
+      { label: 'Pending', color: '#006C9C', val: st.PENDING_REVIEW || 0 },
+      { label: 'Held (Verify)', color: '#C7302B', val: st.HOLD || 0 },
+    ], 'Queue');
+
+    const recentFeed = (m.recent_feed || []).map((a) => `
+      <div class="feed-item" style="cursor:pointer;" data-open-drawer="${esc(a.id)}">
+        ${ELAvatar(a.id, 38, a.business_name)}
+        <div class="feed-body">
+          <strong>${esc(a.business_name)} ${a.held ? `<span style="color:var(--accent);">${ELIcon('alert-triangle', 13)}</span>` : ''}</strong>
+          <span>${esc(a.sector)} · ${esc(a.location)} · ${esc(a.language.toUpperCase())} · ${esc(a.amount_display)}</span>
+        </div>
+        <span class="chip ${a.held ? 'chip-red' : 'chip-green'}">${a.score}</span>
+      </div>`).join('');
+
+    const timelineColors = ['#00A76F', '#FFAB00', '#C7302B', '#006C9C', '#7635DC'];
+    const decTimeline = (m.decision_timeline || []).map((d, i) => `
+      <li><span class="dot" style="border-color:${timelineColors[i % timelineColors.length]};background:${timelineColors[i % timelineColors.length]};"></span>
+      <strong>${esc(d.decision)} · ${esc(d.business_name)}</strong>
+      <div class="card-sub">${esc(d.reason)}</div>
+      <div class="card-sub" style="font-size:10.5px;">${esc(d.manager_name)} · ${esc(String(d.timestamp || '').slice(0, 16).replace('T', ' '))}</div></li>`).join('') || `<li><span class="dot" style="border-color:#00A76F;background:#00A76F;"></span><strong>Ready for branch decisions</strong><div class="card-sub">Open any application below to record an Approve, Hold, or Reject decision.</div></li>`;
 
     return `
-      <!-- Row 1: Dark Welcome Banner (8 cols) + Insight Card (4 cols) -->
+      <!-- Row 1: Dark Welcome Banner (8 cols) + Priority Application Insight Card (4 cols) -->
       <div class="grid-12">
         <div class="col-8">
           <div class="welcome-banner">
@@ -1231,10 +1365,10 @@
                 ${ELIcon('landmark', 13)}${esc((state.user && state.user.bank_name) || 'Deccan MSME Bank')} · ${esc((state.user && state.user.branch) || 'Hyderabad')}
               </span>
               <h2>Branch Credit Desk — ${esc((state.user && state.user.display_name) || 'Branch Manager')}</h2>
-              <p>Review deterministic risk breakdowns, verify GST vs bank mismatch holds, and record timestamped Approve / Hold / Reject audit decisions.</p>
+              <p><strong>${(k.pending_review || 0).toLocaleString('en-IN')}</strong> pending review · <strong>${(k.held_count || 0).toLocaleString('en-IN')}</strong> held for GST–bank verification across ${(k.total_applications || 0).toLocaleString('en-IN')} indexed MSMEs.</p>
               <div style="display:flex;gap:10px;flex-wrap:wrap;">
-                <button type="button" class="btn btn-accent btn-sm" data-subtab="queue">${ELIcon('clipboard-check', 14)}Open Approval Queue</button>
-                <button type="button" class="btn btn-outline btn-sm" style="background:transparent;color:#fff;border-color:#3f3f46;" id="refreshMgrBtn">${ELIcon('refresh-cw', 14)}Refresh Live Data</button>
+                <button type="button" class="btn btn-accent btn-sm" data-subtab="queue">${ELIcon('alert-triangle', 14)}Review Held Alerts (${k.live_held_count})</button>
+                <button type="button" class="btn btn-outline btn-sm" style="background:transparent;color:#fff;border-color:#3f3f46;" id="refreshMgrBtn">${ELIcon('refresh-cw', 14)}Refresh Queue</button>
               </div>
             </div>
           </div>
@@ -1242,88 +1376,133 @@
         <div class="col-4">
           <div class="insight-card">
             <div>
-              <div class="insight-eyebrow">${ELIcon('alert-triangle', 14)}Queue Priority</div>
-              <h3 style="margin:8px 0 6px;font-size:17px;">${an.held_count} Files Held for Verification</h3>
-              <p class="card-sub">Database mode: <strong>${esc(an.persistence_mode)}</strong>. Total indicative exposure across queue: <strong>${esc(an.total_recommended_loan_display)}</strong>.</p>
+              <div class="insight-eyebrow">${ELIcon('alert-triangle', 14)}Today's Priority File</div>
+              <h3 style="margin:8px 0 6px;font-size:17px;">${pr ? esc(pr.business_name) : 'Queue Clear'}</h3>
+              <p class="card-sub">${pr ? esc(pr.reason) : 'No pending priority alerts.'}</p>
             </div>
-            <button type="button" class="btn btn-outline btn-sm" data-subtab="decisions">View Audit Decisions ${ELIcon('arrow-right', 13)}</button>
+            ${pr ? `<button type="button" class="btn btn-outline btn-sm" data-open-drawer="${esc(pr.id)}">Inspect (${pr.score}/100) ${ELIcon('arrow-right', 13)}</button>` : ''}
           </div>
         </div>
       </div>
 
-      <div class="kpi-5">
-        <div class="kpi-card"><div><div class="kpi-label">${esc(t('mgr_kpi_received'))}</div><div class="kpi-num">${an.total_received}</div></div>${miniSparkline([4, 6, 8, 9, 11, an.total_received])}</div>
-        <div class="kpi-card"><div><div class="kpi-label">${esc(t('mgr_kpi_approved'))}</div><div class="kpi-num">${an.approved_count} / ${an.conditional_count}</div></div>${miniSparkline([2, 3, 4, 5, 6, an.approved_count], '#136C36')}</div>
-        <div class="kpi-card"><div><div class="kpi-label">${esc(t('mgr_kpi_held'))}</div><div class="kpi-num accent">${an.held_count}</div></div>${miniSparkline([1, 1, 2, 1, 2, an.held_count], '#C7302B')}</div>
-        <div class="kpi-card"><div><div class="kpi-label">${esc(t('mgr_kpi_avg'))}</div><div class="kpi-num">${an.avg_score}</div></div>${miniScoreRing(Math.round(an.avg_score), false)}</div>
-        <div class="kpi-card"><div><div class="kpi-label">${esc(t('mgr_kpi_value'))}</div><div class="kpi-num" style="font-size:21px;">${esc(an.total_recommended_loan_display)}</div></div>${miniSparkline([25, 38, 49, 60, 71, 86])}</div>
+      <!-- Row 2: 4 Pastel KPI Cards -->
+      <div class="pastel-kpi-4">
+        ${P6.pastelKpiCard('pastel-lav', 'clock', '+6.2%', true, 'Pending Review', (k.pending_review || 0).toLocaleString('en-IN'), k.pending_review, [40, 52, 48, 60, 55, 64], '#7635DC')}
+        ${P6.pastelKpiCard('pastel-mint', 'check-circle', '+12.8%', true, 'Approved This Month', (k.approved_this_month || 0).toLocaleString('en-IN'), k.approved_this_month, [30, 44, 52, 66, 70, 88], '#007867')}
+        ${P6.pastelKpiCard('pastel-coral', 'alert-triangle', '-3.1%', false, 'Held for Verification', (k.held_count || 0).toLocaleString('en-IN'), k.held_count, [72, 60, 68, 54, 58, 44], '#B71D18')}
+        ${P6.pastelKpiCard('pastel-amber', 'gauge', 'Fast SLA', true, 'Avg Decision Time', `${k.avg_decision_time_hrs} hrs`, null, [80, 68, 60, 54, 48, 42], '#B76E00')}
       </div>
 
-      <!-- Row 3: 4-col Donut + 8-col Score Distribution -->
+      <!-- Row 3: Status Donut (4 cols) + Received vs Approved Monthly Bars (8 cols, 6m/YTD pill) -->
       <div class="grid-12">
         <div class="col-4">
-          <div class="card" style="height:100%;margin-bottom:0;">
-            <div class="card-head"><h2 class="card-title">${ELIcon('gauge', 17)}${esc(t('chart_risk'))}</h2></div>
-            ${riskDonut}
+          <div class="card stagger-item" style="height:100%;margin-bottom:0;--stagger-i:1;">
+            <div class="card-head"><h2 class="card-title">${ELIcon('gauge', 17, 'anim-gauge')}Queue by Status</h2></div>
+            ${statusDonut}
           </div>
         </div>
         <div class="col-8">
-          <div class="card" style="height:100%;margin-bottom:0;">
-            <div class="card-head"><h2 class="card-title">${ELIcon('bar-chart-3', 17)}${esc(t('chart_dist'))}</h2></div>
-            ${barListHTML(an.score_distribution, null, ['0-39'])}
-            <div style="margin-top:16px;padding-top:12px;border-top:1px dashed var(--border);">
-              <div class="kpi-label" style="margin-bottom:8px;">${esc(t('chart_band'))}</div>
-              ${barListHTML(an.avg_amount_by_score_band, fmtINR, [])}
+          <div class="card stagger-item" style="height:100%;margin-bottom:0;--stagger-i:2;">
+            <div class="card-head">
+              <div><h2 class="card-title">${ELIcon('bar-chart-3', 17)}Received vs Approved by Month</h2><p class="card-sub">Live branch queue + 12K portfolio flow</p></div>
+              <div class="segmented">
+                <button type="button" class="${state.mgrPeriod === '6m' ? 'active' : ''}" data-mgr-period="6m">6 Months</button>
+                <button type="button" class="${state.mgrPeriod === 'ytd' ? 'active' : ''}" data-mgr-period="ytd">YTD (12m)</button>
+              </div>
             </div>
+            ${P7.dualGroupedBarsHTML(m.monthly_series || [], 'received', 'Received', '#006C9C', 'approved', 'Approved', '#00A76F')}
           </div>
         </div>
       </div>
 
-      <div class="grid-2">
-        <div class="card"><div class="card-head"><h2 class="card-title">${ELIcon('languages', 17)}${esc(t('chart_lang'))}</h2></div>${barListHTML(an.language_counts, null, [])}</div>
-        <div class="card"><div class="card-head"><h2 class="card-title">${ELIcon('alert-triangle', 17)}${esc(t('flags_title'))}</h2></div>${flags}</div>
-      </div>`;
+      <!-- Row 4: Approval Rate by Business Type (8 cols) + Portfolio 5-Axis Radar (4 cols) -->
+      <div class="grid-12">
+        <div class="col-8">
+          <div class="card stagger-item" style="height:100%;margin-bottom:0;--stagger-i:3;">
+            <div class="card-head"><h2 class="card-title">${ELIcon('building-2', 17)}Approval Rate by Business Type</h2><span class="chip chip-green">12K Portfolio</span></div>
+            ${P7.businessTypeBarsHTML(m.approval_by_type || [])}
+          </div>
+        </div>
+        <div class="col-4">
+          <div class="card stagger-item" style="height:100%;margin-bottom:0;--stagger-i:4;">
+            <div class="card-head"><h2 class="card-title">${ELIcon('shield-check', 17, 'anim-shield')}Portfolio Risk Factors</h2></div>
+            ${P7.dualRadarHTML(m.radar_profile, 'Portfolio Avg', '#00A76F', 'rgba(0,167,111,0.22)', null)}
+          </div>
+        </div>
+      </div>
+
+      <!-- Row 5: Recent Applications Feed (7 cols) + Decision Timeline (5 cols) -->
+      <div class="grid-12">
+        <div class="col-8">
+          <div class="card stagger-item" style="height:100%;margin-bottom:0;--stagger-i:5;">
+            <div class="card-head">
+              <h2 class="card-title">${ELIcon('activity', 17)}Recent Applications Feed</h2>
+              <button type="button" class="btn btn-outline btn-sm" data-subtab="queue">Open 12K Queue ${ELIcon('chevron-right', 13)}</button>
+            </div>
+            ${recentFeed}
+          </div>
+        </div>
+        <div class="col-4">
+          <div class="card stagger-item" style="height:100%;margin-bottom:0;--stagger-i:6;">
+            <div class="card-head"><h2 class="card-title">${ELIcon('clock', 17)}Decision Timeline</h2></div>
+            <ul class="timeline">${decTimeline}</ul>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:18px;">${renderManagerQueue()}</div>`;
   }
 
   function renderManagerQueue() {
-    const q = state.search.trim().toLowerCase();
-    const list = state.managerApps.filter((a) => {
-      const mF = state.queueFilter === 'ALL' || a.queue_status === state.queueFilter;
-      const mS = !q || `${a.business_name} ${a.sector} ${a.location} ${a.queue_status} ${a.language}`.toLowerCase().includes(q);
-      return mF && mS;
-    });
-    const pageSize = 8;
-    const totalPages = Math.max(1, Math.ceil(list.length / pageSize));
-    const page = Math.min(state.queuePage, totalPages);
-    const slice = list.slice((page - 1) * pageSize, page * pageSize);
-
-    const rows = slice.map((a) => {
-      const eo = a.engine_output;
-      const gap = Math.round(eo.gst_bank_mismatch_pct || 0);
+    const pg = state.mgrQueueData;
+    if (!pg) return `<div class="card"><div class="skeleton" style="width:100%;height:220px;"></div></div>`;
+    const rows = (pg.applications || []).map((a) => {
+      const gap = Math.round(a.mismatch_pct || 0);
+      const isHeld = a.status === 'HOLD' || gap > 25;
       return `
         <tr>
-          <td><div class="cell-person">${ELAvatar(a.id, 38, a.business_name)}<div><strong>${esc(a.business_name)}</strong><div class="card-sub">${esc(a.label)} · ${esc(a.language)} · ${esc(a.sector)}</div></div></div></td>
-          <td><strong>${eo.total_score}/100</strong></td>
-          <td>${eo.loan_recommendation ? esc(eo.loan_recommendation.recommended_amount_display) : '—'}</td>
-          <td>${eo.held ? `<span class="chip chip-red">${ELIcon('alert-triangle', 13)}${gap}%</span>` : `${gap}%`}</td>
-          <td>${statusChip(a.queue_status)}</td>
+          <td><div class="cell-person">${ELAvatar(a.id, 34, a.business_name)}<div><strong>${esc(a.business_name)}</strong><div class="card-sub">${esc(a.label || 'MSME')} · ${esc((a.language || 'en').toUpperCase())} · ${esc(a.city || '')}</div></div></div></td>
+          <td><strong>${a.score}/100</strong></td>
+          <td>${esc(a.amount_display || '—')}</td>
+          <td>${isHeld ? `<span class="chip chip-red">${ELIcon('alert-triangle', 13)}${gap}%</span>` : `${gap}%`}</td>
+          <td>${statusChip(a.status)}</td>
           <td><button type="button" class="btn btn-outline btn-sm" data-open-drawer="${esc(a.id)}">${esc(t('btn_inspect'))}${ELIcon('chevron-right', 14)}</button></td>
         </tr>`;
     }).join('');
 
-    const filters = ['ALL', 'PENDING_REVIEW', 'HOLD', 'APPROVED', 'REJECTED'].map((f) => `
-      <button type="button" class="${state.queueFilter === f ? 'active' : ''}" data-qfilter="${f}">${f === 'PENDING_REVIEW' ? 'Pending' : f.charAt(0) + f.slice(1).toLowerCase()}</button>`).join('');
-
     return `
-      <div class="page-head"><div><h1>${esc(t('queue_title'))}</h1><p>${list.length} applications</p></div><div class="segmented">${filters}</div></div>
       <div class="card">
-        ${slice.length ? `
+        <div class="card-head">
+          <div><h2 class="card-title">${ELIcon('clipboard-check', 18)}${esc(t('queue_title'))}</h2><p class="card-sub">Server-side cursor pagination · <strong>${(pg.total || 0).toLocaleString('en-IN')}</strong> applications (25/page)</p></div>
+        </div>
+        <div class="table-toolbar">
+          <input class="input" id="mqSearchInp" style="max-width:210px;" value="${esc(state.mgrQueueSearch)}" placeholder="Search business, city..." />
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <select class="input" id="mqStatusSel" style="width:auto;padding:7px 10px;">
+              <option value="">All Status</option>
+              ${['PENDING_REVIEW', 'HOLD', 'APPROVED', 'CONDITIONAL', 'REJECTED'].map((s) => `<option value="${s}" ${state.mgrQueueStatus === s ? 'selected' : ''}>${s}</option>`).join('')}
+            </select>
+            <select class="input" id="mqLangSel" style="width:auto;padding:7px 10px;">
+              <option value="">All Lang</option>
+              ${(window.EASYLOAN_LANGUAGES || []).map((l) => `<option value="${l.code}" ${state.mgrQueueLang === l.code ? 'selected' : ''}>${esc(l.native)}</option>`).join('')}
+            </select>
+            <select class="input" id="mqBandSel" style="width:auto;padding:7px 10px;">
+              <option value="">All Scores</option>
+              ${['75-100', '55-74', '40-54', '0-39'].map((b) => `<option value="${b}" ${state.mgrQueueBand === b ? 'selected' : ''}>${b}</option>`).join('')}
+            </select>
+            <label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;cursor:pointer;">
+              <input type="checkbox" id="mqMismatchChk" ${state.mgrQueueMismatchOnly ? 'checked' : ''} /> Mismatch &gt;25%
+            </label>
+            <button type="button" class="btn btn-outline btn-sm" id="mqApplyBtn">${ELIcon('search', 13)}Filter</button>
+          </div>
+        </div>
+        ${(pg.applications || []).length ? `
           <div class="table-wrap"><table><thead><tr><th>Business</th><th>Score</th><th>Recommended</th><th>GST–Bank Gap</th><th>Status</th><th>Action</th></tr></thead><tbody>${rows}</tbody></table></div>
           <div class="table-footer">
-            <span>Showing ${(page - 1) * pageSize + 1}–${Math.min(list.length, page * pageSize)} of ${list.length}</span>
+            <span>Page <strong>${pg.page}</strong> of <strong>${pg.total_pages}</strong> · Total ${(pg.total || 0).toLocaleString('en-IN')}</span>
             <div style="display:flex;gap:6px;">
-              <button type="button" class="btn btn-outline btn-sm" data-qpage="${Math.max(1, page - 1)}" ${page <= 1 ? 'disabled' : ''}>Prev</button>
-              <button type="button" class="btn btn-outline btn-sm" data-qpage="${Math.min(totalPages, page + 1)}" ${page >= totalPages ? 'disabled' : ''}>Next</button>
+              <button type="button" class="btn btn-outline btn-sm" id="mqPrevBtn" ${pg.prev_cursor == null ? 'disabled' : ''}>Prev 25</button>
+              <button type="button" class="btn btn-outline btn-sm" id="mqNextBtn" ${!pg.next_cursor ? 'disabled' : ''}>Next 25</button>
             </div>
           </div>` : `<div class="empty-box">${ELIllustrations.emptyState()}<strong>${esc(t('queue_empty'))}</strong></div>`}
       </div>`;
@@ -1682,6 +1861,59 @@
 
     const subBtn = document.getElementById('ownerSubmitBtn');
     if (subBtn) subBtn.onclick = submitOwnerApp;
+    const heroUp = document.getElementById('heroUploadCta');
+    if (heroUp) heroUp.onclick = () => { const fi2 = document.getElementById('ownerFileInput'); if (fi2) fi2.click(); };
+
+    // Phase 7 deterministic What-If Slider (live EMI + gauge update, zero LLM)
+    const wiSlider = document.getElementById('whatIfAmtSlider');
+    const updateWhatIfUI = (amt, ten) => {
+      if (!window.ELPhase7 || !state.ownerAnalytics) return;
+      state.whatIfAmt = amt;
+      state.whatIfTenure = ten;
+      const surplus = Number((state.ownerAnalytics.emi_gauge || {}).verified_monthly_surplus || 100000);
+      const emi = window.ELPhase7.calcEMI(amt, ten, 14.0);
+      const totalInt = Math.max(0, emi * ten - amt);
+      const aEl = document.getElementById('whatIfAmtVal');
+      const tEl = document.getElementById('whatIfTenVal');
+      const eEl = document.getElementById('whatIfEmiVal');
+      const iEl = document.getElementById('whatIfIntVal');
+      const gWrap = document.getElementById('emiGaugeWrap');
+      if (aEl) aEl.textContent = window.ELPhase7.fmtINR(amt);
+      if (tEl) tEl.textContent = `${ten} months`;
+      if (eEl) eEl.textContent = window.ELPhase7.fmtINR(emi);
+      if (iEl) iEl.textContent = window.ELPhase7.fmtINR(totalInt);
+      if (gWrap) gWrap.innerHTML = window.ELPhase7.emiGaugeHTML(emi, surplus);
+    };
+    if (wiSlider) {
+      wiSlider.oninput = () => updateWhatIfUI(Number(wiSlider.value), state.whatIfTenure || 36);
+    }
+    document.querySelectorAll('[data-wi-tenure]').forEach((b) => {
+      b.onclick = () => {
+        const ten = Number(b.dataset.wiTenure);
+        document.querySelectorAll('[data-wi-tenure]').forEach((x) => x.classList.toggle('active', x === b));
+        const curAmt = Number((wiSlider && wiSlider.value) || state.whatIfAmt || 500000);
+        updateWhatIfUI(curAmt, ten);
+      };
+    });
+
+    // Phase 7 Manager Analytics period toggle + server-side filtered 12K queue handlers
+    document.querySelectorAll('[data-mgr-period]').forEach((b) => {
+      b.onclick = async () => { state.mgrPeriod = b.dataset.mgrPeriod; await loadManagerData(); };
+    });
+    const mqApply = document.getElementById('mqApplyBtn');
+    if (mqApply) mqApply.onclick = () => {
+      state.mgrQueueSearch = (document.getElementById('mqSearchInp') || {}).value || '';
+      state.mgrQueueStatus = (document.getElementById('mqStatusSel') || {}).value || '';
+      state.mgrQueueLang = (document.getElementById('mqLangSel') || {}).value || '';
+      state.mgrQueueBand = (document.getElementById('mqBandSel') || {}).value || '';
+      state.mgrQueueMismatchOnly = !!(document.getElementById('mqMismatchChk') || {}).checked;
+      state.mgrQueueCursor = null;
+      loadManagerQueue();
+    };
+    const mqPrev = document.getElementById('mqPrevBtn');
+    if (mqPrev) mqPrev.onclick = () => { state.mgrQueueCursor = state.mgrQueueData.prev_cursor; loadManagerQueue(); };
+    const mqNext = document.getElementById('mqNextBtn');
+    if (mqNext) mqNext.onclick = () => { state.mgrQueueCursor = state.mgrQueueData.next_cursor; loadManagerQueue(); };
     const regBtn = document.getElementById('regenMemoBtn');
     if (regBtn) regBtn.onclick = () => { if (state.currentResult) loadMemo(state.currentResult); };
     const refOwner = document.getElementById('refreshOwnerAppsBtn');
@@ -1913,8 +2145,18 @@
     state.activeDemoId = id;
     state.activeBusinessData = null;
     state.extractStage = 0;
-    const r = await fetch('/api/score', { method: 'POST', headers: authHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ demo_id: id }) });
+    const [r, oaR] = await Promise.all([
+      fetch('/api/score', { method: 'POST', headers: authHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ demo_id: id }) }),
+      fetch(`/api/owner/analytics?demo_id=${encodeURIComponent(id)}`, { headers: authHeaders() }),
+    ]);
     state.currentResult = await r.json();
+    if (oaR.ok) {
+      state.ownerAnalytics = await oaR.json();
+      if (state.ownerAnalytics.emi_gauge) {
+        state.whatIfAmt = state.ownerAnalytics.emi_gauge.default_amount;
+        state.whatIfTenure = state.ownerAnalytics.emi_gauge.default_tenure || 36;
+      }
+    }
     state.memo = null;
     render();
     await loadMemo(state.currentResult);
@@ -1989,16 +2231,33 @@
     render();
   }
 
+  async function loadManagerQueue() {
+    const p = new URLSearchParams({ limit: '25' });
+    if (state.mgrQueueCursor) p.set('cursor', state.mgrQueueCursor);
+    if (state.mgrQueueSearch) p.set('q', state.mgrQueueSearch);
+    if (state.mgrQueueStatus) p.set('status', state.mgrQueueStatus);
+    if (state.mgrQueueLang) p.set('lang', state.mgrQueueLang);
+    if (state.mgrQueueBand) p.set('score_band', state.mgrQueueBand);
+    if (state.mgrQueueMismatchOnly) p.set('mismatch_only', 'true');
+    const t0 = performance.now();
+    const r = await fetch(`/api/manager/queue?${p.toString()}`, { headers: authHeaders() });
+    state.lastLatencyMs = Math.round(performance.now() - t0);
+    if (r.ok) state.mgrQueueData = await r.json();
+    render();
+  }
+
   async function loadManagerData() {
-    const [anR, appsR, decR] = await Promise.all([
+    const t0 = performance.now();
+    const [anR, v7R, decR] = await Promise.all([
       fetch('/api/analytics', { headers: authHeaders() }),
-      fetch('/api/applications', { headers: authHeaders() }),
+      fetch(`/api/manager/analytics?period=${state.mgrPeriod || '6m'}`, { headers: authHeaders() }),
       fetch('/api/decisions', { headers: authHeaders() }),
     ]);
+    state.lastLatencyMs = Math.round(performance.now() - t0);
     if (anR.ok) state.analytics = await anR.json();
-    if (appsR.ok) state.managerApps = (await appsR.json()).applications || [];
+    if (v7R.ok) state.mgrAnalyticsV7 = await v7R.json();
     if (decR.ok) state.decisions = (await decR.json()).decisions || [];
-    render();
+    await loadManagerQueue();
   }
 
   async function loadNotifications() {

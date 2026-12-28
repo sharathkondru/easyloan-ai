@@ -113,3 +113,10 @@
 - Added `store.query_manager_queue()` with server-side cursor pagination (`25/page`) and filters (`q`, `status`, `lang`, `score_band`, `mismatch_only`) across live + 12,000 scale applications.
 - Added FastAPI endpoints `GET /api/owner/analytics`, `GET /api/manager/analytics`, `GET /api/manager/queue` with strict role isolation (`403` for owners on manager endpoints).
 - Added `tests/test_phase7_analytics.py` (**50/50 passing**; all 5 demo scores unchanged: `88 / 68 / 64 / 41 / 62-HELD`).
+
+
+### Milestone P7-M2 — Owner + Manager Super Admin-Standard UI, EMI Gauge & What-If Slider (Completed)
+- Created `static/phase7_ui.js` (loaded in `static/index.html`) with dual-series grouped monthly bars (rounded caps, legend dot+label+value), dual horizontal peer comparison bars, business-type approval bars, dual 5-axis SVG Radar/Spider chart, EMI Affordability Gauge, and deterministic What-If Loan Slider (`14% p.a.` reducing balance, zero LLM).
+- Upgraded Owner Overview (`static/app.js`) to the exact 5-row Super Admin design language: dark welcome banner + next-best-action insight card, 4 pastel KPI cards (Mint/Lavender/Amber/Coral), 5-factor contribution Donut (center = total score), 6-month inflow vs outflow grouped bars, factor vs sector peer horizontal bars + dual 5-axis radar, EMI Gauge + What-If Slider, activity feed (citations), 5-step journey timeline, animated checklist progress ticks, 13-language memo panel with Urdu RTL & print PDF.
+- Upgraded Manager Analytics (`static/app.js`) to the exact 5-row Super Admin design language + server-side filtered 12K Approval Queue (`status`, `language`, `score_band`, `mismatch_only`, `25/page` cursor pagination, existing drawer unchanged).
+- Verified `node --check static/phase7_ui.js static/app.js` passed (`JS_SYNTAX_OK`).

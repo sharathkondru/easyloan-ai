@@ -117,6 +117,18 @@ class TestPhase7Analytics(unittest.TestCase):
         self.assertEqual(by_name["QuickDeals Wholesale"]["total_score"], 62)
         self.assertTrue(by_name["QuickDeals Wholesale"]["held"])
 
+    def test_phase7_ui_assets_loaded(self) -> None:
+        html = self.client.get("/").text
+        self.assertIn("phase7_ui.js", html)
+        p7 = self.client.get("/static/phase7_ui.js").text
+        self.assertIn("emiGaugeHTML", p7)
+        self.assertIn("whatIfCardHTML", p7)
+        self.assertIn("dualRadarHTML", p7)
+        self.assertIn("businessTypeBarsHTML", p7)
+        css = self.client.get("/static/styles.css").text
+        self.assertIn(".p7-slider", css)
+        self.assertIn(".emi-gauge-box", css)
+
 
 if __name__ == "__main__":
     unittest.main()
