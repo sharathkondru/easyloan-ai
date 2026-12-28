@@ -1781,10 +1781,17 @@
     const pDr = document.getElementById('printDrawerBtn');
     if (pDr) pDr.onclick = () => {
       if (window.ELPdfReport) {
+        const bizOwnerMap = {};
+        if (window.ELIdentities) {
+          Object.values(window.ELIdentities).forEach((v) => { if (v && v.business_name && v.owner_name) bizOwnerMap[v.business_name] = v.owner_name; });
+        }
         window.ELPdfReport.openReport({
           reportId: rec.id,
           businessName: rec.business_name,
-          ownerName: (rec.extracted_json && rec.extracted_json.owner_name) || (window.ELIdentities && window.ELIdentities[rec.id] && window.ELIdentities[rec.id].owner_name) || 'Verified Applicant',
+          ownerName: (rec.extracted_json && rec.extracted_json.owner_name)
+            || (window.ELIdentities && window.ELIdentities[rec.id] && window.ELIdentities[rec.id].owner_name)
+            || bizOwnerMap[rec.business_name]
+            || 'Verified Applicant',
           sector: rec.sector,
           location: rec.location,
           queueStatus: rec.queue_status,
