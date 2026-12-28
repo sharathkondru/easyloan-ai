@@ -1,21 +1,29 @@
-/* EasyLoan AI — Phase 4 Full Design System Application Controller
- * Screens: Landing, Split Login, Owner Sidebar Dashboard, Manager Sidebar Dashboard + Slide-Over Drawer
- */
+/* EasyLoan AI — Phase 5 Controller (Minimals.cc Addendum + 3-Role Auth + Super Admin Oversight) */
 (function () {
   const TOKEN_KEY = 'easyloan_token';
   const USER_KEY = 'easyloan_user';
 
   const state = {
-    route: 'landing',         // landing | login | owner | manager
-    subTab: 'overview',       // owner: overview|application|documents|samples|settings ; manager: analytics|queue|decisions|settings
+    route: 'landing',        // landing | login | owner | manager | admin
+    subTab: 'overview',
     lang: 'en',
     search: '',
     health: null,
     authConfig: null,
     analytics: null,
+    adminOverview: null,
+    adminPeriod: '6m',
+    adminOwners: [],
+    adminPeopleSearch: '',
+    adminPeopleFilter: 'ALL',
+    adminPeoplePage: 1,
+    adminMgrSearch: '',
+    adminMgrPage: 1,
     token: localStorage.getItem(TOKEN_KEY) || null,
     user: JSON.parse(localStorage.getItem(USER_KEY) || 'null'),
     loginRole: 'business_owner',
+    authMode: 'signin',      // signin | signup | forgot
+    authError: '',
     demos: [],
     samples: [],
     activeDemoId: 'sri-lakshmi-kirana',
@@ -24,15 +32,18 @@
     memo: null,
     memoTab: 'owner',
     selectedFiles: [],
-    extractStage: 0,          // 0 idle, 1 reading, 2 extracting, 3 scored
+    extractStage: 0,
     ownerApps: [],
     managerApps: [],
     decisions: [],
     queueFilter: 'ALL',
+    queuePage: 1,
     drawerApp: null,
-    drawerTab: 'factors',     // factors | docs | memo
+    drawerReadOnly: false,
+    drawerTab: 'factors',
     drawerMemo: null,
     avatarMenuOpen: false,
+    notifOpen: false,
   };
 
   function t(key) {
@@ -120,13 +131,14 @@
     const s = String(st || '').toUpperCase();
     if (s === 'APPROVED' || s === 'VERIFIED') return `<span class="chip chip-green">${ELIcon('check-circle', 13)}${esc(s)}</span>`;
     if (s === 'HOLD' || s === 'REJECTED' || s === 'DECLINED' || s === 'MISSING') return `<span class="chip chip-red">${ELIcon('alert-triangle', 13)}${esc(s)}</span>`;
+    if (s === 'ADMIN_VIEWED') return `<span class="chip">${ELIcon('eye', 13)}ADMIN_VIEWED</span>`;
     return `<span class="chip chip-amber">${ELIcon('clock', 13)}${esc(s || 'PENDING')}</span>`;
   }
 
   function miniSparkline(values, color = '#141414') {
     const max = Math.max(1, ...values);
-    const pts = values.map((v, i) => `${(i * 56) / Math.max(1, values.length - 1)},${26 - (v / max) * 20}`).join(' ');
-    return `<svg width="60" height="30" viewBox="0 0 60 30" fill="none" aria-hidden="true"><polyline points="${pts}" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    const pts = values.map((v, i) => `${(i * 54) / Math.max(1, values.length - 1)},${26 - (v / max) * 20}`).join(' ');
+    return `<svg width="58" height="30" viewBox="0 0 58 30" fill="none" aria-hidden="true"><polyline points="${pts}" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   }
 
   function miniScoreRing(score, held) {
@@ -134,7 +146,7 @@
     const off = c * (1 - Math.max(0, Math.min(100, Number(score || 0))) / 100);
     const stroke = held ? '#C7302B' : '#141414';
     return `
-      <svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true">
+      <svg width="54" height="54" viewBox="0 0 56 56" aria-hidden="true">
         <circle cx="28" cy="28" r="22" fill="none" stroke="#ECE9E2" stroke-width="5"/>
         <circle cx="28" cy="28" r="22" fill="none" stroke="${stroke}" stroke-width="5" stroke-linecap="round"
                 stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}" transform="rotate(-90 28 28)"/>
@@ -165,13 +177,7 @@
     }
   }
 
-  function riskDonutHTML(riskMix) {
-    const entries = [
-      { key: 'LOW', label: 'Low Risk', color: '#141414', val: Number(riskMix.LOW || 0) },
-      { key: 'MEDIUM', label: 'Medium Risk', color: '#5C5954', val: Number(riskMix.MEDIUM || 0) },
-      { key: 'HIGH', label: 'High Risk', color: '#B0A99F', val: Number(riskMix.HIGH || 0) },
-      { key: 'HOLD', label: 'Hold / Flagged', color: '#C7302B', val: Number(riskMix.HOLD || 0) + Number(riskMix.VERY_HIGH || 0) },
-    ];
+  function donutChartHTML(entries, centerLabel) {
     const total = Math.max(1, entries.reduce((s, e) => s + e.val, 0));
     const circ = 2 * Math.PI * 52;
     let offset = 0;
@@ -188,13 +194,43 @@
       </div>`).join('');
     return `
       <div class="donut-wrap">
-        <svg width="136" height="136" viewBox="0 0 136 136" aria-label="Portfolio Risk Mix Donut">
+        <svg width="136" height="136" viewBox="0 0 136 136" aria-label="${esc(centerLabel)}">
           <circle cx="68" cy="68" r="52" fill="none" stroke="#ECE9E2" stroke-width="16"/>
           ${segs}
           <text x="68" y="65" text-anchor="middle" font-size="22" font-weight="700" fill="#141414">${total}</text>
-          <text x="68" y="82" text-anchor="middle" font-size="10.5" fill="#5C5954">MSMEs</text>
+          <text x="68" y="82" text-anchor="middle" font-size="10.5" fill="#5C5954">${esc(centerLabel)}</text>
         </svg>
         <div class="donut-legend">${legend}</div>
+      </div>`;
+  }
+
+  function stackedBarChartHTML(series) {
+    const maxTot = Math.max(1, ...series.map((m) => m.approved + m.conditional + m.pending + m.held));
+    const cols = series.map((m) => {
+      const tot = m.approved + m.conditional + m.pending + m.held;
+      const hPct = Math.max(8, Math.round((tot / maxTot) * 100));
+      const pA = tot ? (m.approved / tot) * 100 : 0;
+      const pC = tot ? (m.conditional / tot) * 100 : 0;
+      const pP = tot ? (m.pending / tot) * 100 : 0;
+      const pH = tot ? (m.held / tot) * 100 : 0;
+      return `
+        <div class="stacked-col" title="${m.month}: ${m.approved} Approved, ${m.conditional} Conditional, ${m.pending} Pending, ${m.held} Held">
+          <div class="stacked-bar" style="height:${hPct}%;">
+            <div class="seg-app" style="height:${pA}%;"></div>
+            <div class="seg-cond" style="height:${pC}%;"></div>
+            <div class="seg-pend" style="height:${pP}%;"></div>
+            <div class="seg-hold" style="height:${pH}%;"></div>
+          </div>
+          <span class="stacked-lbl">${esc(m.month)}</span>
+        </div>`;
+    }).join('');
+    return `
+      <div class="stacked-chart">${cols}</div>
+      <div class="stacked-legend">
+        <span><span class="legend-dot" style="background:#141414;"></span>Approved</span>
+        <span><span class="legend-dot" style="background:#6B6760;"></span>Conditional</span>
+        <span><span class="legend-dot" style="background:#C5BFB5;"></span>Pending</span>
+        <span><span class="legend-dot" style="background:#C7302B;"></span>Held</span>
       </div>`;
   }
 
@@ -260,24 +296,11 @@
       <div class="landing-wrap">
         <section class="section-pad">
           <div class="story-3">
-            <article class="story-card">
-              <div class="story-step">01 / PROBLEM</div>
-              <h3>${esc(t('beat1_title'))}</h3>
-              <p>${esc(t('beat1_desc'))}</p>
-            </article>
-            <article class="story-card">
-              <div class="story-step">02 / SOLUTION</div>
-              <h3>${esc(t('beat2_title'))}</h3>
-              <p>${esc(t('beat2_desc'))}</p>
-            </article>
-            <article class="story-card">
-              <div class="story-step">03 / IMPACT</div>
-              <h3>${esc(t('beat3_title'))}</h3>
-              <p>${esc(t('beat3_desc'))}</p>
-            </article>
+            <article class="story-card"><div class="story-step">01 / PROBLEM</div><h3>${esc(t('beat1_title'))}</h3><p>${esc(t('beat1_desc'))}</p></article>
+            <article class="story-card"><div class="story-step">02 / SOLUTION</div><h3>${esc(t('beat2_title'))}</h3><p>${esc(t('beat2_desc'))}</p></article>
+            <article class="story-card"><div class="story-step">03 / IMPACT</div><h3>${esc(t('beat3_title'))}</h3><p>${esc(t('beat3_desc'))}</p></article>
           </div>
           <div class="source-strip">${esc(t('source_line'))}</div>
-
           <div class="live-stats">
             <div class="stat-tile"><strong>Rs 30L Cr</strong><span>${esc(t('stat_gap'))}</span></div>
             <div class="stat-tile"><strong>~33%</strong><span>${esc(t('stat_trade'))}</span></div>
@@ -287,12 +310,7 @@
         </section>
 
         <section class="section-pad" style="padding-top:8px;">
-          <div class="card-head">
-            <div>
-              <h2 class="card-title">${ELIcon('file-text', 18)}${esc(t('step_samples'))}</h2>
-              <p class="card-sub">${esc(t('samples_sub'))}</p>
-            </div>
-          </div>
+          <div class="card-head"><div><h2 class="card-title">${ELIcon('file-text', 18)}${esc(t('step_samples'))}</h2><p class="card-sub">${esc(t('samples_sub'))}</p></div></div>
           <div class="sample-3">${sampleCards}</div>
         </section>
 
@@ -303,9 +321,112 @@
       </div>`;
   }
 
-  // ==================== 2. SPLIT-SCREEN LOGIN ====================
+  // ==================== 2. SPLIT-SCREEN LOGIN + ROLE SIGNUP ====================
   function renderLogin() {
-    const fbNote = state.authConfig && state.authConfig.firebase_setup_note ? `<p class="card-sub" style="margin-top:12px;">${esc(state.authConfig.firebase_setup_note)}</p>` : '';
+    const seeded = (state.authConfig && state.authConfig.seeded_demo_accounts) || [
+      { email: 'owner@demo.easyloan.ai', password_hint: 'demo1234', role: 'business_owner', label: 'Sri Lakshmi Kirana (Score 88)' },
+      { email: 'manager@demo.easyloan.ai', password_hint: 'demo1234', role: 'bank_manager', label: 'Hyderabad Branch Manager' },
+      { email: 'admin@demo.easyloan.ai', password_hint: 'demo1234', role: 'super_admin', label: 'Super Admin Oversight' },
+    ];
+    const langOpts = (window.EASYLOAN_LANGUAGES || []).map((l) => `<option value="${l.code}" ${l.code === state.lang ? 'selected' : ''}>${esc(l.native)}</option>`).join('');
+
+    const demoAccountsBox = `
+      <div class="demo-accounts-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <span style="font-size:10.5px;font-weight:700;letter-spacing:0.06em;color:var(--accent);">${esc(t('demo_accounts_lbl'))}</span>
+          <span class="chip" style="padding:1px 7px;font-size:10px;">pw: demo1234</span>
+        </div>
+        ${seeded.map((a) => `
+          <div class="demo-acc-row">
+            <div style="min-width:0;">
+              <strong style="display:block;font-size:12px;">${esc(a.email)}</strong>
+              <span class="card-sub" style="font-size:11px;">${esc(a.label)}</span>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" data-seeded-login="${esc(a.email)}">${esc(t('btn_fill_login'))}</button>
+          </div>`).join('')}
+      </div>`;
+
+    let formBody = '';
+    if (state.authMode === 'forgot') {
+      formBody = `
+        <form id="forgotForm" style="display:flex;flex-direction:column;gap:10px;">
+          <input class="input" id="forgotIdent" type="text" required placeholder="Registered email or mobile number" />
+          <button type="submit" class="btn btn-full">${ELIcon('key-round', 15)}Send Reset Instructions</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-auth-mode="signin">Back to Sign In</button>
+        </form>`;
+    } else if (state.authMode === 'signup' && state.loginRole === 'business_owner') {
+      formBody = `
+        <form id="ownerSignupForm" style="display:flex;flex-direction:column;gap:8px;">
+          <div class="form-grid-2">
+            <input class="input" id="ownName" required placeholder="Full name *" />
+            <input class="input" id="ownMobile" required placeholder="Mobile (OTP-ready) *" />
+          </div>
+          <div class="form-grid-2">
+            <input class="input" id="ownEmail" type="email" required placeholder="Email address *" />
+            <input class="input" id="ownPass" type="password" minlength="6" required placeholder="Password (min 6) *" />
+          </div>
+          <div class="form-grid-2">
+            <input class="input" id="ownBiz" required placeholder="Business name *" />
+            <select class="input" id="ownType" aria-label="Business type">
+              <option value="kirana">Kirana / Grocery</option>
+              <option value="retail">Retail / Boutique</option>
+              <option value="manufacturing">Manufacturing</option>
+              <option value="services">Services</option>
+              <option value="other">Other MSME</option>
+            </select>
+          </div>
+          <div class="form-grid-2">
+            <input class="input" id="ownGstin" placeholder="GSTIN (optional, masked)" />
+            <input class="input" id="ownUdyam" placeholder="Udyam No. (optional, masked)" />
+          </div>
+          <div class="form-grid-2">
+            <input class="input" id="ownCity" placeholder="City" />
+            <input class="input" id="ownState" placeholder="State" />
+          </div>
+          <select class="input" id="ownLang" aria-label="Preferred language">${langOpts}</select>
+          <label style="display:flex;align-items:flex-start;gap:8px;font-size:12px;color:var(--muted);cursor:pointer;">
+            <input type="checkbox" id="ownConsent" style="margin-top:3px;" />
+            <span>I consent to cashflow analysis &amp; masked KYC verification (last 4 digits shown only).</span>
+          </label>
+          <button type="submit" class="btn btn-accent btn-full">${ELIcon('store', 15)}Create Business Owner Account</button>
+        </form>`;
+    } else if (state.authMode === 'signup' && state.loginRole === 'bank_manager') {
+      formBody = `
+        <form id="mgrSignupForm" style="display:flex;flex-direction:column;gap:8px;">
+          <div class="form-grid-2">
+            <input class="input" id="mgrName" required placeholder="Full name *" />
+            <input class="input" id="mgrMobile" required placeholder="Work mobile *" />
+          </div>
+          <div class="form-grid-2">
+            <input class="input" id="mgrEmail" type="email" required placeholder="Work email *" />
+            <input class="input" id="mgrPass" type="password" minlength="6" required placeholder="Password (min 6) *" />
+          </div>
+          <div class="form-grid-2">
+            <input class="input" id="mgrBank" required placeholder="Bank name *" />
+            <input class="input" id="mgrBranch" required placeholder="Branch *" />
+          </div>
+          <div class="form-grid-2">
+            <input class="input" id="mgrCity" placeholder="City" />
+            <input class="input" id="mgrEmpId" required placeholder="Employee ID *" />
+          </div>
+          <select class="input" id="mgrRole" aria-label="Bank role">
+            <option value="loan_officer">Loan Officer</option>
+            <option value="branch_manager">Branch Manager</option>
+          </select>
+          <button type="submit" class="btn btn-full">${ELIcon('landmark', 15)}Create Bank Manager Account</button>
+        </form>`;
+    } else {
+      formBody = `
+        <form id="loginForm" style="display:flex;flex-direction:column;gap:9px;">
+          <input class="input" id="loginIdent" type="text" required placeholder="Email or mobile number" aria-label="Email or mobile" />
+          <input class="input" id="loginPass" type="password" required minlength="6" placeholder="${esc(t('login_pass_ph'))}" aria-label="Password" />
+          <div style="display:flex;justify-content:flex-end;">
+            <button type="button" class="btn btn-ghost btn-sm" style="padding:2px 6px;" data-auth-mode="forgot">${esc(t('forgot_pw'))}</button>
+          </div>
+          <button type="submit" class="btn btn-full">${esc(t('tab_signin'))}</button>
+        </form>`;
+    }
+
     return `
       <div class="login-screen">
         <aside class="login-left">
@@ -319,70 +440,89 @@
         </aside>
 
         <main class="login-right">
-          <div class="login-card">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+          <div class="login-card" style="max-width:500px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
               <button type="button" class="btn btn-ghost btn-sm" data-nav="landing">${ELIcon('home', 14)}${esc(t('nav_home'))}</button>
               ${langPickerHTML()}
             </div>
             <h2>${esc(t('login_title'))}</h2>
             <p class="sub">${esc(t('login_sub'))}</p>
 
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;">
-              <button type="button" class="btn btn-accent" data-demo="business_owner">${ELIcon('store', 15)}${esc(t('btn_demo_owner'))}</button>
-              <button type="button" class="btn" data-demo="bank_manager">${ELIcon('landmark', 15)}${esc(t('btn_demo_manager'))}</button>
+            ${demoAccountsBox}
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;">
+              <button type="button" class="btn btn-accent btn-sm" data-demo="business_owner">${ELIcon('store', 14)}${esc(t('btn_demo_owner'))}</button>
+              <button type="button" class="btn btn-sm" data-demo="bank_manager">${ELIcon('landmark', 14)}${esc(t('btn_demo_manager'))}</button>
             </div>
 
-            <button type="button" class="btn btn-outline btn-full" id="googleLoginBtn">
-              ${ELIcon('shield-check', 16)}${esc(t('login_google'))}
-            </button>
+            <div class="kpi-label" style="margin-bottom:0;">${esc(t('login_role_lbl'))}</div>
+            <div class="role-cards-3" role="radiogroup" aria-label="Role selector">
+              <button type="button" class="role-card ${state.loginRole === 'business_owner' ? 'active' : ''}" data-pick-role="business_owner">
+                ${ELAvatar('business_owner', 34, 'Business Owner')}
+                <strong>${esc(t('role_owner_title'))}</strong>
+                <small>${esc(t('role_owner_desc'))}</small>
+              </button>
+              <button type="button" class="role-card ${state.loginRole === 'bank_manager' ? 'active' : ''}" data-pick-role="bank_manager">
+                ${ELAvatar('bank_manager', 34, 'Bank Manager')}
+                <strong>${esc(t('role_mgr_title'))}</strong>
+                <small>${esc(t('role_mgr_desc'))}</small>
+              </button>
+              <button type="button" class="role-card ${state.loginRole === 'super_admin' ? 'active' : ''}" data-pick-role="super_admin">
+                ${ELAvatar('super_admin', 34, 'Super Admin')}
+                <strong>${esc(t('role_admin_title'))}</strong>
+                <small>${esc(t('role_admin_desc'))}</small>
+              </button>
+            </div>
 
-            <div class="divider">${esc(t('login_or'))}</div>
-
-            <form id="loginForm" style="display:flex;flex-direction:column;gap:10px;">
-              <div class="kpi-label" style="margin-bottom:0;">${esc(t('login_role_lbl'))}</div>
-              <div class="role-cards" role="radiogroup" aria-label="Role selector">
-                <button type="button" class="role-card ${state.loginRole === 'business_owner' ? 'active' : ''}" data-pick-role="business_owner">
-                  ${ELAvatar('business_owner', 40, 'Business Owner')}
-                  <strong>${esc(t('role_owner_title'))}</strong>
-                  <small>${esc(t('role_owner_desc'))}</small>
-                </button>
-                <button type="button" class="role-card ${state.loginRole === 'bank_manager' ? 'active' : ''}" data-pick-role="bank_manager">
-                  ${ELAvatar('bank_manager', 40, 'Bank Manager')}
-                  <strong>${esc(t('role_mgr_title'))}</strong>
-                  <small>${esc(t('role_mgr_desc'))}</small>
-                </button>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+              <div class="segmented">
+                <button type="button" class="${state.authMode === 'signin' ? 'active' : ''}" data-auth-mode="signin">${esc(t('tab_signin'))}</button>
+                ${state.loginRole !== 'super_admin' ? `<button type="button" class="${state.authMode === 'signup' ? 'active' : ''}" data-auth-mode="signup">${esc(t('tab_signup'))}</button>` : ''}
               </div>
-              <input class="input" id="loginName" type="text" placeholder="${esc(t('login_name_ph'))}" aria-label="Full name" />
-              <input class="input" id="loginEmail" type="email" required placeholder="${esc(t('login_email_ph'))}" aria-label="Email address" />
-              <input class="input" id="loginPass" type="password" required minlength="6" placeholder="${esc(t('login_pass_ph'))}" aria-label="Password" />
-              <button type="submit" class="btn btn-full" style="margin-top:4px;">${esc(t('login_submit'))}</button>
-            </form>
-            ${fbNote}
+              <button type="button" class="btn btn-outline btn-sm" id="googleLoginBtn">${ELIcon('shield-check', 14)}Google</button>
+            </div>
+            ${state.loginRole === 'super_admin' ? `<div class="card-sub" style="margin-bottom:8px;">${esc(t('admin_no_signup'))}</div>` : ''}
+            ${state.authError ? `<div class="field-err" role="alert">${esc(state.authError)}</div>` : ''}
+            ${formBody}
           </div>
         </main>
       </div>`;
   }
 
-  // ==================== SHARED DASHBOARD SHELL ====================
-  function renderShell(role, navItems, bodyHTML) {
+  // ==================== SHARED MINIMALS.CC SHELL (GROUPED SIDEBAR + ⌘K TOPBAR) ====================
+  function renderShell(role, navGroups, bodyHTML) {
+    const fallbackName = role === 'admin' ? 'Vikramaditya Sharma' : (role === 'manager' ? 'Anitha Reddy' : 'Lakshmi Narayana Rao');
     const user = state.user || {
-      uid: role === 'manager' ? 'demo-manager' : 'demo-owner',
-      display_name: role === 'manager' ? 'Demo Bank Manager' : 'Demo Business Owner',
-      email: role === 'manager' ? 'demo.manager@easyloan.ai' : 'demo.owner@easyloan.ai',
-      role: role === 'manager' ? 'bank_manager' : 'business_owner',
+      uid: role === 'admin' ? 'seeded-admin' : (role === 'manager' ? 'seeded-manager' : 'seeded-owner'),
+      display_name: fallbackName,
+      email: role === 'admin' ? 'admin@demo.easyloan.ai' : (role === 'manager' ? 'manager@demo.easyloan.ai' : 'owner@demo.easyloan.ai'),
+      role: role === 'admin' ? 'super_admin' : (role === 'manager' ? 'bank_manager' : 'business_owner'),
       is_demo: true,
     };
-    const avatarKey = role === 'manager' ? 'bank_manager' : 'business_owner';
+    const avatarKey = user.uid || (role === 'admin' ? 'super_admin' : (role === 'manager' ? 'bank_manager' : 'business_owner'));
+    const heldCount = (state.adminOverview && state.adminOverview.kpis.held_count)
+      || (state.analytics && state.analytics.held_count) || 0;
 
-    const sideButtons = navItems.map((it) => `
-      <button type="button" class="side-item ${state.subTab === it.id ? 'active' : ''}" data-subtab="${it.id}">
-        ${ELIcon(it.icon, 18)}<span>${esc(t(it.labelKey))}</span>
-      </button>`).join('');
+    const sideHTML = navGroups.map((g) => `
+      <div class="side-group-lbl">${esc(t(g.groupKey))}</div>
+      ${g.items.map((it) => `
+        <button type="button" class="side-item ${state.subTab === it.id ? 'active' : ''}" data-subtab="${it.id}">
+          ${ELIcon(it.icon, 18)}
+          <span>${esc(t(it.labelKey))}</span>
+          ${it.badge ? `<span class="nav-badge">${it.badge}</span>` : ''}
+        </button>`).join('')}`).join('');
 
-    const bottomButtons = navItems.slice(0, 5).map((it) => `
+    const flatItems = navGroups.flatMap((g) => g.items).slice(0, 5);
+    const bottomButtons = flatItems.map((it) => `
       <button type="button" class="${state.subTab === it.id ? 'active' : ''}" data-subtab="${it.id}" aria-label="${esc(t(it.labelKey))}">
         ${ELIcon(it.icon, 18)}<span>${esc(t(it.labelKey))}</span>
       </button>`).join('');
+
+    const notifHTML = state.notifOpen ? `
+      <div class="avatar-menu" style="width:270px;inset-inline-end:48px;" role="menu">
+        <div class="avatar-menu-head"><strong>Notifications</strong><small>${heldCount} held verification alert(s)</small></div>
+        <div class="card-sub" style="padding:6px 10px;">GST vs Bank mismatch &gt;25% flags require verification (not proof of fraud).</div>
+      </div>` : '';
 
     const menuHTML = state.avatarMenuOpen ? `
       <div class="avatar-menu" role="menu">
@@ -390,8 +530,9 @@
           <strong>${esc(user.display_name || user.email)}</strong>
           <small>${esc(user.email)}</small>
         </div>
-        <button type="button" class="menu-item" data-demo="business_owner">${ELIcon('store', 15)}${esc(t('btn_demo_owner'))}</button>
-        <button type="button" class="menu-item" data-demo="bank_manager">${ELIcon('landmark', 15)}${esc(t('btn_demo_manager'))}</button>
+        <button type="button" class="menu-item" data-seeded-login="owner@demo.easyloan.ai">${ELIcon('store', 15)}Switch: Demo Owner</button>
+        <button type="button" class="menu-item" data-seeded-login="manager@demo.easyloan.ai">${ELIcon('landmark', 15)}Switch: Demo Manager</button>
+        <button type="button" class="menu-item" data-seeded-login="admin@demo.easyloan.ai">${ELIcon('shield-check', 15)}Switch: Super Admin</button>
         <button type="button" class="menu-item" data-subtab="settings">${ELIcon('settings', 15)}${esc(t('nav_settings'))}</button>
         <button type="button" class="menu-item" id="menuSignOut">${ELIcon('log-out', 15)}${esc(t('btn_signout'))}</button>
       </div>` : '';
@@ -404,15 +545,11 @@
             ${ELAvatar(avatarKey, 40, user.display_name)}
             <div style="min-width:0;">
               <strong style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(user.display_name)}</strong>
-              <span>${role === 'manager' ? esc(t('role_mgr_title')) : esc(t('role_owner_title'))}</span>
+              <span>${role === 'admin' ? esc(t('role_admin_title')) : (role === 'manager' ? esc(t('role_mgr_title')) : esc(t('role_owner_title')))}</span>
             </div>
           </div>
-          <nav class="side-nav">${sideButtons}</nav>
-          <div style="border-top:1px solid var(--border);padding-top:12px;display:flex;flex-direction:column;gap:4px;">
-            <button type="button" class="side-item" data-demo="${role === 'manager' ? 'business_owner' : 'bank_manager'}">
-              ${ELIcon(role === 'manager' ? 'store' : 'landmark', 17)}
-              <span>${role === 'manager' ? esc(t('btn_demo_owner')) : esc(t('btn_demo_manager'))}</span>
-            </button>
+          <nav class="side-nav">${sideHTML}</nav>
+          <div style="border-top:1px solid var(--border);padding-top:10px;">
             <button type="button" class="side-item" id="sideSignOut">${ELIcon('log-out', 17)}<span>${esc(t('btn_signout'))}</span></button>
           </div>
         </aside>
@@ -422,13 +559,19 @@
             <div class="search-box">
               ${ELIcon('search', 16)}
               <input id="topbarSearch" type="search" value="${esc(state.search)}" placeholder="${esc(t('search_ph'))}" aria-label="Search" />
+              <span class="kbd-chip">⌘K</span>
             </div>
             <div class="topbar-right">
               ${langPickerHTML()}
               ${modeChipHTML()}
+              <button type="button" class="icon-btn" id="notifBtn" aria-label="Notifications">
+                ${ELIcon('bell', 16)}${heldCount > 0 ? '<span class="notif-dot"></span>' : ''}
+              </button>
+              <button type="button" class="icon-btn" data-subtab="settings" aria-label="Settings">${ELIcon('settings', 16)}</button>
               <button type="button" class="avatar-btn" id="avatarMenuBtn" aria-label="Account menu" aria-expanded="${state.avatarMenuOpen}">
                 ${ELAvatar(avatarKey, 34, user.display_name)}
               </button>
+              ${notifHTML}
               ${menuHTML}
             </div>
           </header>
@@ -440,7 +583,253 @@
       </div>`;
   }
 
-  // ==================== 3. OWNER DASHBOARD SCREENS ====================
+  // ==================== 3. SUPER ADMIN DASHBOARD (MINIMALS.CC SHELL) ====================
+  function renderAdminBody() {
+    if (state.subTab === 'applications') return renderAdminApplications();
+    if (state.subTab === 'managers') return renderAdminManagers();
+    if (state.subTab === 'owners') return renderAdminOwners();
+    if (state.subTab === 'decisions') return renderManagerDecisions();
+    if (state.subTab === 'samples') return renderOwnerSamples();
+    if (state.subTab === 'languages') return renderAdminLanguages();
+    if (state.subTab === 'settings') return renderSettings('admin');
+    return renderAdminAnalytics();
+  }
+
+  function renderAdminAnalytics() {
+    const ov = state.adminOverview;
+    if (!ov) return `<div class="kpi-6">${Array(6).fill('<div class="kpi-card"><div class="skeleton" style="width:100%;height:46px;"></div></div>').join('')}</div>`;
+    const k = ov.kpis;
+    const st = ov.status_breakdown;
+
+    const statusDonut = donutChartHTML([
+      { label: 'Approved', color: '#141414', val: st.APPROVED || 0 },
+      { label: 'Conditional', color: '#6B6760', val: st.CONDITIONAL || 0 },
+      { label: 'Pending', color: '#C5BFB5', val: st.PENDING_REVIEW || 0 },
+      { label: 'Held', color: '#C7302B', val: st.HOLD || 0 },
+    ], 'Apps');
+
+    // Side-by-side table 1: Loan Requesting People (filtered + paginated)
+    const pq = (state.adminPeopleSearch || state.search).trim().toLowerCase();
+    const peopleFiltered = (ov.loan_requesting_people || []).filter((p) => {
+      const mF = state.adminPeopleFilter === 'ALL' || p.status === state.adminPeopleFilter;
+      const mS = !pq || `${p.owner_name} ${p.business_name} ${p.city} ${p.language} ${p.status}`.toLowerCase().includes(pq);
+      return mF && mS;
+    });
+    const pSize = 5;
+    const pTotalPages = Math.max(1, Math.ceil(peopleFiltered.length / pSize));
+    const pPage = Math.min(state.adminPeoplePage, pTotalPages);
+    const peopleSlice = peopleFiltered.slice((pPage - 1) * pSize, pPage * pSize);
+
+    // Side-by-side table 2: Banks & Managers (filtered + paginated)
+    const mq = (state.adminMgrSearch || state.search).trim().toLowerCase();
+    const mgrsFiltered = (ov.banks_and_managers || []).filter((m) =>
+      !mq || `${m.display_name} ${m.bank_name} ${m.branch} ${m.city}`.toLowerCase().includes(mq)
+    );
+    const mSize = 5;
+    const mTotalPages = Math.max(1, Math.ceil(mgrsFiltered.length / mSize));
+    const mPage = Math.min(state.adminMgrPage, mTotalPages);
+    const mgrSlice = mgrsFiltered.slice((mPage - 1) * mSize, mPage * mSize);
+
+    return `
+      <!-- Row 1: Dark Welcome Banner (8 cols) + Insight Card (4 cols) -->
+      <div class="grid-12">
+        <div class="col-8">
+          <div class="welcome-banner">
+            <div>
+              <span class="chip" style="background:rgba(199,48,43,0.22);color:#ffb4b0;border-color:rgba(199,48,43,0.4);margin-bottom:10px;">
+                ${ELIcon('shield-check', 13)}Super Admin Oversight · Read-Only
+              </span>
+              <h2>Welcome back, ${esc((state.user && state.user.display_name) || 'Super Admin')}</h2>
+              <p>Monitor live MSME credit flow across partner banks, GST mismatch holds, and 13 Indian languages. Every inspection writes an immutable audit entry.</p>
+              <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                <button type="button" class="btn btn-accent btn-sm" id="adminExportCsvBtn">${ELIcon('download', 14)}${esc(t('btn_export_csv'))}</button>
+                <button type="button" class="btn btn-outline btn-sm" style="background:transparent;color:#fff;border-color:#3f3f46;" data-subtab="decisions">${ELIcon('eye', 14)}Audit Log (${ov.decisions_count})</button>
+              </div>
+            </div>
+            <div style="flex-shrink:0;display:none;" class="banner-art"></div>
+          </div>
+        </div>
+        <div class="col-4">
+          <div class="insight-card">
+            <div>
+              <div class="insight-eyebrow">${ELIcon('sparkles', 14)}Live Risk Insight</div>
+              <h3 style="margin:8px 0 6px;font-size:17px;">${k.held_count} Held · ${k.avg_score}/100 Avg</h3>
+              <p class="card-sub">${esc(ov.top_insight)}</p>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span class="chip">DB: ${esc(ov.persistence_mode)}</span>
+              <button type="button" class="btn btn-outline btn-sm" data-subtab="applications">Inspect All ${ELIcon('arrow-right', 13)}</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Row 2: 6 KPI Cards with Sparklines -->
+      <div class="kpi-6">
+        <div class="kpi-card"><div><div class="kpi-label">Total Applications</div><div class="kpi-num">${k.total_applications}</div></div>${miniSparkline([5, 7, 8, 10, 11, k.total_applications])}</div>
+        <div class="kpi-card"><div><div class="kpi-label">Total Loan Value</div><div class="kpi-num" style="font-size:20px;">${esc(k.total_recommended_display)}</div></div>${miniSparkline([30, 42, 55, 68, 76, 86])}</div>
+        <div class="kpi-card"><div><div class="kpi-label">Average Score</div><div class="kpi-num">${k.avg_score}</div></div>${miniScoreRing(Math.round(k.avg_score), false)}</div>
+        <div class="kpi-card"><div><div class="kpi-label">Held (Verify)</div><div class="kpi-num accent">${k.held_count}</div></div>${miniSparkline([1, 1, 2, 1, 2, k.held_count], '#C7302B')}</div>
+        <div class="kpi-card"><div><div class="kpi-label">Active Banks</div><div class="kpi-num">${k.active_banks_count}</div></div>${miniSparkline([1, 2, 2, 3, 4, k.active_banks_count])}</div>
+        <div class="kpi-card"><div><div class="kpi-label">Languages Used</div><div class="kpi-num">${k.languages_used_count}</div></div>${miniSparkline([3, 5, 6, 8, 9, k.languages_used_count])}</div>
+      </div>
+
+      <!-- Row 3: Donut (4 cols) + Stacked Monthly Bars (8 cols) -->
+      <div class="grid-12">
+        <div class="col-4">
+          <div class="card" style="height:100%;margin-bottom:0;">
+            <div class="card-head"><h2 class="card-title">${ELIcon('gauge', 17)}Applications by Status</h2></div>
+            ${statusDonut}
+          </div>
+        </div>
+        <div class="col-8">
+          <div class="card" style="height:100%;margin-bottom:0;">
+            <div class="card-head">
+              <h2 class="card-title">${ELIcon('bar-chart-3', 17)}Applications by Month &times; Status</h2>
+              <div class="segmented">
+                <button type="button" class="${state.adminPeriod === '6m' ? 'active' : ''}" data-admin-period="6m">6 Months</button>
+                <button type="button" class="${state.adminPeriod === 'ytd' ? 'active' : ''}" data-admin-period="ytd">YTD (12m)</button>
+              </div>
+            </div>
+            ${stackedBarChartHTML(ov.monthly_stacked || [])}
+          </div>
+        </div>
+      </div>
+
+      <!-- Row 4: Two Side-by-Side Dashed Tables (6 + 6 cols) -->
+      <div class="grid-12" id="adminTablesRow">
+        <div class="col-6">
+          <div class="card" style="margin-bottom:0;">
+            <div class="card-head"><h2 class="card-title">${ELIcon('users', 17)}${esc(t('tbl_loan_people'))}</h2><span class="chip">${peopleFiltered.length}</span></div>
+            <div class="table-toolbar">
+              <input class="input" id="adminPeopleSearch" style="max-width:200px;padding:6px 10px;" value="${esc(state.adminPeopleSearch)}" placeholder="Search applicant..." />
+              <div class="segmented">
+                ${['ALL', 'APPROVED', 'PENDING_REVIEW', 'HOLD'].map((f) => `<button type="button" class="${state.adminPeopleFilter === f ? 'active' : ''}" data-ap-filter="${f}">${f === 'PENDING_REVIEW' ? 'Pending' : f}</button>`).join('')}
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Applicant / Business</th><th>City / Lang</th><th>Score</th><th>Amount</th><th>Status</th></tr></thead>
+                <tbody>
+                  ${peopleSlice.map((p) => `
+                    <tr style="cursor:pointer;" data-admin-inspect="${esc(p.id)}">
+                      <td><div class="cell-person">${ELAvatar(p.id, 32, p.owner_name)}<div><strong>${esc(p.business_name)}</strong><div class="card-sub">${esc(p.owner_name)}</div></div></div></td>
+                      <td>${esc(p.city)}<div class="card-sub">${esc(p.language)}</div></td>
+                      <td><span class="chip ${p.status === 'HOLD' ? 'chip-red' : 'chip-green'}">${p.score}</span></td>
+                      <td>${esc(p.amount_display)}</td>
+                      <td>${statusChip(p.status)}</td>
+                    </tr>`).join('')}
+                </tbody>
+              </table>
+            </div>
+            <div class="table-footer">
+              <span>Page ${pPage} of ${pTotalPages}</span>
+              <div style="display:flex;gap:6px;">
+                <button type="button" class="btn btn-outline btn-sm" data-ap-page="${Math.max(1, pPage - 1)}" ${pPage <= 1 ? 'disabled' : ''}>Prev</button>
+                <button type="button" class="btn btn-outline btn-sm" data-ap-page="${Math.min(pTotalPages, pPage + 1)}" ${pPage >= pTotalPages ? 'disabled' : ''}>Next</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-6">
+          <div class="card" style="margin-bottom:0;">
+            <div class="card-head"><h2 class="card-title">${ELIcon('landmark', 17)}${esc(t('tbl_banks_mgrs'))}</h2><span class="chip">${mgrsFiltered.length}</span></div>
+            <div class="table-toolbar">
+              <input class="input" id="adminMgrSearch" style="max-width:220px;padding:6px 10px;" value="${esc(state.adminMgrSearch)}" placeholder="Search bank or manager..." />
+              <span class="chip">Active Banks: ${k.active_banks_count}</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Manager</th><th>Bank / Branch</th><th>Decisions</th><th>Approval Rate</th></tr></thead>
+                <tbody>
+                  ${mgrSlice.map((m) => `
+                    <tr>
+                      <td><div class="cell-person">${ELAvatar(m.uid, 32, m.display_name)}<div><strong>${esc(m.display_name)}</strong><div class="card-sub">${esc(m.employee_id)}</div></div></div></td>
+                      <td><strong>${esc(m.bank_name)}</strong><div class="card-sub">${esc(m.branch)}</div></td>
+                      <td><strong>${m.decisions_count}</strong></td>
+                      <td><span class="chip chip-green">${m.approval_rate_pct}%</span></td>
+                    </tr>`).join('')}
+                </tbody>
+              </table>
+            </div>
+            <div class="table-footer">
+              <span>Page ${mPage} of ${mTotalPages}</span>
+              <div style="display:flex;gap:6px;">
+                <button type="button" class="btn btn-outline btn-sm" data-am-page="${Math.max(1, mPage - 1)}" ${mPage <= 1 ? 'disabled' : ''}>Prev</button>
+                <button type="button" class="btn btn-outline btn-sm" data-am-page="${Math.min(mTotalPages, mPage + 1)}" ${mPage >= mTotalPages ? 'disabled' : ''}>Next</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  function renderAdminApplications() {
+    const ov = state.adminOverview || { loan_requesting_people: [] };
+    const rows = (ov.loan_requesting_people || []).map((p) => `
+      <tr>
+        <td><div class="cell-person">${ELAvatar(p.id, 36, p.owner_name)}<div><strong>${esc(p.business_name)}</strong><div class="card-sub">${esc(p.owner_name)} · ${esc(p.label)}</div></div></div></td>
+        <td>${esc(p.city)} · ${esc(p.language)}</td>
+        <td><strong>${p.score}/100</strong></td>
+        <td>${esc(p.amount_display)}</td>
+        <td>${Math.round(p.mismatch_pct || 0)}%</td>
+        <td>${statusChip(p.status)}</td>
+        <td><button type="button" class="btn btn-outline btn-sm" data-admin-inspect="${esc(p.id)}">${ELIcon('eye', 14)}Inspect</button></td>
+      </tr>`).join('');
+    return `
+      <div class="page-head">
+        <div><h1>${esc(t('nav_admin_apps'))}</h1><p>Read-only oversight · every inspection logs an immutable ADMIN_VIEWED audit entry</p></div>
+        <button type="button" class="btn btn-accent btn-sm" id="adminExportCsvBtn">${ELIcon('download', 14)}${esc(t('btn_export_csv'))}</button>
+      </div>
+      <div class="card"><div class="table-wrap"><table><thead><tr><th>Business</th><th>City / Lang</th><th>Score</th><th>Offer</th><th>Gap</th><th>Status</th><th>Action</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+  }
+
+  function renderAdminManagers() {
+    const ov = state.adminOverview || { banks_and_managers: [] };
+    const rows = (ov.banks_and_managers || []).map((m) => `
+      <tr>
+        <td><div class="cell-person">${ELAvatar(m.uid, 38, m.display_name)}<div><strong>${esc(m.display_name)}</strong><div class="card-sub">${esc(m.email)}</div></div></div></td>
+        <td><strong>${esc(m.bank_name)}</strong><div class="card-sub">${esc(m.branch)} (${esc(m.city)})</div></td>
+        <td>${esc(m.employee_id)}</td>
+        <td>${esc(m.manager_role)}</td>
+        <td><strong>${m.decisions_count}</strong></td>
+        <td><span class="chip chip-green">${m.approval_rate_pct}%</span></td>
+      </tr>`).join('');
+    return `
+      <div class="page-head"><div><h1>${esc(t('nav_admin_managers'))}</h1><p>Registered &amp; seeded bank officers across partner branches</p></div></div>
+      <div class="card"><div class="table-wrap"><table><thead><tr><th>Manager</th><th>Bank / Branch</th><th>Employee ID</th><th>Role</th><th>Decisions</th><th>Approval Rate</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+  }
+
+  function renderAdminOwners() {
+    const rows = (state.adminOwners || []).map((o) => `
+      <tr>
+        <td><div class="cell-person">${ELAvatar(o.uid, 38, o.display_name)}<div><strong>${esc(o.display_name)}</strong><div class="card-sub">${esc(o.email)}</div></div></div></td>
+        <td><strong>${esc(o.business_name || '—')}</strong><div class="card-sub">${esc(o.business_type || 'MSME')}</div></td>
+        <td>${esc(o.city || '—')}${o.state ? ', ' + esc(o.state) : ''}</td>
+        <td class="masked-id">${esc(o.gstin_masked || '—')}</td>
+        <td class="masked-id">${esc(o.udyam_masked || '—')}</td>
+        <td><span class="chip">${esc(o.preferred_language || 'en')}</span></td>
+      </tr>`).join('');
+    return `
+      <div class="page-head"><div><h1>${esc(t('nav_admin_owners'))}</h1><p>All GSTIN and Udyam numbers are strictly masked to the last 4 characters</p></div></div>
+      <div class="card"><div class="table-wrap"><table><thead><tr><th>Owner</th><th>Business</th><th>Location</th><th>GSTIN (Masked)</th><th>Udyam (Masked)</th><th>Language</th></tr></thead><tbody>${rows || '<tr><td colspan="6">No owners registered yet.</td></tr>'}</tbody></table></div></div>`;
+  }
+
+  function renderAdminLanguages() {
+    const counts = (state.analytics && state.analytics.language_counts) || {};
+    const cards = (window.EASYLOAN_LANGUAGES || []).map((l) => `
+      <div class="sample-card">
+        <div class="demo-head"><strong>${esc(l.native)}</strong><span class="chip">${esc(l.code.toUpperCase())}${l.dir === 'rtl' ? ' · RTL' : ''}</span></div>
+        <div class="card-sub">${counts[l.code] || 0} application(s) · Latin digits 0-9</div>
+        <button type="button" class="btn btn-outline btn-sm" data-quick-lang="${l.code}">Preview UI in ${esc(l.native)}</button>
+      </div>`).join('');
+    return `
+      <div class="page-head"><div><h1>13 Indian Languages</h1><p>Full UI translation + Gemini vernacular owner memos with Urdu RTL</p></div></div>
+      <div class="sample-3">${cards}</div>`;
+  }
+
+  // ==================== 4. OWNER DASHBOARD (UPGRADED TO ADDENDUM POSITIONS) ====================
   function renderOwnerBody() {
     if (state.subTab === 'application') return renderOwnerApplication();
     if (state.subTab === 'documents') return renderOwnerDocuments();
@@ -458,55 +847,19 @@
 
     const kpiRow = res ? `
       <div class="kpi-4">
-        <div class="kpi-card">
-          <div>
-            <div class="kpi-label">${esc(t('kpi_score'))}</div>
-            <div class="kpi-num ${res.held ? 'accent' : ''}">${res.total_score}/100</div>
-            <div class="kpi-sub">${esc(res.risk_band)} Risk</div>
-          </div>
-          ${miniScoreRing(res.total_score, res.held)}
-        </div>
-        <div class="kpi-card">
-          <div>
-            <div class="kpi-label">${esc(t('kpi_loan'))}</div>
-            <div class="kpi-num">${rec ? esc(rec.recommended_amount_display) : 'Held / None'}</div>
-            <div class="kpi-sub">${rec ? `${rec.tenure_months}m · ${rec.annual_interest_rate_pct}% p.a.` : `Gap ${Math.round(res.gst_bank_mismatch_pct)}%`}</div>
-          </div>
-          ${miniSparkline([12, 18, 16, 22, 24, 28], res.held ? '#C7302B' : '#141414')}
-        </div>
-        <div class="kpi-card">
-          <div>
-            <div class="kpi-label">${esc(t('kpi_docs'))}</div>
-            <div class="kpi-num">${chk ? chk.readiness_pct : 0}%</div>
-            <div class="kpi-sub">${chk ? `${chk.verified_count}/${chk.total_documents} verified` : '—'}</div>
-          </div>
-          ${ELIcon('clipboard-check', 24)}
-        </div>
-        <div class="kpi-card">
-          <div>
-            <div class="kpi-label">${esc(t('kpi_status'))}</div>
-            <div style="margin-top:6px;">${statusChip(res.held ? 'HOLD' : res.status)}</div>
-            <div class="kpi-sub">${esc(res.business_name)}</div>
-          </div>
-          ${ELAvatar(state.activeDemoId || res.business_name, 42, res.business_name)}
-        </div>
+        <div class="kpi-card"><div><div class="kpi-label">${esc(t('kpi_score'))}</div><div class="kpi-num ${res.held ? 'accent' : ''}">${res.total_score}/100</div><div class="kpi-sub">${esc(res.risk_band)} Risk</div></div>${miniScoreRing(res.total_score, res.held)}</div>
+        <div class="kpi-card"><div><div class="kpi-label">${esc(t('kpi_loan'))}</div><div class="kpi-num">${rec ? esc(rec.recommended_amount_display) : 'Held'}</div><div class="kpi-sub">${rec ? `${rec.tenure_months}m · ${rec.annual_interest_rate_pct}% p.a.` : `Gap ${Math.round(res.gst_bank_mismatch_pct)}%`}</div></div>${miniSparkline([12, 18, 16, 22, 24, 28], res.held ? '#C7302B' : '#141414')}</div>
+        <div class="kpi-card"><div><div class="kpi-label">${esc(t('kpi_docs'))}</div><div class="kpi-num">${chk ? chk.readiness_pct : 0}%</div><div class="kpi-sub">${chk ? `${chk.verified_count}/${chk.total_documents} verified` : '—'}</div></div>${ELIcon('clipboard-check', 24)}</div>
+        <div class="kpi-card"><div><div class="kpi-label">${esc(t('kpi_status'))}</div><div style="margin-top:6px;">${statusChip(res.held ? 'HOLD' : res.status)}</div><div class="kpi-sub">${esc(res.business_name)}</div></div>${ELAvatar(state.activeDemoId || res.business_name, 42, res.business_name)}</div>
       </div>` : `<div class="kpi-4">${Array(4).fill('<div class="kpi-card"><div class="skeleton" style="width:100%;height:48px;"></div></div>').join('')}</div>`;
 
     const demoCards = visibleDemos.map((d) => {
       const p = d.preview;
       return `
         <button type="button" class="demo-card ${state.activeDemoId === d.id ? 'active' : ''}" data-select-demo="${esc(d.id)}">
-          <div class="demo-head">
-            ${ELAvatar(d.id, 38, d.owner_name || d.business_name)}
-            <span class="chip ${p.held ? 'chip-red' : 'chip-green'}">${p.total_score}/100</span>
-          </div>
-          <div>
-            <div class="demo-title">${esc(d.business_name)}</div>
-            <div class="demo-sub">${esc(d.sector)} · ${esc(d.location)}</div>
-          </div>
-          <div class="demo-foot" style="color:${p.held ? 'var(--accent)' : 'var(--text)'};">
-            ${p.held ? `HELD · ${Math.round(p.gst_bank_mismatch_pct)}% gap` : (p.loan_recommendation ? `${p.loan_recommendation.recommended_amount_display} / ${p.loan_recommendation.tenure_months}m` : p.status)}
-          </div>
+          <div class="demo-head">${ELAvatar(d.id, 38, d.owner_name || d.business_name)}<span class="chip ${p.held ? 'chip-red' : 'chip-green'}">${p.total_score}/100</span></div>
+          <div><div class="demo-title">${esc(d.business_name)}</div><div class="demo-sub">${esc(d.sector)} · ${esc(d.location)}</div></div>
+          <div class="demo-foot" style="color:${p.held ? 'var(--accent)' : 'var(--text)'};">${p.held ? `HELD · ${Math.round(p.gst_bank_mismatch_pct)}% gap` : (p.loan_recommendation ? `${p.loan_recommendation.recommended_amount_display} / ${p.loan_recommendation.tenure_months}m` : p.status)}</div>
         </button>`;
     }).join('');
 
@@ -522,29 +875,21 @@
       const red = res.held && f.key === 'documentation_integrity';
       return `
         <div class="factor-row">
-          <div class="factor-top">
-            <span class="factor-name">${factorIcon(f.key)}${esc(f.label)}</span>
-            <strong>${f.score} / ${f.max_score}</strong>
-          </div>
+          <div class="factor-top"><span class="factor-name">${factorIcon(f.key)}${esc(f.label)}</span><strong>${f.score} / ${f.max_score}</strong></div>
           <div class="bar-bg"><div class="bar-fg ${red ? 'red' : ''}" style="width:${pct}%"></div></div>
-          <div class="factor-meta">
-            <span>${esc(formatFactorMetrics(f))}</span>
-            <span class="src-badge">${esc(f.source_page || '—')}</span>
-          </div>
+          <div class="factor-meta"><span>${esc(formatFactorMetrics(f))}</span><span class="src-badge">${esc(f.source_page || '—')}</span></div>
         </div>`;
     }).join('') : '';
 
-    const offerDetail = res ? (res.held ? `
-      <div class="hold-alert">
-        <strong>HOLD for Verification — No Loan Offer Issued</strong>
-        ${esc(res.decision_summary)}
-      </div>` : (rec ? `
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
-        <div class="stat-tile" style="padding:14px;"><span>Recommended Offer</span><strong style="font-size:20px;">${esc(rec.recommended_amount_display)}</strong></div>
-        <div class="stat-tile" style="padding:14px;"><span>Tenure & Rate</span><strong style="font-size:20px;">${rec.tenure_months}m @ ${rec.annual_interest_rate_pct}%</strong></div>
-        <div class="stat-tile" style="padding:14px;"><span>Est. Monthly EMI</span><strong style="font-size:18px;">${esc(fmtINR(rec.estimated_monthly_emi))}</strong></div>
-        <div class="stat-tile" style="padding:14px;"><span>Verified Surplus</span><strong style="font-size:18px;">${esc(fmtINR(rec.verified_monthly_surplus))}</strong></div>
-      </div>` : `<p class="card-sub">${esc(res.decision_summary)}</p>`)) : '';
+    const offerDetail = res ? (res.held
+      ? `<div class="hold-alert"><strong>HOLD for Verification — No Loan Offer Issued</strong>${esc(res.decision_summary)}</div>`
+      : (rec ? `
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div class="stat-tile" style="padding:12px;"><span>Safe Offer</span><strong style="font-size:19px;">${esc(rec.recommended_amount_display)}</strong></div>
+          <div class="stat-tile" style="padding:12px;"><span>Tenure &amp; Rate</span><strong style="font-size:19px;">${rec.tenure_months}m @ ${rec.annual_interest_rate_pct}%</strong></div>
+          <div class="stat-tile" style="padding:12px;"><span>Est. EMI</span><strong style="font-size:17px;">${esc(fmtINR(rec.estimated_monthly_emi))}</strong></div>
+          <div class="stat-tile" style="padding:12px;"><span>Verified Surplus</span><strong style="font-size:17px;">${esc(fmtINR(rec.verified_monthly_surplus))}</strong></div>
+        </div>` : `<p class="card-sub">${esc(res.decision_summary)}</p>`)) : '';
 
     const quickLangs = ['en', 'hi', 'te', 'ta', 'ur'].map((code) => {
       const m = window.EASYLOAN_LANGUAGES.find((l) => l.code === code);
@@ -558,18 +903,39 @@
       : '';
 
     return `
-      <div class="page-head">
-        <div>
-          <h1>${esc(t('nav_overview'))}</h1>
-          <p>${esc(t('step_demos'))} · Upload statements or pick a synthetic MSME</p>
+      <!-- Row 1: Dark Welcome Banner (8 cols) + Insight Card (4 cols) -->
+      <div class="grid-12">
+        <div class="col-8">
+          <div class="welcome-banner">
+            <div>
+              <span class="chip" style="background:rgba(199,48,43,0.22);color:#ffb4b0;border-color:rgba(199,48,43,0.4);margin-bottom:10px;">
+                ${ELIcon('store', 13)}Business Owner Workspace
+              </span>
+              <h2>Namaste, ${esc((state.user && state.user.display_name) || 'Business Owner')}</h2>
+              <p>Upload your 6-month bank statement, GST return, and UPI export — see your deterministic 0-100 score, safe loan amount, and explanation in your language.</p>
+              <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                <button type="button" class="btn btn-accent btn-sm" data-subtab="samples">${ELIcon('download', 14)}Download Sample PDFs</button>
+                <button type="button" class="btn btn-outline btn-sm" style="background:transparent;color:#fff;border-color:#3f3f46;" data-subtab="application">${ELIcon('clipboard-check', 14)}Track Application</button>
+              </div>
+            </div>
+          </div>
         </div>
-        <button type="button" class="btn btn-outline btn-sm" data-subtab="samples">${ELIcon('download', 14)}${esc(t('nav_samples'))}</button>
+        <div class="col-4">
+          <div class="insight-card">
+            <div>
+              <div class="insight-eyebrow">${ELIcon('shield-check', 14)}Transparent Rule</div>
+              <h3 style="margin:8px 0 6px;font-size:17px;">Surplus-Capped Fair EMI</h3>
+              <p class="card-sub">Loan sizing is capped at 50% of verified monthly surplus at illustrative 14% p.a. GST vs bank gaps above 25% pause for verification — never proof of fraud.</p>
+            </div>
+            <span class="chip">${state.user && state.user.gstin_masked ? 'GSTIN: ' + esc(state.user.gstin_masked) : 'IDs Masked · Last 4 Only'}</span>
+          </div>
+        </div>
       </div>
 
       ${kpiRow}
 
       <div class="card" style="padding:18px 20px;">
-        <div class="upload-zone" id="uploadZone" role="button" tabindex="0" aria-label="Upload financial documents">
+        <div class="upload-zone" id="uploadZone" role="button" tabindex="0">
           <input type="file" id="ownerFileInput" multiple accept=".pdf,.csv,.json,.txt" hidden />
           <div style="display:flex;align-items:center;gap:14px;">
             <div class="upload-icon-box">${ELIcon('upload', 22)}</div>
@@ -595,15 +961,12 @@
           <div class="card-head">
             <div style="display:flex;align-items:center;gap:10px;">
               ${ELAvatar(state.activeDemoId || res.business_name, 44, res.business_name)}
-              <div>
-                <h2 class="card-title">${esc(res.business_name)}</h2>
-                <p class="card-sub">${esc(res.sector)} · ${esc(res.location)}</p>
-              </div>
+              <div><h2 class="card-title">${esc(res.business_name)}</h2><p class="card-sub">${esc(res.sector)} · ${esc(res.location)}</p></div>
             </div>
           </div>
           ${offerDetail}
           ${(res.flags || []).length ? `<div style="margin-top:12px;display:flex;flex-direction:column;gap:6px;">${res.flags.map((fl) => `<div class="hold-alert">${esc(fl)}</div>`).join('')}</div>` : ''}
-          <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border);">
+          <div style="margin-top:16px;padding-top:14px;border-top:1px dashed var(--border);">
             <div class="kpi-label">${esc(t('submit_title'))}</div>
             <input class="input" id="ownerSubmitNote" placeholder="${esc(t('submit_note_ph'))}" style="margin:6px 0 10px;" />
             <button type="button" class="btn btn-accent btn-full" id="ownerSubmitBtn">${ELIcon('clipboard-check', 16)}${esc(t('btn_submit'))}</button>
@@ -612,10 +975,7 @@
 
         <div class="card">
           <div class="card-head">
-            <div>
-              <h2 class="card-title">${ELIcon('gauge', 18)}${esc(t('factors_title'))}</h2>
-              <p class="card-sub">${esc(t('factors_sub'))}</p>
-            </div>
+            <div><h2 class="card-title">${ELIcon('gauge', 18)}${esc(t('factors_title'))}</h2><p class="card-sub">${esc(t('factors_sub'))}</p></div>
             <span class="chip ${res.held ? 'chip-red' : ''}">${esc(t('mismatch_lbl'))}: ${Math.round(res.gst_bank_mismatch_pct)}%</span>
           </div>
           ${factorRows}
@@ -624,10 +984,7 @@
 
       <div class="card">
         <div class="card-head">
-          <div>
-            <h2 class="card-title">${ELIcon('languages', 18)}${esc(t('memo_title'))}</h2>
-            <p class="card-sub">${esc(t('memo_sub'))}</p>
-          </div>
+          <div><h2 class="card-title">${ELIcon('languages', 18)}${esc(t('memo_title'))}</h2><p class="card-sub">${esc(t('memo_sub'))}</p></div>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
             <div class="segmented">
               <button type="button" class="${state.memoTab === 'owner' ? 'active' : ''}" data-memo-tab="owner">${esc(t('tab_owner'))}</button>
@@ -638,23 +995,15 @@
           </div>
         </div>
         <div class="memo-box" dir="${state.memoTab === 'owner' && state.lang === 'ur' ? 'rtl' : 'ltr'}">${state.memo ? esc(memoText) : '<div class="skeleton" style="width:78%;margin-bottom:8px;"></div><div class="skeleton" style="width:94%;"></div>'}</div>
-      </div>` : ''}
-    `;
+      </div>` : ''}`;
   }
 
   function renderOwnerApplication() {
     const apps = state.ownerApps;
     if (!apps.length) {
       return `
-        <div class="page-head">
-          <div><h1>${esc(t('timeline_title'))}</h1><p>${esc(t('timeline_sub'))}</p></div>
-          <button type="button" class="btn btn-accent btn-sm" data-subtab="overview">${ELIcon('store', 14)}${esc(t('nav_overview'))}</button>
-        </div>
-        <div class="empty-box">
-          ${ELIllustrations.emptyState()}
-          <strong>${esc(t('timeline_empty'))}</strong>
-          <button type="button" class="btn btn-sm" data-subtab="overview">${esc(t('nav_overview'))}</button>
-        </div>`;
+        <div class="page-head"><div><h1>${esc(t('timeline_title'))}</h1><p>${esc(t('timeline_sub'))}</p></div><button type="button" class="btn btn-accent btn-sm" data-subtab="overview">${esc(t('nav_overview'))}</button></div>
+        <div class="empty-box">${ELIllustrations.emptyState()}<strong>${esc(t('timeline_empty'))}</strong></div>`;
     }
     const cards = apps.map((a) => {
       const eo = a.engine_output;
@@ -665,24 +1014,13 @@
       return `
         <div class="card">
           <div class="card-head">
-            <div class="cell-person">
-              ${ELAvatar(a.id, 42, a.business_name)}
-              <div>
-                <h2 class="card-title">${esc(a.business_name)}</h2>
-                <p class="card-sub">${esc(a.id)} · ${esc(a.label)} · Score ${eo.total_score}/100 · ${eo.loan_recommendation ? esc(eo.loan_recommendation.recommended_amount_display) : 'No offer while held'}</p>
-              </div>
-            </div>
+            <div class="cell-person">${ELAvatar(a.id, 42, a.business_name)}<div><h2 class="card-title">${esc(a.business_name)}</h2><p class="card-sub">${esc(a.id)} · ${esc(a.label)} · Score ${eo.total_score}/100 · ${eo.loan_recommendation ? esc(eo.loan_recommendation.recommended_amount_display) : 'Held'}</p></div></div>
             ${statusChip(a.queue_status)}
           </div>
           <ul class="timeline">${steps}</ul>
         </div>`;
     }).join('');
-    return `
-      <div class="page-head">
-        <div><h1>${esc(t('timeline_title'))}</h1><p>${esc(t('timeline_sub'))}</p></div>
-        <button type="button" class="btn btn-outline btn-sm" id="refreshOwnerAppsBtn">${ELIcon('refresh-cw', 14)}Refresh</button>
-      </div>
-      ${cards}`;
+    return `<div class="page-head"><div><h1>${esc(t('timeline_title'))}</h1><p>${esc(t('timeline_sub'))}</p></div><button type="button" class="btn btn-outline btn-sm" id="refreshOwnerAppsBtn">${ELIcon('refresh-cw', 14)}Refresh</button></div>${cards}`;
   }
 
   function renderOwnerDocuments() {
@@ -696,41 +1034,24 @@
         <td>${esc(it.missing_hint ? `${it.missing_hint} (${it.score_impact})` : it.score_impact)}</td>
       </tr>`).join('') : '';
     return `
-      <div class="page-head">
-        <div><h1>${esc(t('checklist_title'))}</h1><p>${esc(t('checklist_sub'))}</p></div>
-        ${chk ? `<span class="chip chip-green">${ELIcon('shield-check', 14)}Readiness: ${chk.readiness_pct}%</span>` : ''}
-      </div>
-      <div class="card">
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>#</th><th>Document</th><th>Status</th><th>Masked ID</th><th>Impact / Missing</th></tr></thead>
-            <tbody>${rows || '<tr><td colspan="5">Select a business in Overview first.</td></tr>'}</tbody>
-          </table>
-        </div>
-      </div>`;
+      <div class="page-head"><div><h1>${esc(t('checklist_title'))}</h1><p>${esc(t('checklist_sub'))}</p></div>${chk ? `<span class="chip chip-green">${ELIcon('shield-check', 14)}Readiness: ${chk.readiness_pct}%</span>` : ''}</div>
+      <div class="card"><div class="table-wrap"><table><thead><tr><th>#</th><th>Document</th><th>Status</th><th>Masked ID</th><th>Impact / Missing</th></tr></thead><tbody>${rows || '<tr><td colspan="5">Select a business in Overview first.</td></tr>'}</tbody></table></div></div>`;
   }
 
   function renderOwnerSamples() {
     const cards = state.samples.map((s) => `
       <div class="sample-card">
-        <div class="demo-head">
-          <strong class="demo-title">${esc(s.title)}</strong>
-          <span class="chip ${s.expected_status === 'HOLD' ? 'chip-red' : 'chip-green'}">${s.expected_score}/100</span>
-        </div>
+        <div class="demo-head"><strong class="demo-title">${esc(s.title)}</strong><span class="chip ${s.expected_status === 'HOLD' ? 'chip-red' : 'chip-green'}">${s.expected_score}/100</span></div>
         <div class="demo-sub">${esc(s.filename)} · ${esc(s.expected_offer)}</div>
         <div style="display:flex;gap:8px;margin-top:auto;padding-top:6px;">
           <a class="btn btn-outline btn-sm" href="${esc(s.download_url)}" download="${esc(s.filename)}">${ELIcon('download', 14)}${esc(t('btn_download'))}</a>
           <button type="button" class="btn btn-accent btn-sm" data-run-sample="${esc(s.filename)}">${ELIcon('scan-line', 14)}${esc(t('btn_test_sample'))}</button>
         </div>
       </div>`).join('');
-    return `
-      <div class="page-head">
-        <div><h1>${esc(t('step_samples'))}</h1><p>${esc(t('samples_sub'))}</p></div>
-      </div>
-      <div class="sample-3">${cards}</div>`;
+    return `<div class="page-head"><div><h1>${esc(t('step_samples'))}</h1><p>${esc(t('samples_sub'))}</p></div></div><div class="sample-3">${cards}</div>`;
   }
 
-  // ==================== 4. MANAGER DASHBOARD SCREENS ====================
+  // ==================== 5. MANAGER DASHBOARD (UPGRADED TO ADDENDUM POSITIONS) ====================
   function renderManagerBody() {
     if (state.subTab === 'queue') return renderManagerQueue();
     if (state.subTab === 'decisions') return renderManagerDecisions();
@@ -741,6 +1062,13 @@
   function renderManagerAnalytics() {
     const an = state.analytics;
     if (!an) return `<div class="kpi-5">${Array(5).fill('<div class="kpi-card"><div class="skeleton" style="width:100%;height:48px;"></div></div>').join('')}</div>`;
+    const riskDonut = donutChartHTML([
+      { label: 'Low Risk', color: '#141414', val: Number((an.portfolio_risk_mix || {}).LOW || 0) },
+      { label: 'Medium Risk', color: '#5C5954', val: Number((an.portfolio_risk_mix || {}).MEDIUM || 0) },
+      { label: 'High Risk', color: '#B0A99F', val: Number((an.portfolio_risk_mix || {}).HIGH || 0) },
+      { label: 'Hold / Flagged', color: '#C7302B', val: Number((an.portfolio_risk_mix || {}).HOLD || 0) + Number((an.portfolio_risk_mix || {}).VERY_HIGH || 0) },
+    ], 'MSMEs');
+
     const flags = (an.mismatch_flags || []).map((f) => `
       <div class="hold-alert" style="margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:10px;">
         <div><strong>${esc(f.business_name)} · ${Math.round(f.mismatch_pct)}% mismatch</strong>Score ${f.score}/100 · ${esc(f.status)}</div>
@@ -748,83 +1076,87 @@
       </div>`).join('') || `<div class="card-sub">No GST vs Bank mismatch flags above 25%.</div>`;
 
     return `
-      <div class="page-head">
-        <div><h1>${esc(t('nav_analytics'))}</h1><p>Live portfolio risk telemetry · Database: <strong>${esc(an.persistence_mode)}</strong></p></div>
-        <div style="display:flex;gap:8px;">
-          <button type="button" class="btn btn-outline btn-sm" id="refreshMgrBtn">${ELIcon('refresh-cw', 14)}Refresh</button>
-          <button type="button" class="btn btn-accent btn-sm" data-subtab="queue">${ELIcon('clipboard-check', 14)}${esc(t('nav_queue'))}</button>
+      <!-- Row 1: Dark Welcome Banner (8 cols) + Insight Card (4 cols) -->
+      <div class="grid-12">
+        <div class="col-8">
+          <div class="welcome-banner">
+            <div>
+              <span class="chip" style="background:rgba(199,48,43,0.22);color:#ffb4b0;border-color:rgba(199,48,43,0.4);margin-bottom:10px;">
+                ${ELIcon('landmark', 13)}${esc((state.user && state.user.bank_name) || 'Deccan MSME Bank')} · ${esc((state.user && state.user.branch) || 'Hyderabad')}
+              </span>
+              <h2>Branch Credit Desk — ${esc((state.user && state.user.display_name) || 'Branch Manager')}</h2>
+              <p>Review deterministic risk breakdowns, verify GST vs bank mismatch holds, and record timestamped Approve / Hold / Reject audit decisions.</p>
+              <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                <button type="button" class="btn btn-accent btn-sm" data-subtab="queue">${ELIcon('clipboard-check', 14)}Open Approval Queue</button>
+                <button type="button" class="btn btn-outline btn-sm" style="background:transparent;color:#fff;border-color:#3f3f46;" id="refreshMgrBtn">${ELIcon('refresh-cw', 14)}Refresh Live Data</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="col-4">
+          <div class="insight-card">
+            <div>
+              <div class="insight-eyebrow">${ELIcon('alert-triangle', 14)}Queue Priority</div>
+              <h3 style="margin:8px 0 6px;font-size:17px;">${an.held_count} Files Held for Verification</h3>
+              <p class="card-sub">Database mode: <strong>${esc(an.persistence_mode)}</strong>. Total indicative exposure across queue: <strong>${esc(an.total_recommended_loan_display)}</strong>.</p>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" data-subtab="decisions">View Audit Decisions ${ELIcon('arrow-right', 13)}</button>
+          </div>
         </div>
       </div>
 
       <div class="kpi-5">
-        <div class="kpi-card">
-          <div><div class="kpi-label">${esc(t('mgr_kpi_received'))}</div><div class="kpi-num">${an.total_received}</div></div>
-          ${miniSparkline([4, 6, 8, 9, 11, an.total_received])}
+        <div class="kpi-card"><div><div class="kpi-label">${esc(t('mgr_kpi_received'))}</div><div class="kpi-num">${an.total_received}</div></div>${miniSparkline([4, 6, 8, 9, 11, an.total_received])}</div>
+        <div class="kpi-card"><div><div class="kpi-label">${esc(t('mgr_kpi_approved'))}</div><div class="kpi-num">${an.approved_count} / ${an.conditional_count}</div></div>${miniSparkline([2, 3, 4, 5, 6, an.approved_count], '#136C36')}</div>
+        <div class="kpi-card"><div><div class="kpi-label">${esc(t('mgr_kpi_held'))}</div><div class="kpi-num accent">${an.held_count}</div></div>${miniSparkline([1, 1, 2, 1, 2, an.held_count], '#C7302B')}</div>
+        <div class="kpi-card"><div><div class="kpi-label">${esc(t('mgr_kpi_avg'))}</div><div class="kpi-num">${an.avg_score}</div></div>${miniScoreRing(Math.round(an.avg_score), false)}</div>
+        <div class="kpi-card"><div><div class="kpi-label">${esc(t('mgr_kpi_value'))}</div><div class="kpi-num" style="font-size:21px;">${esc(an.total_recommended_loan_display)}</div></div>${miniSparkline([25, 38, 49, 60, 71, 86])}</div>
+      </div>
+
+      <!-- Row 3: 4-col Donut + 8-col Score Distribution -->
+      <div class="grid-12">
+        <div class="col-4">
+          <div class="card" style="height:100%;margin-bottom:0;">
+            <div class="card-head"><h2 class="card-title">${ELIcon('gauge', 17)}${esc(t('chart_risk'))}</h2></div>
+            ${riskDonut}
+          </div>
         </div>
-        <div class="kpi-card">
-          <div><div class="kpi-label">${esc(t('mgr_kpi_approved'))}</div><div class="kpi-num">${an.approved_count} / ${an.conditional_count}</div></div>
-          ${miniSparkline([2, 3, 4, 5, 6, an.approved_count], '#136C36')}
-        </div>
-        <div class="kpi-card">
-          <div><div class="kpi-label">${esc(t('mgr_kpi_held'))}</div><div class="kpi-num accent">${an.held_count}</div></div>
-          ${miniSparkline([1, 1, 2, 1, 2, an.held_count], '#C7302B')}
-        </div>
-        <div class="kpi-card">
-          <div><div class="kpi-label">${esc(t('mgr_kpi_avg'))}</div><div class="kpi-num">${an.avg_score}</div></div>
-          ${miniScoreRing(Math.round(an.avg_score), false)}
-        </div>
-        <div class="kpi-card">
-          <div><div class="kpi-label">${esc(t('mgr_kpi_value'))}</div><div class="kpi-num" style="font-size:21px;">${esc(an.total_recommended_loan_display)}</div></div>
-          ${miniSparkline([25, 38, 49, 60, 71, 86])}
+        <div class="col-8">
+          <div class="card" style="height:100%;margin-bottom:0;">
+            <div class="card-head"><h2 class="card-title">${ELIcon('bar-chart-3', 17)}${esc(t('chart_dist'))}</h2></div>
+            ${barListHTML(an.score_distribution, null, ['0-39'])}
+            <div style="margin-top:16px;padding-top:12px;border-top:1px dashed var(--border);">
+              <div class="kpi-label" style="margin-bottom:8px;">${esc(t('chart_band'))}</div>
+              ${barListHTML(an.avg_amount_by_score_band, fmtINR, [])}
+            </div>
+          </div>
         </div>
       </div>
 
       <div class="grid-2">
-        <div class="card">
-          <div class="card-head"><h2 class="card-title">${ELIcon('bar-chart-3', 18)}${esc(t('chart_dist'))}</h2></div>
-          ${barListHTML(an.score_distribution, null, ['0-39'])}
-        </div>
-        <div class="card">
-          <div class="card-head"><h2 class="card-title">${ELIcon('gauge', 18)}${esc(t('chart_risk'))}</h2></div>
-          ${riskDonutHTML(an.portfolio_risk_mix || {})}
-        </div>
-        <div class="card">
-          <div class="card-head"><h2 class="card-title">${ELIcon('languages', 18)}${esc(t('chart_lang'))}</h2></div>
-          ${barListHTML(an.language_counts, null, [])}
-        </div>
-        <div class="card">
-          <div class="card-head"><h2 class="card-title">${ELIcon('wallet', 18)}${esc(t('chart_band'))}</h2></div>
-          ${barListHTML(an.avg_amount_by_score_band, fmtINR, [])}
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-head"><h2 class="card-title">${ELIcon('alert-triangle', 18)}${esc(t('flags_title'))}</h2></div>
-        ${flags}
+        <div class="card"><div class="card-head"><h2 class="card-title">${ELIcon('languages', 17)}${esc(t('chart_lang'))}</h2></div>${barListHTML(an.language_counts, null, [])}</div>
+        <div class="card"><div class="card-head"><h2 class="card-title">${ELIcon('alert-triangle', 17)}${esc(t('flags_title'))}</h2></div>${flags}</div>
       </div>`;
   }
 
   function renderManagerQueue() {
     const q = state.search.trim().toLowerCase();
     const list = state.managerApps.filter((a) => {
-      const matchFilter = state.queueFilter === 'ALL' || a.queue_status === state.queueFilter;
-      const matchSearch = !q || `${a.business_name} ${a.sector} ${a.location} ${a.queue_status} ${a.language}`.toLowerCase().includes(q);
-      return matchFilter && matchSearch;
+      const mF = state.queueFilter === 'ALL' || a.queue_status === state.queueFilter;
+      const mS = !q || `${a.business_name} ${a.sector} ${a.location} ${a.queue_status} ${a.language}`.toLowerCase().includes(q);
+      return mF && mS;
     });
-    const rows = list.map((a) => {
+    const pageSize = 8;
+    const totalPages = Math.max(1, Math.ceil(list.length / pageSize));
+    const page = Math.min(state.queuePage, totalPages);
+    const slice = list.slice((page - 1) * pageSize, page * pageSize);
+
+    const rows = slice.map((a) => {
       const eo = a.engine_output;
       const gap = Math.round(eo.gst_bank_mismatch_pct || 0);
       return `
         <tr>
-          <td>
-            <div class="cell-person">
-              ${ELAvatar(a.id, 38, a.business_name)}
-              <div>
-                <strong>${esc(a.business_name)}</strong>
-                <div class="card-sub">${esc(a.label)} · ${esc(a.language)} · ${esc(a.sector)}</div>
-              </div>
-            </div>
-          </td>
+          <td><div class="cell-person">${ELAvatar(a.id, 38, a.business_name)}<div><strong>${esc(a.business_name)}</strong><div class="card-sub">${esc(a.label)} · ${esc(a.language)} · ${esc(a.sector)}</div></div></div></td>
           <td><strong>${eo.total_score}/100</strong></td>
           <td>${eo.loan_recommendation ? esc(eo.loan_recommendation.recommended_amount_display) : '—'}</td>
           <td>${eo.held ? `<span class="chip chip-red">${ELIcon('alert-triangle', 13)}${gap}%</span>` : `${gap}%`}</td>
@@ -837,17 +1169,16 @@
       <button type="button" class="${state.queueFilter === f ? 'active' : ''}" data-qfilter="${f}">${f === 'PENDING_REVIEW' ? 'Pending' : f.charAt(0) + f.slice(1).toLowerCase()}</button>`).join('');
 
     return `
-      <div class="page-head">
-        <div><h1>${esc(t('queue_title'))}</h1><p>${state.managerApps.length} applications in live queue</p></div>
-        <div class="segmented">${filters}</div>
-      </div>
+      <div class="page-head"><div><h1>${esc(t('queue_title'))}</h1><p>${list.length} applications</p></div><div class="segmented">${filters}</div></div>
       <div class="card">
-        ${list.length ? `
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>Business</th><th>Score</th><th>Recommended</th><th>GST–Bank Gap</th><th>Status</th><th>Action</th></tr></thead>
-              <tbody>${rows}</tbody>
-            </table>
+        ${slice.length ? `
+          <div class="table-wrap"><table><thead><tr><th>Business</th><th>Score</th><th>Recommended</th><th>GST–Bank Gap</th><th>Status</th><th>Action</th></tr></thead><tbody>${rows}</tbody></table></div>
+          <div class="table-footer">
+            <span>Showing ${(page - 1) * pageSize + 1}–${Math.min(list.length, page * pageSize)} of ${list.length}</span>
+            <div style="display:flex;gap:6px;">
+              <button type="button" class="btn btn-outline btn-sm" data-qpage="${Math.max(1, page - 1)}" ${page <= 1 ? 'disabled' : ''}>Prev</button>
+              <button type="button" class="btn btn-outline btn-sm" data-qpage="${Math.min(totalPages, page + 1)}" ${page >= totalPages ? 'disabled' : ''}>Next</button>
+            </div>
           </div>` : `<div class="empty-box">${ELIllustrations.emptyState()}<strong>${esc(t('queue_empty'))}</strong></div>`}
       </div>`;
   }
@@ -863,41 +1194,30 @@
         <td style="font-family:monospace;font-size:11.5px;">${esc(d.timestamp)}</td>
       </tr>`).join('');
     return `
-      <div class="page-head">
-        <div><h1>${esc(t('decisions_title'))}</h1><p>${esc(t('decisions_sub'))}</p></div>
-        <button type="button" class="btn btn-outline btn-sm" id="refreshDecBtn">${ELIcon('refresh-cw', 14)}Refresh</button>
-      </div>
-      <div class="card">
-        ${rows ? `
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>Application</th><th>Decision</th><th>Score</th><th>Reason</th><th>Manager</th><th>Timestamp</th></tr></thead>
-              <tbody>${rows}</tbody>
-            </table>
-          </div>` : `<div class="empty-box">${ELIllustrations.emptyState()}<strong>${esc(t('decisions_empty'))}</strong></div>`}
-      </div>`;
+      <div class="page-head"><div><h1>${esc(t('decisions_title'))}</h1><p>${esc(t('decisions_sub'))}</p></div><button type="button" class="btn btn-outline btn-sm" id="refreshDecBtn">${ELIcon('refresh-cw', 14)}Refresh</button></div>
+      <div class="card">${rows ? `<div class="table-wrap"><table><thead><tr><th>Application</th><th>Action</th><th>Score</th><th>Reason</th><th>Actor</th><th>Timestamp</th></tr></thead><tbody>${rows}</tbody></table></div>` : `<div class="empty-box">${ELIllustrations.emptyState()}<strong>${esc(t('decisions_empty'))}</strong></div>`}</div>`;
   }
 
   function renderSettings(role) {
     const h = state.health || {};
     const p = h.persistence || {};
     return `
-      <div class="page-head">
-        <div><h1>${esc(t('settings_title'))}</h1><p>${esc(t('settings_sub'))}</p></div>
-      </div>
+      <div class="page-head"><div><h1>${esc(t('settings_title'))}</h1><p>${esc(t('settings_sub'))}</p></div></div>
       <div class="grid-2">
         <div class="card">
-          <div class="card-head"><h2 class="card-title">${ELIcon('settings', 18)}Profile & Language</h2></div>
-          <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
-            ${ELAvatar(role === 'manager' ? 'bank_manager' : 'business_owner', 52, 'User')}
+          <div class="card-head"><h2 class="card-title">${ELIcon('settings', 18)}Account &amp; Role Verification</h2></div>
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;">
+            ${ELAvatar((state.user && state.user.uid) || role, 52, 'User')}
             <div>
               <strong>${esc((state.user && state.user.display_name) || 'Demo User')}</strong>
               <div class="card-sub">${esc((state.user && state.user.email) || '')} · Role: ${esc(role)}</div>
+              ${state.user && state.user.gstin_masked ? `<div class="card-sub masked-id">GSTIN: ${esc(state.user.gstin_masked)} · Udyam: ${esc(state.user.udyam_masked || '—')}</div>` : ''}
             </div>
           </div>
-          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;">
-            <button type="button" class="btn btn-outline btn-sm" data-demo="business_owner">${ELIcon('store', 14)}${esc(t('btn_demo_owner'))}</button>
-            <button type="button" class="btn btn-outline btn-sm" data-demo="bank_manager">${ELIcon('landmark', 14)}${esc(t('btn_demo_manager'))}</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline btn-sm" data-seeded-login="owner@demo.easyloan.ai">Owner Demo</button>
+            <button type="button" class="btn btn-outline btn-sm" data-seeded-login="manager@demo.easyloan.ai">Manager Demo</button>
+            <button type="button" class="btn btn-outline btn-sm" data-seeded-login="admin@demo.easyloan.ai">Super Admin Demo</button>
             <button type="button" class="btn btn-sm" id="settingsSignOut">${ELIcon('log-out', 14)}${esc(t('btn_signout'))}</button>
           </div>
         </div>
@@ -913,7 +1233,7 @@
       </div>`;
   }
 
-  // ==================== SLIDE-OVER APPLICATION DRAWER ====================
+  // ==================== APPLICATION DRAWER (MANAGER ACTIONABLE OR ADMIN READ-ONLY) ====================
   function renderDrawer() {
     const root = document.getElementById('drawerRoot');
     const rec = state.drawerApp;
@@ -936,6 +1256,20 @@
         : `<div class="skeleton" style="width:100%;height:90px;"></div>`;
     }
 
+    const decisionBlock = state.drawerReadOnly ? `
+      <div class="oversight-banner" style="margin-top:16px;">
+        ${ELIcon('eye', 18)}<span>${esc(t('admin_readonly_note'))}</span>
+      </div>` : `
+      <div style="margin-top:20px;padding-top:16px;border-top:1px dashed var(--border);">
+        <div class="kpi-label">${esc(t('decision_title'))}</div>
+        <textarea class="textarea" id="drawerReason" rows="3" placeholder="${esc(t('decision_reason_ph'))}"></textarea>
+        <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-sm" data-decide="APPROVED">${ELIcon('check-circle', 14)}${esc(t('btn_approve'))}</button>
+          <button type="button" class="btn btn-accent btn-sm" data-decide="HOLD">${ELIcon('alert-triangle', 14)}${esc(t('btn_hold'))}</button>
+          <button type="button" class="btn btn-outline btn-sm" data-decide="REJECTED">${ELIcon('x', 14)}${esc(t('btn_reject'))}</button>
+        </div>
+      </div>`;
+
     const auditItems = (rec.audit_trail || []).slice().reverse().map((ev) => `
       <li><span class="dot ${ev.action.includes('APPROVED') ? 'green' : (ev.action.includes('HOLD') || ev.action.includes('REJECTED') ? 'accent' : '')}"></span>
       <strong>${esc(ev.action)}</strong> · <span class="card-sub">${esc(ev.actor)}</span>
@@ -946,13 +1280,7 @@
       <div class="drawer-backdrop" id="drawerBackdrop" role="dialog" aria-modal="true" aria-label="Application details">
         <div class="drawer">
           <div class="drawer-head">
-            <div class="cell-person">
-              ${ELAvatar(rec.id, 42, rec.business_name)}
-              <div>
-                <strong style="font-size:16px;">${esc(rec.business_name)}</strong>
-                <div class="card-sub">${esc(rec.sector)} · Score ${eo.total_score}/100 · ${esc(rec.label)}</div>
-              </div>
-            </div>
+            <div class="cell-person">${ELAvatar(rec.id, 42, rec.business_name)}<div><strong style="font-size:16px;">${esc(rec.business_name)}</strong><div class="card-sub">${esc(rec.sector)} · Score ${eo.total_score}/100 · ${esc(rec.label)}</div></div></div>
             <button type="button" class="btn btn-ghost btn-sm" id="closeDrawerBtn" aria-label="Close drawer">${ELIcon('x', 18)}</button>
           </div>
           <div class="drawer-body">
@@ -965,21 +1293,8 @@
               ${statusChip(rec.queue_status)}
             </div>
             ${tabBody}
-
-            <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--border);">
-              <div class="kpi-label">${esc(t('decision_title'))}</div>
-              <textarea class="textarea" id="drawerReason" rows="3" placeholder="${esc(t('decision_reason_ph'))}"></textarea>
-              <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
-                <button type="button" class="btn btn-sm" data-decide="APPROVED">${ELIcon('check-circle', 14)}${esc(t('btn_approve'))}</button>
-                <button type="button" class="btn btn-accent btn-sm" data-decide="HOLD">${ELIcon('alert-triangle', 14)}${esc(t('btn_hold'))}</button>
-                <button type="button" class="btn btn-outline btn-sm" data-decide="REJECTED">${ELIcon('x', 14)}${esc(t('btn_reject'))}</button>
-              </div>
-            </div>
-
-            <div style="margin-top:20px;">
-              <div class="kpi-label">${esc(t('audit_title'))}</div>
-              <ul class="timeline">${auditItems}</ul>
-            </div>
+            ${decisionBlock}
+            <div style="margin-top:20px;"><div class="kpi-label">${esc(t('audit_title'))}</div><ul class="timeline">${auditItems}</ul></div>
           </div>
         </div>
       </div>`;
@@ -991,109 +1306,143 @@
         state.drawerTab = b.dataset.dtab;
         renderDrawer();
         if (state.drawerTab === 'memo' && !state.drawerMemo) {
-          const r = await fetch('/api/memo', {
-            method: 'POST',
-            headers: authHeaders({ 'Content-Type': 'application/json' }),
-            body: JSON.stringify({ engine_output: eo, language: rec.language || 'en' }),
-          });
+          const r = await fetch('/api/memo', { method: 'POST', headers: authHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ engine_output: eo, language: rec.language || 'en' }) });
           state.drawerMemo = await r.json();
           renderDrawer();
         }
       };
     });
-    root.querySelectorAll('[data-decide]').forEach((b) => {
-      b.onclick = () => submitDecision(b.dataset.decide);
-    });
+    root.querySelectorAll('[data-decide]').forEach((b) => { b.onclick = () => submitDecision(b.dataset.decide); });
   }
 
-  // ==================== RENDER & EVENT BINDING ====================
+  // ==================== RENDER & EVENTS ====================
   function render() {
     applyDirAndLang();
     const root = document.getElementById('appRoot');
+    const heldCount = (state.adminOverview && state.adminOverview.kpis.held_count)
+      || (state.analytics && state.analytics.held_count) || 0;
+
     if (state.route === 'landing') {
       root.innerHTML = renderLanding();
     } else if (state.route === 'login') {
       root.innerHTML = renderLogin();
     } else if (state.route === 'owner') {
-      const nav = [
-        { id: 'overview', icon: 'layout-dashboard', labelKey: 'nav_overview' },
-        { id: 'application', icon: 'clipboard-check', labelKey: 'nav_my_app' },
-        { id: 'documents', icon: 'file-text', labelKey: 'nav_documents' },
-        { id: 'samples', icon: 'folder-open', labelKey: 'nav_samples' },
-        { id: 'settings', icon: 'settings', labelKey: 'nav_settings' },
+      const groups = [
+        {
+          groupKey: 'grp_overview',
+          items: [
+            { id: 'overview', icon: 'layout-dashboard', labelKey: 'nav_overview' },
+            { id: 'application', icon: 'clipboard-check', labelKey: 'nav_my_app' },
+            { id: 'documents', icon: 'file-text', labelKey: 'nav_documents' },
+          ],
+        },
+        {
+          groupKey: 'grp_management',
+          items: [
+            { id: 'samples', icon: 'folder-open', labelKey: 'nav_samples' },
+            { id: 'settings', icon: 'settings', labelKey: 'nav_settings' },
+          ],
+        },
       ];
-      root.innerHTML = renderShell('owner', nav, renderOwnerBody());
+      root.innerHTML = renderShell('owner', groups, renderOwnerBody());
+    } else if (state.route === 'manager') {
+      const groups = [
+        {
+          groupKey: 'grp_overview',
+          items: [
+            { id: 'analytics', icon: 'bar-chart-3', labelKey: 'nav_analytics' },
+            { id: 'queue', icon: 'clipboard-check', labelKey: 'nav_queue', badge: heldCount || null },
+          ],
+        },
+        {
+          groupKey: 'grp_management',
+          items: [
+            { id: 'decisions', icon: 'shield-check', labelKey: 'nav_decisions' },
+            { id: 'settings', icon: 'settings', labelKey: 'nav_settings' },
+          ],
+        },
+      ];
+      root.innerHTML = renderShell('manager', groups, renderManagerBody());
     } else {
-      const nav = [
-        { id: 'analytics', icon: 'bar-chart-3', labelKey: 'nav_analytics' },
-        { id: 'queue', icon: 'clipboard-check', labelKey: 'nav_queue' },
-        { id: 'decisions', icon: 'shield-check', labelKey: 'nav_decisions' },
-        { id: 'settings', icon: 'settings', labelKey: 'nav_settings' },
+      const groups = [
+        {
+          groupKey: 'grp_overview',
+          items: [
+            { id: 'analytics', icon: 'bar-chart-3', labelKey: 'nav_admin_analytics' },
+            { id: 'applications', icon: 'clipboard-check', labelKey: 'nav_admin_apps', badge: heldCount || null },
+            { id: 'managers', icon: 'landmark', labelKey: 'nav_admin_managers' },
+            { id: 'owners', icon: 'users', labelKey: 'nav_admin_owners' },
+          ],
+        },
+        {
+          groupKey: 'grp_management',
+          items: [
+            { id: 'decisions', icon: 'shield-check', labelKey: 'nav_admin_decisions' },
+            { id: 'samples', icon: 'folder-open', labelKey: 'nav_samples' },
+            { id: 'languages', icon: 'globe', labelKey: 'nav_admin_langs' },
+            { id: 'settings', icon: 'settings', labelKey: 'nav_settings' },
+          ],
+        },
       ];
-      root.innerHTML = renderShell('manager', nav, renderManagerBody());
+      root.innerHTML = renderShell('admin', groups, renderAdminBody());
     }
     bindEvents();
     renderDrawer();
   }
 
   function bindEvents() {
-    document.querySelectorAll('[data-nav]').forEach((el) => {
-      el.onclick = () => navigate(el.dataset.nav);
-    });
-    document.querySelectorAll('[data-demo]').forEach((el) => {
-      el.onclick = () => demoSignIn(el.dataset.demo);
-    });
-    document.querySelectorAll('[data-subtab]').forEach((el) => {
-      el.onclick = () => switchSubTab(el.dataset.subtab);
-    });
-    document.querySelectorAll('[data-select-demo]').forEach((el) => {
-      el.onclick = () => selectDemo(el.dataset.selectDemo);
-    });
-    document.querySelectorAll('[data-run-sample]').forEach((el) => {
-      el.onclick = () => runSample(el.dataset.runSample);
-    });
-    document.querySelectorAll('[data-open-drawer]').forEach((el) => {
-      el.onclick = () => openDrawer(el.dataset.openDrawer);
-    });
-    document.querySelectorAll('[data-qfilter]').forEach((el) => {
-      el.onclick = () => { state.queueFilter = el.dataset.qfilter; render(); };
-    });
-    document.querySelectorAll('[data-memo-tab]').forEach((el) => {
-      el.onclick = () => { state.memoTab = el.dataset.memoTab; render(); };
-    });
+    document.querySelectorAll('[data-nav]').forEach((el) => { el.onclick = () => navigate(el.dataset.nav); });
+    document.querySelectorAll('[data-demo]').forEach((el) => { el.onclick = () => demoSignIn(el.dataset.demo); });
+    document.querySelectorAll('[data-seeded-login]').forEach((el) => { el.onclick = () => loginSeeded(el.dataset.seededLogin); });
+    document.querySelectorAll('[data-subtab]').forEach((el) => { el.onclick = () => switchSubTab(el.dataset.subtab); });
+    document.querySelectorAll('[data-select-demo]').forEach((el) => { el.onclick = () => selectDemo(el.dataset.selectDemo); });
+    document.querySelectorAll('[data-run-sample]').forEach((el) => { el.onclick = () => runSample(el.dataset.runSample); });
+    document.querySelectorAll('[data-open-drawer]').forEach((el) => { el.onclick = () => openDrawer(el.dataset.openDrawer, false); });
+    document.querySelectorAll('[data-admin-inspect]').forEach((el) => { el.onclick = () => openDrawer(el.dataset.adminInspect, true); });
+    document.querySelectorAll('[data-qfilter]').forEach((el) => { el.onclick = () => { state.queueFilter = el.dataset.qfilter; state.queuePage = 1; render(); }; });
+    document.querySelectorAll('[data-qpage]').forEach((el) => { el.onclick = () => { state.queuePage = Number(el.dataset.qpage); render(); }; });
+    document.querySelectorAll('[data-admin-period]').forEach((el) => { el.onclick = () => { state.adminPeriod = el.dataset.adminPeriod; loadAdminData(); }; });
+    document.querySelectorAll('[data-ap-filter]').forEach((el) => { el.onclick = () => { state.adminPeopleFilter = el.dataset.apFilter; state.adminPeoplePage = 1; render(); }; });
+    document.querySelectorAll('[data-ap-page]').forEach((el) => { el.onclick = () => { state.adminPeoplePage = Number(el.dataset.apPage); render(); }; });
+    document.querySelectorAll('[data-am-page]').forEach((el) => { el.onclick = () => { state.adminMgrPage = Number(el.dataset.amPage); render(); }; });
+    document.querySelectorAll('[data-memo-tab]').forEach((el) => { el.onclick = () => { state.memoTab = el.dataset.memoTab; render(); }; });
     document.querySelectorAll('[data-quick-lang]').forEach((el) => {
-      el.onclick = async () => {
-        state.lang = el.dataset.quickLang;
-        render();
-        if (state.currentResult) await loadMemo(state.currentResult);
-      };
+      el.onclick = async () => { state.lang = el.dataset.quickLang; render(); if (state.currentResult) await loadMemo(state.currentResult); };
     });
     document.querySelectorAll('[data-pick-role]').forEach((el) => {
-      el.onclick = () => { state.loginRole = el.dataset.pickRole; render(); };
+      el.onclick = () => {
+        state.loginRole = el.dataset.pickRole;
+        if (state.loginRole === 'super_admin' && state.authMode === 'signup') state.authMode = 'signin';
+        state.authError = '';
+        render();
+      };
+    });
+    document.querySelectorAll('[data-auth-mode]').forEach((el) => {
+      el.onclick = () => { state.authMode = el.dataset.authMode; state.authError = ''; render(); };
     });
 
     const langSel = document.getElementById('globalLangSelect');
-    if (langSel) {
-      langSel.onchange = async () => {
-        state.lang = langSel.value;
-        render();
-        if (state.currentResult) await loadMemo(state.currentResult);
-      };
-    }
+    if (langSel) langSel.onchange = async () => { state.lang = langSel.value; render(); if (state.currentResult) await loadMemo(state.currentResult); };
 
-    const searchEl = document.getElementById('topbarSearch');
-    if (searchEl) {
-      searchEl.oninput = () => {
-        state.search = searchEl.value;
-        const pos = searchEl.selectionStart;
+    const bindKeepFocus = (id, prop) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.oninput = () => {
+        state[prop] = el.value;
+        const pos = el.selectionStart;
         render();
-        const again = document.getElementById('topbarSearch');
+        const again = document.getElementById(id);
         if (again) { again.focus(); again.setSelectionRange(pos, pos); }
       };
-    }
+    };
+    bindKeepFocus('topbarSearch', 'search');
+    bindKeepFocus('adminPeopleSearch', 'adminPeopleSearch');
+    bindKeepFocus('adminMgrSearch', 'adminMgrSearch');
 
     const avBtn = document.getElementById('avatarMenuBtn');
-    if (avBtn) avBtn.onclick = () => { state.avatarMenuOpen = !state.avatarMenuOpen; render(); };
+    if (avBtn) avBtn.onclick = () => { state.avatarMenuOpen = !state.avatarMenuOpen; state.notifOpen = false; render(); };
+    const nBtn = document.getElementById('notifBtn');
+    if (nBtn) nBtn.onclick = () => { state.notifOpen = !state.notifOpen; state.avatarMenuOpen = false; render(); };
 
     ['menuSignOut', 'sideSignOut', 'settingsSignOut'].forEach((id) => {
       const b = document.getElementById(id);
@@ -1101,9 +1450,15 @@
     });
 
     const loginForm = document.getElementById('loginForm');
-    if (loginForm) loginForm.onsubmit = handleEmailLogin;
+    if (loginForm) loginForm.onsubmit = handleIdentifierLogin;
+    const ownSignup = document.getElementById('ownerSignupForm');
+    if (ownSignup) ownSignup.onsubmit = handleOwnerSignup;
+    const mgrSignup = document.getElementById('mgrSignupForm');
+    if (mgrSignup) mgrSignup.onsubmit = handleManagerSignup;
+    const forgotForm = document.getElementById('forgotForm');
+    if (forgotForm) forgotForm.onsubmit = handleForgot;
     const gBtn = document.getElementById('googleLoginBtn');
-    if (gBtn) gBtn.onclick = () => toast('Google OAuth activates once Firebase Web App keys are added; use Email or 1-click Demo.', true);
+    if (gBtn) gBtn.onclick = () => toast('Google OAuth activates once Firebase Web App keys are configured; use Email or Demo accounts.', true);
 
     const uz = document.getElementById('uploadZone');
     const fi = document.getElementById('ownerFileInput');
@@ -1129,84 +1484,151 @@
     if (refMgr) refMgr.onclick = loadManagerData;
     const refDec = document.getElementById('refreshDecBtn');
     if (refDec) refDec.onclick = loadDecisions;
+    const csvBtn = document.getElementById('adminExportCsvBtn');
+    if (csvBtn) csvBtn.onclick = downloadAdminCsv;
   }
 
-  // ==================== ACTIONS & DATA FETCHERS ====================
+  // ==================== ACTIONS ====================
   async function navigate(route, sub) {
     state.route = route;
     state.avatarMenuOpen = false;
+    state.notifOpen = false;
     state.drawerApp = null;
     if (sub) state.subTab = sub;
     else if (route === 'owner') state.subTab = 'overview';
     else if (route === 'manager') state.subTab = 'analytics';
+    else if (route === 'admin') state.subTab = 'analytics';
     render();
     if (route === 'owner') {
       if (!state.currentResult && state.demos.length) await selectDemo(state.demos[0].id);
       if (state.subTab === 'application') await loadOwnerApps();
     } else if (route === 'manager') {
       await loadManagerData();
+    } else if (route === 'admin') {
+      await loadAdminData();
     }
   }
 
   async function switchSubTab(tab) {
     state.subTab = tab;
     state.avatarMenuOpen = false;
+    state.notifOpen = false;
     render();
     if (state.route === 'owner' && tab === 'application') await loadOwnerApps();
     if (state.route === 'manager') {
       if (tab === 'decisions') await loadDecisions();
       else await loadManagerData();
     }
+    if (state.route === 'admin') {
+      if (tab === 'decisions') await loadDecisions();
+      else await loadAdminData();
+    }
+  }
+
+  function routeForRole(role) {
+    if (role === 'super_admin') return 'admin';
+    if (role === 'bank_manager') return 'manager';
+    return 'owner';
   }
 
   async function demoSignIn(role) {
-    try {
-      const r = await fetch('/api/auth/demo', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ role }),
-      });
-      const data = await r.json();
-      saveSession(data.token, data.user);
-      toast(`Entered as ${data.user.display_name}`);
-      await navigate(role === 'bank_manager' ? 'manager' : 'owner');
-    } catch (e) {
-      toast('Could not start demo session', true);
-    }
+    const r = await fetch('/api/auth/demo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ role }) });
+    const data = await r.json();
+    saveSession(data.token, data.user);
+    toast(`Signed in as ${data.user.display_name}`);
+    await navigate(routeForRole(data.user.role));
   }
 
-  async function handleEmailLogin(ev) {
+  async function loginSeeded(email) {
+    const r = await fetch('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ identifier: email, password: 'demo1234' }) });
+    const data = await r.json();
+    if (!r.ok) { toast(data.detail || 'Seeded login failed', true); return; }
+    saveSession(data.token, data.user);
+    toast(`Verified login: ${data.user.display_name} (${data.user.role})`);
+    await navigate(routeForRole(data.user.role));
+  }
+
+  async function handleIdentifierLogin(ev) {
     ev.preventDefault();
-    try {
-      const r = await fetch('/api/auth/email', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          display_name: document.getElementById('loginName').value.trim(),
-          email: document.getElementById('loginEmail').value.trim(),
-          password: document.getElementById('loginPass').value,
-          role: state.loginRole,
-        }),
-      });
-      const data = await r.json();
-      if (!r.ok) throw new Error(data.detail || 'Sign in failed');
-      saveSession(data.token, data.user);
-      toast(`Welcome, ${data.user.display_name}`);
-      await navigate(data.user.role === 'bank_manager' ? 'manager' : 'owner');
-    } catch (e) {
-      toast(e.message, true);
-    }
+    state.authError = '';
+    const identifier = document.getElementById('loginIdent').value.trim();
+    const password = document.getElementById('loginPass').value;
+    if (!identifier) { state.authError = t('err_email'); render(); return; }
+    if (password.length < 6) { state.authError = t('err_password'); render(); return; }
+    const r = await fetch('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ identifier, password }) });
+    const data = await r.json();
+    if (!r.ok) { state.authError = data.detail || 'Sign in failed'; render(); return; }
+    saveSession(data.token, data.user);
+    if (data.user.preferred_language) state.lang = data.user.preferred_language;
+    toast(`Welcome back, ${data.user.display_name}`);
+    await navigate(routeForRole(data.user.role));
+  }
+
+  async function handleOwnerSignup(ev) {
+    ev.preventDefault();
+    state.authError = '';
+    const consent = document.getElementById('ownConsent').checked;
+    if (!consent) { state.authError = t('err_consent'); render(); return; }
+    const payload = {
+      full_name: document.getElementById('ownName').value.trim(),
+      mobile: document.getElementById('ownMobile').value.trim(),
+      email: document.getElementById('ownEmail').value.trim(),
+      password: document.getElementById('ownPass').value,
+      business_name: document.getElementById('ownBiz').value.trim(),
+      business_type: document.getElementById('ownType').value,
+      gstin: document.getElementById('ownGstin').value.trim(),
+      udyam: document.getElementById('ownUdyam').value.trim(),
+      city: document.getElementById('ownCity').value.trim(),
+      state: document.getElementById('ownState').value.trim(),
+      preferred_language: document.getElementById('ownLang').value,
+      consent: true,
+    };
+    const r = await fetch('/api/auth/signup/owner', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    const data = await r.json();
+    if (!r.ok) { state.authError = data.detail || 'Registration failed'; render(); return; }
+    saveSession(data.token, data.user);
+    state.lang = data.user.preferred_language || state.lang;
+    toast(`Account created for ${data.user.business_name}`);
+    await navigate('owner', 'overview');
+  }
+
+  async function handleManagerSignup(ev) {
+    ev.preventDefault();
+    state.authError = '';
+    const payload = {
+      full_name: document.getElementById('mgrName').value.trim(),
+      mobile: document.getElementById('mgrMobile').value.trim(),
+      email: document.getElementById('mgrEmail').value.trim(),
+      password: document.getElementById('mgrPass').value,
+      bank_name: document.getElementById('mgrBank').value.trim(),
+      branch: document.getElementById('mgrBranch').value.trim(),
+      city: document.getElementById('mgrCity').value.trim(),
+      employee_id: document.getElementById('mgrEmpId').value.trim(),
+      manager_role: document.getElementById('mgrRole').value,
+    };
+    const r = await fetch('/api/auth/signup/manager', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    const data = await r.json();
+    if (!r.ok) { state.authError = data.detail || 'Registration failed'; render(); return; }
+    saveSession(data.token, data.user);
+    toast(`Manager account created (${data.user.bank_name})`);
+    await navigate('manager', 'analytics');
+  }
+
+  async function handleForgot(ev) {
+    ev.preventDefault();
+    const identifier = document.getElementById('forgotIdent').value.trim();
+    const r = await fetch('/api/auth/forgot-password', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ identifier }) });
+    const d = await r.json();
+    toast(d.message || 'Reset instructions queued');
+    state.authMode = 'signin';
+    render();
   }
 
   async function selectDemo(id) {
     state.activeDemoId = id;
     state.activeBusinessData = null;
     state.extractStage = 0;
-    const r = await fetch('/api/score', {
-      method: 'POST',
-      headers: authHeaders({ 'Content-Type': 'application/json' }),
-      body: JSON.stringify({ demo_id: id }),
-    });
+    const r = await fetch('/api/score', { method: 'POST', headers: authHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ demo_id: id }) });
     state.currentResult = await r.json();
     state.memo = null;
     render();
@@ -1216,53 +1638,37 @@
   async function loadMemo(result) {
     state.memo = null;
     render();
-    const r = await fetch('/api/memo', {
-      method: 'POST',
-      headers: authHeaders({ 'Content-Type': 'application/json' }),
-      body: JSON.stringify({ engine_output: result, language: state.lang }),
-    });
+    const r = await fetch('/api/memo', { method: 'POST', headers: authHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ engine_output: result, language: state.lang }) });
     state.memo = await r.json();
     render();
   }
 
   async function extractFiles(files) {
     try {
-      state.extractStage = 1;
-      render();
+      state.extractStage = 1; render();
       const fd = new FormData();
       files.forEach((f) => fd.append('files', f));
-      state.extractStage = 2;
-      render();
+      state.extractStage = 2; render();
       const extR = await fetch('/api/extract', { method: 'POST', headers: authHeaders(), body: fd });
       const extData = await extR.json();
       if (!extR.ok) throw new Error(extData.detail || 'Extraction failed');
       state.activeDemoId = null;
       state.activeBusinessData = extData.extracted || extData;
-      const scR = await fetch('/api/score', {
-        method: 'POST',
-        headers: authHeaders({ 'Content-Type': 'application/json' }),
-        body: JSON.stringify(state.activeBusinessData),
-      });
+      const scR = await fetch('/api/score', { method: 'POST', headers: authHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify(state.activeBusinessData) });
       state.currentResult = await scR.json();
       state.extractStage = 3;
       toast(`Extracted & scored ${state.currentResult.business_name}: ${state.currentResult.total_score}/100`);
       render();
       await loadMemo(state.currentResult);
     } catch (e) {
-      state.extractStage = 0;
-      toast(e.message || 'Extraction error', true);
-      render();
+      state.extractStage = 0; toast(e.message || 'Extraction error', true); render();
     }
   }
 
   async function runSample(filename) {
     const s = state.samples.find((x) => x.filename === filename);
     if (!s) return;
-    if (state.route !== 'owner' || state.subTab !== 'overview') {
-      state.route = 'owner';
-      state.subTab = 'overview';
-      render();
-    }
+    if (state.route !== 'owner' || state.subTab !== 'overview') { state.route = 'owner'; state.subTab = 'overview'; render(); }
     const pdfR = await fetch(s.download_url);
     const blob = await pdfR.blob();
     const file = new File([blob], s.filename, { type: 'application/pdf' });
@@ -1275,11 +1681,7 @@
     const payload = state.activeDemoId
       ? { demo_id: state.activeDemoId, language: state.lang, owner_notes: noteEl ? noteEl.value : '' }
       : { business_data: state.activeBusinessData, language: state.lang, owner_notes: noteEl ? noteEl.value : '' };
-    const r = await fetch('/api/applications', {
-      method: 'POST',
-      headers: authHeaders({ 'Content-Type': 'application/json' }),
-      body: JSON.stringify(payload),
-    });
+    const r = await fetch('/api/applications', { method: 'POST', headers: authHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify(payload) });
     const rec = await r.json();
     if (!r.ok) { toast(rec.detail || 'Submission failed', true); return; }
     toast(`Submitted ${rec.business_name} (${rec.id}) to Bank Queue`);
@@ -1288,8 +1690,7 @@
 
   async function loadOwnerApps() {
     const r = await fetch('/api/applications?scope=mine', { headers: authHeaders() });
-    const d = await r.json();
-    state.ownerApps = d.applications || [];
+    state.ownerApps = (await r.json()).applications || [];
     render();
   }
 
@@ -1299,24 +1700,56 @@
       fetch('/api/applications', { headers: authHeaders() }),
       fetch('/api/decisions', { headers: authHeaders() }),
     ]);
-    state.analytics = await anR.json();
-    state.managerApps = (await appsR.json()).applications || [];
-    state.decisions = (await decR.json()).decisions || [];
+    if (anR.ok) state.analytics = await anR.json();
+    if (appsR.ok) state.managerApps = (await appsR.json()).applications || [];
+    if (decR.ok) state.decisions = (await decR.json()).decisions || [];
+    render();
+  }
+
+  async function loadAdminData() {
+    if (!state.user || state.user.role !== 'super_admin') {
+      const r = await fetch('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ identifier: 'admin@demo.easyloan.ai', password: 'demo1234' }) });
+      if (r.ok) { const d = await r.json(); saveSession(d.token, d.user); }
+    }
+    const [ovR, ownR, decR, anR] = await Promise.all([
+      fetch(`/api/admin/overview?period=${state.adminPeriod}`, { headers: authHeaders() }),
+      fetch('/api/admin/owners', { headers: authHeaders() }),
+      fetch('/api/decisions', { headers: authHeaders() }),
+      fetch('/api/analytics', { headers: authHeaders() }),
+    ]);
+    if (ovR.ok) state.adminOverview = await ovR.json();
+    if (ownR.ok) state.adminOwners = (await ownR.json()).owners || [];
+    if (decR.ok) state.decisions = (await decR.json()).decisions || [];
+    if (anR.ok) state.analytics = await anR.json();
     render();
   }
 
   async function loadDecisions() {
     const r = await fetch('/api/decisions', { headers: authHeaders() });
-    state.decisions = (await r.json()).decisions || [];
+    if (r.ok) state.decisions = (await r.json()).decisions || [];
     render();
   }
 
-  async function openDrawer(appId) {
+  async function downloadAdminCsv() {
+    const r = await fetch('/api/admin/export.csv', { headers: authHeaders() });
+    if (!r.ok) { toast('CSV export requires Super Admin role.', true); return; }
+    const blob = await r.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'easyloan_ai_applications.csv'; a.click();
+    URL.revokeObjectURL(url);
+    toast('Exported easyloan_ai_applications.csv');
+  }
+
+  async function openDrawer(appId, isAdmin) {
     state.drawerTab = 'factors';
     state.drawerMemo = null;
-    const r = await fetch(`/api/applications/${encodeURIComponent(appId)}`, { headers: authHeaders() });
-    if (!r.ok) { toast('Could not load application', true); return; }
+    state.drawerReadOnly = !!isAdmin;
+    const url = isAdmin ? `/api/admin/applications/${encodeURIComponent(appId)}` : `/api/applications/${encodeURIComponent(appId)}`;
+    const r = await fetch(url, { headers: authHeaders() });
+    if (!r.ok) { toast('Could not load application details', true); return; }
     state.drawerApp = await r.json();
+    if (isAdmin) toast('Admin oversight inspection recorded in audit log');
     renderDrawer();
   }
 
@@ -1327,47 +1760,48 @@
     const r = await fetch(`/api/applications/${encodeURIComponent(state.drawerApp.id)}/decision`, {
       method: 'POST',
       headers: authHeaders({ 'Content-Type': 'application/json' }),
-      body: JSON.stringify({
-        decision,
-        reason: reason.trim(),
-        manager_name: (state.user && state.user.display_name) || 'Branch Manager',
-      }),
+      body: JSON.stringify({ decision, reason: reason.trim(), manager_name: (state.user && state.user.display_name) || 'Branch Manager' }),
     });
     const data = await r.json();
     if (!r.ok) { toast(data.detail || 'Decision failed', true); return; }
     toast(`Recorded ${decision} for ${data.business_name}`);
     await loadManagerData();
-    await openDrawer(data.id);
+    await openDrawer(data.id, false);
   }
 
-  // ==================== BOOT & HASH ROUTING ====================
+  // Cmd/Ctrl + K focuses topbar search
+  window.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      const inp = document.getElementById('topbarSearch');
+      if (inp) { e.preventDefault(); inp.focus(); }
+    }
+  });
+
   async function boot() {
     render();
-    const [hR, dR, sR, aR, anR] = await Promise.all([
-      fetch('/health'),
-      fetch('/api/demos'),
-      fetch('/api/samples'),
-      fetch('/api/auth/config'),
-      fetch('/api/analytics'),
+    const [hR, dR, sR, aR] = await Promise.all([
+      fetch('/health'), fetch('/api/demos'), fetch('/api/samples'), fetch('/api/auth/config'),
     ]);
     state.health = await hR.json();
     state.demos = (await dR.json()).demos || [];
     state.samples = (await sR.json()).samples || [];
     state.authConfig = await aR.json();
-    state.analytics = await anR.json();
+    const anR = await fetch('/api/analytics');
+    if (anR.ok) state.analytics = await anR.json();
 
     const hash = (window.location.hash || '').replace(/^#/, '');
     if (hash === 'login') {
       await navigate('login');
     } else if (hash === 'owner' || hash.startsWith('owner/')) {
-      const sub = hash.split('/')[1] || 'overview';
-      await navigate('owner', sub);
-    } else if (hash === 'manager/drawer') {
-      await navigate('manager', 'queue');
-      if (state.managerApps.length) await openDrawer(state.managerApps[0].id);
+      await navigate('owner', hash.split('/')[1] || 'overview');
     } else if (hash === 'manager' || hash.startsWith('manager/')) {
-      const sub = hash.split('/')[1] || 'analytics';
-      await navigate('manager', sub);
+      await navigate('manager', hash.split('/')[1] || 'analytics');
+    } else if (hash === 'admin/tables') {
+      await navigate('admin', 'analytics');
+      const row = document.getElementById('adminTablesRow');
+      if (row) row.scrollIntoView({ behavior: 'instant' });
+    } else if (hash === 'admin' || hash.startsWith('admin/')) {
+      await navigate('admin', hash.split('/')[1] || 'analytics');
     } else {
       render();
     }

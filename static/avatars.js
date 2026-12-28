@@ -18,7 +18,14 @@
     'saurashtra-ceramics-rajkot': { bg: '#F0EEE9', skin: '#C78E59', hair: '#1B1918', shirt: '#1F2937', style: 'male_short', glasses: true },
     'deccan-auto-hyderabad': { bg: '#EFECE8', skin: '#A96B3B', hair: '#18181B', shirt: '#4A4E69', style: 'male_beard', glasses: false },
     'business_owner':     { bg: '#FDF1F1', skin: '#C68642', hair: '#1C1917', shirt: '#C7302B', style: 'female_waves', bindi: true },
-    'bank_manager':       { bg: '#EFECE7', skin: '#BA7E48', hair: '#1B1A19', shirt: '#141414', style: 'male_short', glasses: true, tie: true }
+    'bank_manager':       { bg: '#EFECE7', skin: '#BA7E48', hair: '#1B1A19', shirt: '#141414', style: 'male_short', glasses: true, tie: true },
+    'super_admin':        { bg: '#EAE7E1', skin: '#B57742', hair: '#27272A', shirt: '#18181B', style: 'male_beard', glasses: true, tie: true },
+    'seeded-owner':       { bg: '#F4EAE6', skin: '#C68642', hair: '#1E1B18', shirt: '#C7302B', style: 'male_mustache', glasses: true },
+    'seeded-manager':     { bg: '#EFEBE4', skin: '#D49A6A', hair: '#1C1917', shirt: '#1E3A5F', style: 'female_bun', bindi: true },
+    'seeded-admin':       { bg: '#EAE7E1', skin: '#B57742', hair: '#27272A', shirt: '#18181B', style: 'male_beard', glasses: true, tie: true },
+    'mgr-vijayawada':     { bg: '#F2EFE9', skin: '#B27442', hair: '#1E1B18', shirt: '#2F4858', style: 'male_short', glasses: false, tie: true },
+    'mgr-pune':           { bg: '#F5EFEA', skin: '#CE9664', hair: '#1C1917', shirt: '#3A5A40', style: 'female_waves', bindi: true },
+    'mgr-chennai':        { bg: '#ECEAE5', skin: '#9E6235', hair: '#171514', shirt: '#1F2937', style: 'male_mustache', glasses: true, tie: true }
   };
 
   function hashKey(str) {

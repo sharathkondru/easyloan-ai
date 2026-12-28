@@ -736,6 +736,193 @@ tr:hover td { background: #fbfaf8; }
 @keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes slideIn { from { transform: translateX(28px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
 
+/* ==================== PHASE 5: MINIMALS.CC ADDENDUM POSITIONS & TOKENS ==================== */
+.side-group-lbl {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #8c887f;
+  padding: 12px 12px 4px;
+}
+.side-item { justify-content: flex-start; }
+.nav-badge {
+  margin-inline-start: auto;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--red-bg);
+  color: var(--accent);
+  border: 1px solid var(--red-border);
+}
+
+.kbd-chip {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--muted);
+  background: #fff;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  padding: 1px 6px;
+  flex-shrink: 0;
+}
+
+.icon-btn {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: #fff;
+  color: var(--text);
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  position: relative;
+}
+.icon-btn:hover { background: var(--warm); }
+.notif-dot {
+  position: absolute;
+  top: 7px;
+  inset-inline-end: 8px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 2px #fff;
+}
+
+/* 12-column Minimals.cc Grid Rhythm */
+.grid-12 {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 18px;
+  margin-bottom: 18px;
+}
+.col-12 { grid-column: span 12; min-width: 0; }
+.col-8  { grid-column: span 8; min-width: 0; }
+.col-6  { grid-column: span 6; min-width: 0; }
+.col-4  { grid-column: span 4; min-width: 0; }
+@media (max-width: 1080px) {
+  .col-8, .col-6, .col-4 { grid-column: span 12; }
+}
+
+.kpi-6 { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
+@media (max-width: 1200px) { .kpi-6 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 640px)  { .kpi-6 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Row 1: Dark Welcome Banner (8 cols) + Insight Card (4 cols) */
+.welcome-banner {
+  background: #18181b;
+  color: #ffffff;
+  border-radius: 20px;
+  padding: 26px 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  height: 100%;
+  box-shadow: var(--shadow-sm);
+}
+.welcome-banner h2 { margin: 0 0 8px; font-size: 22px; font-weight: 700; letter-spacing: -0.025em; line-height: 1.25; }
+.welcome-banner p { margin: 0 0 16px; color: #b8b5ae; font-size: 13.5px; max-width: 440px; }
+.insight-card {
+  background: var(--warm);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 22px 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  height: 100%;
+}
+.insight-eyebrow {
+  font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em;
+  color: var(--accent); display: inline-flex; align-items: center; gap: 6px;
+}
+
+/* Row 3: Stacked Monthly Bar Chart */
+.stacked-chart {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  height: 186px;
+  padding: 14px 6px 4px;
+  border-bottom: 1px dashed var(--border-strong);
+}
+.stacked-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  height: 100%;
+  justify-content: flex-end;
+}
+.stacked-bar {
+  width: 100%;
+  max-width: 34px;
+  border-radius: 8px 8px 3px 3px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column-reverse;
+  background: var(--warm);
+}
+.seg-app { background: #141414; }
+.seg-cond { background: #6b6760; }
+.seg-pend { background: #c5bfb5; }
+.seg-hold { background: var(--accent); }
+.stacked-lbl { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+.stacked-legend { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 12px; font-size: 11.5px; color: var(--muted); }
+
+/* Dashed Table Dividers + Toolbar + Pagination */
+td { border-bottom: 1px dashed var(--border); }
+.table-toolbar {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; flex-wrap: wrap; margin-bottom: 14px;
+}
+.table-footer {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; flex-wrap: wrap; margin-top: 14px; padding-top: 10px;
+  font-size: 12px; color: var(--muted);
+}
+
+/* Login: 3-role cards + Seeded Demo Accounts box + Inline Errors */
+.role-cards-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 8px 0 12px; }
+@media (max-width: 560px) { .role-cards-3 { grid-template-columns: 1fr; } }
+.demo-accounts-box {
+  background: var(--warm);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  padding: 12px 14px;
+  margin-bottom: 14px;
+}
+.demo-acc-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 6px 0; border-bottom: 1px dashed var(--border-strong); font-size: 12px;
+}
+.demo-acc-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+@media (max-width: 560px) { .form-grid-2 { grid-template-columns: 1fr; } }
+.field-err { font-size: 12px; color: var(--accent); font-weight: 600; margin: 2px 0 4px; }
+.oversight-banner {
+  background: var(--warm);
+  border: 1px solid var(--border-strong);
+  border-inline-start: 3px solid var(--text);
+  border-radius: var(--r-md);
+  padding: 11px 14px;
+  font-size: 12.5px;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 /* Mobile-first zero-overflow polish */
 .hero-grid > *, .login-screen > *, .app-shell > *, .grid-2 > *, .grid-main-side > *, .kpi-card { min-width: 0; }
 
