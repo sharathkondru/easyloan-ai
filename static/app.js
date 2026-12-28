@@ -35,6 +35,7 @@
     selectedFiles: [],
     extractStage: 0,
     ownerApps: [],
+    ownerAppsLoaded: false,
     managerApps: [],
     decisions: [],
     queueFilter: 'ALL',
@@ -285,6 +286,8 @@
   function saveSession(token, user) {
     state.token = token;
     state.user = user;
+    state.ownerApps = [];
+    state.ownerAppsLoaded = false;
     if (token && user) {
       localStorage.setItem(TOKEN_KEY, token);
       localStorage.setItem(USER_KEY, JSON.stringify(user));
@@ -1401,6 +1404,11 @@
   }
 
   function renderOwnerApplication() {
+    if (!state.ownerAppsLoaded) {
+      return `
+        <div class="page-head"><div><h1>${esc(t('timeline_title'))}</h1><p>${esc(t('timeline_sub'))}</p></div><button type="button" class="btn btn-accent btn-sm" data-subtab="overview">${esc(t('nav_overview'))}</button></div>
+        <div class="card"><div class="skeleton" style="width:100%;height:210px;"></div></div>`;
+    }
     const apps = state.ownerApps;
     if (!apps.length) {
       return `
@@ -2437,7 +2445,7 @@
     } else {
       render();
     }
-    if (state.route === 'owner' && tab === 'application' && !state.ownerApps.length) await loadOwnerApps();
+    if (state.route === 'owner' && tab === 'application' && !state.ownerAppsLoaded) await loadOwnerApps();
     if (state.route === 'manager') {
       if (tab === 'decisions' && !state.decisions.length) await loadDecisions();
       else if (tab === 'queue' && !state.mgrQueueData) await loadManagerQueue();
@@ -3098,6 +3106,7 @@
     const r = await fetch('/api/applications', { method: 'POST', headers: authHeaders({ 'Content-Type': 'application/json', 'Idempotency-Key': `sub-${Date.now()}-${state.activeDemoId || 'custom'}` }), body: JSON.stringify(payload) });
     const rec = await r.json();
     if (!r.ok) { toast(rec.detail || 'Submission failed', true); return; }
+    state.ownerAppsLoaded = false;
     toast(`Submitted ${rec.business_name} (${rec.id}) to Bank Queue`);
     await switchSubTab('application');
     } finally { state.inFlight.submit = false; if (subBtn) delete subBtn.dataset.busy; }
@@ -3105,8 +3114,11 @@
 
   async function loadOwnerApps() {
     const r = await fetch('/api/applications?scope=mine', { headers: authHeaders() });
-    state.ownerApps = (await r.json()).applications || [];
-    render();
+    if (r.ok) state.ownerApps = (await r.json()).applications || [];
+    state.ownerAppsLoaded = true;
+    if (state.route === 'owner' && state.subTab === 'application') {
+      renderMountedOrFull();
+    }
   }
 
   function bindResultsPane(pane) {
