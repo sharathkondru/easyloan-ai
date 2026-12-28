@@ -2255,6 +2255,156 @@ html { scrollbar-gutter: stable; }
   .date-preset-thumb, .date-preset-btn, .table-results-pane { transition: none !important; }
   .table-rows-in { animation: none !important; }
 }
+
+/* ==================== SUBTLE CARD HINT BUTTON & EXPLANATION POP-UP ==================== */
+.pastel-top-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.card-hint-btn {
+  appearance: none;
+  border: 1px solid rgba(43, 27, 32, 0.16);
+  background: rgba(255, 255, 255, 0.72);
+  color: rgba(43, 27, 32, 0.72);
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  padding: 0;
+  margin-inline-start: 6px;
+  cursor: pointer;
+  vertical-align: middle;
+  flex-shrink: 0;
+  transition: background 140ms ease, color 140ms ease, border-color 140ms ease, transform 140ms ease;
+}
+.pastel-top-right .card-hint-btn {
+  margin-inline-start: 0;
+}
+.card-hint-btn:hover {
+  background: #2B1B20;
+  border-color: #2B1B20;
+  color: #FFFFFF;
+  transform: scale(1.08);
+}
+.hint-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 130;
+  background: rgba(20, 20, 20, 0.36);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease;
+}
+.hint-modal-backdrop.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+.hint-modal-card {
+  width: min(440px, 100%);
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 22px 24px 20px;
+  box-shadow: 0 24px 56px rgba(43, 27, 32, 0.18);
+  transform: scale(0.96) translateY(6px);
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.hint-modal-backdrop.open .hint-modal-card {
+  transform: scale(1) translateY(0);
+}
+.hint-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.hint-modal-head h3 {
+  margin: 0;
+  font-size: 16.5px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--text);
+}
+.hint-modal-badge {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #FDF1F0;
+  color: var(--accent);
+  display: inline-grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+.hint-modal-close {
+  appearance: none;
+  border: 0;
+  background: var(--warm);
+  color: var(--muted);
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+.hint-modal-close:hover {
+  background: #FDF1F0;
+  color: var(--accent);
+}
+.hint-modal-what {
+  margin: 0 0 14px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--text);
+}
+.hint-modal-sec {
+  margin-bottom: 12px;
+}
+.hint-modal-lbl {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+  margin-bottom: 5px;
+}
+.hint-modal-sec ul {
+  margin: 0;
+  padding-inline-start: 18px;
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.55;
+}
+.hint-modal-formula {
+  background: var(--warm);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 11px 14px;
+}
+.hint-modal-formula p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text);
+}
+@media (prefers-reduced-motion: reduce) {
+  .hint-modal-backdrop, .hint-modal-card, .card-hint-btn { transition: none !important; }
+}
 .date-range-pill {
   display: inline-flex;
   align-items: center;

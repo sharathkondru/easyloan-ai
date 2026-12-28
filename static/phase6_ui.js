@@ -390,6 +390,9 @@
       };
       _activeRafs.push(requestAnimationFrame(step));
     });
+
+    // 4. Attach subtle '?' hint buttons to every KPI & analytics card
+    if (window.ELHints) window.ELHints.attachHints();
   }
 
   window.ELPhase6 = {

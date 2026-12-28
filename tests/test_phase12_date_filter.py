@@ -74,6 +74,17 @@ class TestPhase12DateFiltering(unittest.TestCase):
         self.assertNotIn('id="adminAppsFilterBtn"', js)
         self.assertNotIn('id="mqApplyBtn"', js)
 
+    def test_card_hints_module_served_and_wired(self) -> None:
+        hints_r = self.client.get("/static/hints.js")
+        self.assertEqual(hints_r.status_code, 200)
+        self.assertIn("ELHints", hints_r.text)
+        self.assertIn("Credit Readiness Score", hints_r.text)
+        self.assertIn("Recommended Portfolio Value", hints_r.text)
+        idx = self.client.get("/").text
+        self.assertIn("/static/hints.js", idx)
+        p6 = self.client.get("/static/phase6_ui.js").text
+        self.assertIn("ELHints.attachHints()", p6)
+
 
 if __name__ == "__main__":
     unittest.main()
