@@ -2647,7 +2647,7 @@ html { scrollbar-gutter: stable; }
 }
 .pdf-preview-desk {
   flex: 1;
-  background: #E8E4DC;
+  background: #E5E5EA;
   padding: 26px 24px 32px;
   overflow: auto;
   display: flex;
