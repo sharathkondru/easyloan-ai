@@ -1,0 +1,120 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+2 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+3 0 obj
+<< /Type /Catalog /Pages 4 0 R >>
+endobj
+4 0 obj
+<< /Type /Pages /Kids [6 0 R 8 0 R 10 0 R] /Count 3 >>
+endobj
+5 0 obj
+<< /Length 1940 >>
+stream
+0.78 0.19 0.17 rg 42 752 528 3 re f
+0 0 0 rg
+BT /F2 13 Tf 42 730 Td (CURRENT ACCOUNT STATEMENT \(6 MONTHS\) - KAVERI AGRO FOODS) Tj ET
+BT /F2 10 Tf 42 710 Td (Proprietor: Kaveri Subba Rao | Sector: Food & Grain Trading | Nellore, Andhra Pradesh) Tj ET
+0.85 0.85 0.85 RG 42 698 m 570 698 l S
+BT /F1 10 Tf 42 680 Td (Account Type: MSME Current Account | Statement Period: Jul 2026 - Dec 2026) Tj ET
+BT /F1 10 Tf 42 664 Td (Months Analyzed: 6 | Positive Cashflow Months: 6 of 6) Tj ET
+BT /F1 10 Tf 42 648 Td (Inflow Volatility CV \(6-month\): 0.048) Tj ET
+0.85 0.85 0.85 RG 42 638 m 570 638 l S
+BT /F1 10 Tf 42 620 Td (Month         | Total Credits \(Inflow\) | Est. Debits \(Outflow\) | Net Flow) Tj ET
+BT /F1 10 Tf 42 604 Td (Jul 2026      | Rs 4,80,000            | Rs 3,71,200           | Rs 1,08,800) Tj ET
+BT /F1 10 Tf 42 588 Td (Aug 2026      | Rs 5,20,000            | Rs 4,02,134           | Rs 1,17,866) Tj ET
+BT /F1 10 Tf 42 572 Td (Sep 2026      | Rs 4,90,000            | Rs 3,78,934           | Rs 1,11,066) Tj ET
+BT /F1 10 Tf 42 556 Td (Oct 2026      | Rs 5,40,000            | Rs 4,17,600           | Rs 1,22,400) Tj ET
+BT /F1 10 Tf 42 540 Td (Nov 2026      | Rs 4,70,000            | Rs 3,63,467           | Rs 1,06,533) Tj ET
+BT /F1 10 Tf 42 524 Td (Dec 2026      | Rs 5,00,000            | Rs 3,86,667           | Rs 1,13,333) Tj ET
+0.85 0.85 0.85 RG 42 514 m 570 514 l S
+BT /F1 10 Tf 42 496 Td (Average Monthly Inflow  : Rs 5,00,000 \(Rs 5.0 lakh\)) Tj ET
+BT /F1 10 Tf 42 480 Td (Average Monthly Outflow : Rs 3,86,667 \(Rs 3.9 lakh\)) Tj ET
+BT /F1 10 Tf 42 464 Td (Annualized Bank Deposits: Rs 60,00,000 \(Rs 60.0 lakh\)) Tj ET
+BT /F1 10 Tf 42 448 Td (Existing Monthly EMI    : Rs 24,000) Tj ET
+BT /F1 10 Tf 42 432 Td (Verified Monthly Surplus: Rs 89,333) Tj ET
+0.85 0.85 0.85 RG 42 54 m 570 54 l S
+0.35 0.35 0.35 rg BT /F1 9 Tf 42 38 Td (SYNTHETIC SAMPLE - EasyLoan AI Demo) Tj ET
+BT /F1 9 Tf 508 38 Td (Page 1 of 3) Tj ET
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 4 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> /Contents 5 0 R >>
+endobj
+7 0 obj
+<< /Length 1642 >>
+stream
+0.78 0.19 0.17 rg 42 752 528 3 re f
+0 0 0 rg
+BT /F2 13 Tf 42 730 Td (GSTR-3B ANNUAL TAXABLE TURNOVER & BANKING DISCIPLINE - KAVERI AGRO FOODS) Tj ET
+BT /F2 10 Tf 42 710 Td (Financial Year: FY 2025-26 | Filing Status: Regular | Nellore, Andhra Pradesh) Tj ET
+0.85 0.85 0.85 RG 42 698 m 570 698 l S
+BT /F1 10 Tf 42 680 Td (1. BANKING DISCIPLINE & NACH / EMI CONDUCT \(LAST 6 MONTHS\)) Tj ET
+BT /F1 10 Tf 42 664 Td (   Existing Monthly EMI Obligation \(NACH Auto-Debit\): Rs 24,000 per month) Tj ET
+BT /F1 10 Tf 42 648 Td (   Cheque / NACH Bounces \(Last 6 Months\)            : 0) Tj ET
+BT /F1 10 Tf 42 632 Td (   Average Monthly Ledger Balance                   : Rs 1,25,000) Tj ET
+BT /F1 10 Tf 42 616 Td (   PDF Tampering / Metadata Integrity Alerts        : 0) Tj ET
+0.85 0.85 0.85 RG 42 606 m 570 606 l S
+BT /F1 10 Tf 42 588 Td (2. GSTR-3B SALES VS BANK DEPOSITS RECONCILIATION) Tj ET
+BT /F1 10 Tf 42 572 Td (   Documents Submitted Count                        : 3 \(Bank Statement \(6m\), GSTR-3B Return, UPI Settlement Export\)) Tj ET
+BT /F1 10 Tf 42 556 Td (   GST Annual Taxable Sales \(GSTR-3B 12 Months\)     : Rs 62,40,000 \(Rs 62.4 lakh\)) Tj ET
+BT /F1 10 Tf 42 540 Td (   Annual Bank Deposits \(12 Months\)                 : Rs 60,00,000 \(Rs 60.0 lakh\)) Tj ET
+BT /F1 10 Tf 42 524 Td (   GST vs Bank Variance                             : 3.8%) Tj ET
+BT /F1 10 Tf 42 508 Td (   Note: Variance above 25% triggers manual verification HOLD \(not proof of fraud\).) Tj ET
+0.85 0.85 0.85 RG 42 54 m 570 54 l S
+0.35 0.35 0.35 rg BT /F1 9 Tf 42 38 Td (SYNTHETIC SAMPLE - EasyLoan AI Demo) Tj ET
+BT /F1 9 Tf 508 38 Td (Page 2 of 3) Tj ET
+endstream
+endobj
+8 0 obj
+<< /Type /Page /Parent 4 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> /Contents 7 0 R >>
+endobj
+9 0 obj
+<< /Length 1328 >>
+stream
+0.78 0.19 0.17 rg 42 752 528 3 re f
+0 0 0 rg
+BT /F2 13 Tf 42 730 Td (UPI MERCHANT & BUYER SETTLEMENT EXPORT - KAVERI AGRO FOODS) Tj ET
+BT /F2 10 Tf 42 710 Td (Settlement Rail: NPCI UPI / IMPS / NEFT | Period: Jul 2026 - Dec 2026) Tj ET
+0.85 0.85 0.85 RG 42 698 m 570 698 l S
+BT /F1 10 Tf 42 680 Td (CUSTOMER CONCENTRATION BREAKDOWN \(% OF TOTAL INFLOWS\)) Tj ET
+BT /F1 10 Tf 42 664 Td (   Top 1 Customer Share      : 16%) Tj ET
+BT /F1 10 Tf 42 648 Td (   Customer #2 Share         : 11.0%) Tj ET
+BT /F1 10 Tf 42 632 Td (   Customer #3 Share         : 9.0%) Tj ET
+BT /F1 10 Tf 42 616 Td (   Top 3 Customers Combined  : 36%) Tj ET
+BT /F1 10 Tf 42 600 Td (   Remaining Retail / Buyers : 64.0%) Tj ET
+0.85 0.85 0.85 RG 42 590 m 570 590 l S
+BT /F1 10 Tf 42 572 Td (DOCUMENT PACK SUMMARY) Tj ET
+BT /F1 10 Tf 42 556 Td (   Business Name             : Kaveri Agro Foods) Tj ET
+BT /F1 10 Tf 42 540 Td (   Sector / Location         : Food & Grain Trading | Nellore, Andhra Pradesh) Tj ET
+BT /F1 10 Tf 42 524 Td (   Distinct Document Types   : 3) Tj ET
+BT /F1 10 Tf 42 508 Td (   Declaration               : Fictional synthetic figures for EasyLoan AI demo verification.) Tj ET
+0.85 0.85 0.85 RG 42 54 m 570 54 l S
+0.35 0.35 0.35 rg BT /F1 9 Tf 42 38 Td (SYNTHETIC SAMPLE - EasyLoan AI Demo) Tj ET
+BT /F1 9 Tf 508 38 Td (Page 3 of 3) Tj ET
+endstream
+endobj
+10 0 obj
+<< /Type /Page /Parent 4 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> /Contents 9 0 R >>
+endobj
+xref
+0 11
+0000000000 65535 f 
+0000000009 00000 n 
+0000000079 00000 n 
+0000000154 00000 n 
+0000000203 00000 n 
+0000000273 00000 n 
+0000002265 00000 n 
+0000002401 00000 n 
+0000004095 00000 n 
+0000004231 00000 n 
+0000005611 00000 n 
+trailer
+<< /Size 11 /Root 3 0 R >>
+startxref
+5748
+%%EOF
