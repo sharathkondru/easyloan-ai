@@ -1072,6 +1072,41 @@ if (missing.length) process.exit(1);
             self.assertEqual(res["total_score"], sc)
             self.assertEqual(res["held"], held)
 
+    def test_iphone_mobile_compatibility(self) -> None:
+        """Verify iPhone/iOS viewport, safe-area, 16px anti-zoom, slide-over drawer, and unchanged scores."""
+        from demo_data import get_demo_by_id
+        from risk_engine import score_business
+
+        html = self.client.get("/").text
+        css = self.client.get("/static/styles.css").text
+        js = self.client.get("/static/app.js").text
+        icons = self.client.get("/static/icons.js").text
+
+        self.assertIn("viewport-fit=cover", html)
+        self.assertIn("apple-mobile-web-app-capable", html)
+        self.assertIn("100dvh", css)
+        self.assertIn("safe-area-inset-bottom", css)
+        self.assertIn("safe-area-inset-top", css)
+        self.assertIn("font-size: 16px !important;", css)
+        self.assertIn(".mobile-menu-btn", css)
+        self.assertIn(".sidebar.mobile-open", css)
+        self.assertIn("mobileMenuBtn", js)
+        self.assertIn("mobileSideBackdrop", js)
+        self.assertIn("'menu':", icons)
+
+        # Canonical demo scores untouched
+        expected = {
+            "sri-lakshmi-kirana": (88, False),
+            "ananya-textiles": (68, False),
+            "city-mobile-accessories": (64, False),
+            "ravi-traders": (41, False),
+            "quickdeals-wholesale": (62, True),
+        }
+        for did, (sc, held) in expected.items():
+            res = score_business(get_demo_by_id(did))
+            self.assertEqual(res["total_score"], sc)
+            self.assertEqual(res["held"], held)
+
 
 if __name__ == "__main__":
     unittest.main()

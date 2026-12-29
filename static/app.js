@@ -9,6 +9,7 @@
     subTab: 'overview',
     lang: (() => { try { return localStorage.getItem('easyloan_lang') || 'en'; } catch (_) { return 'en'; } })(),
     langMenuOpen: false,
+    mobileMenuOpen: false,
     search: '',
     health: null,
     publicStats: null,
@@ -444,6 +445,7 @@
     state.authNotice = '';
     state.authError = '';
     state.langMenuOpen = false;
+    state.mobileMenuOpen = false;
     state.search = '';
     state.cmdkOpen = false;
     state.cmdkQuery = '';
@@ -998,8 +1000,12 @@
 
     return `
       <div class="app-shell">
-        <aside class="sidebar" aria-label="Sidebar navigation">
-          <div style="padding:4px 8px;">${brandMark()}</div>
+        <div class="mobile-side-backdrop ${state.mobileMenuOpen ? 'open' : ''}" id="mobileSideBackdrop" aria-hidden="true"></div>
+        <aside class="sidebar ${state.mobileMenuOpen ? 'mobile-open' : ''}" aria-label="Sidebar navigation">
+          <div style="padding:4px 8px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            ${brandMark()}
+            <button type="button" class="icon-btn mobile-side-close" id="mobileSideCloseBtn" aria-label="Close menu">${ELIcon('x', 18)}</button>
+          </div>
           <div class="sidebar-profile" title="${esc(user.display_name)}">
             ${sidebarRoleBadgeHTML(role)}
             ${ELAvatar(avatarKey, 40, user.display_name, role === 'admin' ? 'admin' : (role === 'manager' ? 'manager' : 'applicant'), (appIdent && appIdent.photo_url) || user.photo_url || '')}
@@ -1016,6 +1022,7 @@
 
         <div class="main-col">
           <header class="topbar">
+            <button type="button" class="icon-btn mobile-menu-btn" id="mobileMenuBtn" aria-label="Open menu" aria-expanded="${state.mobileMenuOpen ? 'true' : 'false'}">${ELIcon('menu', 18)}</button>
             <div class="search-box">
               ${ELIcon('search', 16)}
               <input id="topbarSearch" type="search" value="${esc(state.search)}" placeholder="${esc(t('search_ph'))}" aria-label="Search" />
@@ -2645,6 +2652,21 @@
       langSelDirect.onchange = (e) => applyGlobalLanguage(e.target.value);
       langSelDirect.oninput = (e) => applyGlobalLanguage(e.target.value);
     }
+    const syncMobileDrawer = (open) => {
+      state.mobileMenuOpen = !!open;
+      const sb = document.querySelector('.sidebar');
+      const bd = document.getElementById('mobileSideBackdrop');
+      const mb = document.getElementById('mobileMenuBtn');
+      if (sb) sb.classList.toggle('mobile-open', state.mobileMenuOpen);
+      if (bd) bd.classList.toggle('open', state.mobileMenuOpen);
+      if (mb) mb.setAttribute('aria-expanded', state.mobileMenuOpen ? 'true' : 'false');
+    };
+    const mmBtn = document.getElementById('mobileMenuBtn');
+    if (mmBtn) mmBtn.onclick = (e) => { e.stopPropagation(); syncMobileDrawer(!state.mobileMenuOpen); };
+    const mmClose = document.getElementById('mobileSideCloseBtn');
+    if (mmClose) mmClose.onclick = () => syncMobileDrawer(false);
+    const mmBd = document.getElementById('mobileSideBackdrop');
+    if (mmBd) mmBd.onclick = () => syncMobileDrawer(false);
     const langTrigger = document.getElementById('langMenuTrigger');
     if (langTrigger) {
       langTrigger.onclick = (e) => {
@@ -3285,6 +3307,7 @@
       state.authNotice = '';
       state.authError = '';
       state.langMenuOpen = false;
+      state.mobileMenuOpen = false;
     }
     if (!anchor && (isMajorRoute || true)) window.scrollTo(0, 0);
     const useInstant = !!opts.instant || !pushHistory
@@ -3354,6 +3377,11 @@
     state.subTab = tab;
     state.avatarMenuOpen = false;
     state.notifOpen = false;
+    state.mobileMenuOpen = false;
+    const _sbClose = document.querySelector('.sidebar');
+    const _bdClose = document.getElementById('mobileSideBackdrop');
+    if (_sbClose) _sbClose.classList.remove('mobile-open');
+    if (_bdClose) _bdClose.classList.remove('open');
     const nextHash = `#${state.route}/${tab}`;
     if (window.history && window.location.hash !== nextHash && (state.route === 'owner' || state.route === 'manager' || state.route === 'admin')) {
       if (window.history.pushState) window.history.pushState(null, '', nextHash);
@@ -4723,6 +4751,11 @@
     if (tgt && (tgt.closest('#notifDropdown') || tgt.closest('#avatarDropdown') || tgt.closest('#notifBtn') || tgt.closest('#avatarMenuBtn') || tgt.closest('#langMenuPopover') || tgt.closest('#langMenuTrigger'))) return;
     state.avatarMenuOpen = false;
     state.notifOpen = false;
+    state.mobileMenuOpen = false;
+    const _sbClose = document.querySelector('.sidebar');
+    const _bdClose = document.getElementById('mobileSideBackdrop');
+    if (_sbClose) _sbClose.classList.remove('mobile-open');
+    if (_bdClose) _bdClose.classList.remove('open');
     state.langMenuOpen = false;
     const mEl = document.getElementById('avatarDropdown');
     const nEl = document.getElementById('notifDropdown');
@@ -4748,10 +4781,15 @@
         state.cmdkOpen = false;
         renderCmdK();
       }
-      if (state.avatarMenuOpen || state.notifOpen || state.langMenuOpen) {
+      if (state.avatarMenuOpen || state.notifOpen || state.langMenuOpen || state.mobileMenuOpen) {
         state.avatarMenuOpen = false;
         state.notifOpen = false;
         state.langMenuOpen = false;
+        state.mobileMenuOpen = false;
+        const _sb = document.querySelector('.sidebar');
+        const _bd = document.getElementById('mobileSideBackdrop');
+        if (_sb) _sb.classList.remove('mobile-open');
+        if (_bd) _bd.classList.remove('open');
         const mEl = document.getElementById('avatarDropdown');
         const nEl = document.getElementById('notifDropdown');
         const pEl = document.getElementById('langMenuPopover');
