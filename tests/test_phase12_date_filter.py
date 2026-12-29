@@ -1093,6 +1093,10 @@ if (missing.length) process.exit(1);
         self.assertIn("mobileMenuBtn", js)
         self.assertIn("mobileSideBackdrop", js)
         self.assertIn("'menu':", icons)
+        self.assertIn("#adminAppsResults table { min-width: 880px; }", css)
+        self.assertIn("#mqResults table { min-width: 820px; }", css)
+        self.assertIn(".decisions-table { min-width: 760px; }", css)
+        self.assertIn(".table-wrap th { white-space: nowrap;", css)
 
         # Canonical demo scores untouched
         expected = {
