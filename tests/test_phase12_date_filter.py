@@ -168,6 +168,50 @@ class TestPhase12DateFiltering(unittest.TestCase):
         for code in ("en", "hi", "te", "ta", "kn", "ml", "mr", "bn", "gu", "pa", "or", "as", "ur"):
             self.assertIn(f"{code}: {{ nav_help:", tr)
 
+    def test_phase11_27_reqa_parity_fixes(self) -> None:
+        # 1. Admin & Manager donuts match byte-for-byte + Indian Crore grouping
+        ahdr = self._login("admin@demo.easyloan.ai")
+        mhdr = self._login("manager@demo.easyloan.ai")
+        ao = self.client.get("/api/admin/overview?period=ytd", headers=ahdr).json()
+        ma = self.client.get("/api/manager/analytics?period=ytd", headers=mhdr).json()
+        self.assertEqual(ao["status_breakdown"], ma["status_breakdown"])
+        self.assertIn(",", ao["kpis"]["total_recommended_display"])
+        # 2. Synthetic inspect drawer score & date match the queue row exactly
+        q = self.client.get("/api/manager/queue?limit=25", headers=mhdr).json()
+        sc_row = next(r for r in q["applications"] if r["id"].startswith("sc-app-"))
+        det = self.client.get(f"/api/applications/{sc_row['id']}", headers=mhdr).json()
+        self.assertEqual(det["engine_output"]["total_score"], sc_row["score"])
+        self.assertEqual(det["submitted_at"][:10], sc_row["submitted_date"])
+        self.assertEqual(det["audit_trail"][0]["timestamp"][:10], sc_row["submitted_date"])
+        # 3. Ravi /api/score without explicit demo_id infers canonical checklist (49% / 2/7)
+        sr = self.client.post("/api/score", json={
+            "business_name": "Ravi Traders",
+            "months_analyzed": 6, "positive_cashflow_months": 3, "inflow_volatility_cv": 0.35,
+            "avg_monthly_inflow": 220000, "avg_monthly_outflow": 185000, "existing_monthly_emi": 25000,
+            "top_customer_share_pct": 48, "top_3_customers_share_pct": 78,
+            "cheque_bounces_6m": 4, "avg_monthly_balance": 28000,
+            "gst_sales_annual": 2600000, "bank_deposits_annual": 2280000,
+            "docs_submitted_count": 2, "pdf_tampering_flags": 0,
+        }).json()
+        self.assertEqual(sr["checklist"]["verified_count"], 2)
+        self.assertEqual(sr["checklist"]["readiness_pct"], 49)
+        # 4. Demo login canonical identities (no 'Demo Bank Manager' / 'Demo Business Owner')
+        do = self.client.post("/api/auth/demo", json={"role": "business_owner"}).json()["user"]
+        dm = self.client.post("/api/auth/demo", json={"role": "bank_manager"}).json()["user"]
+        self.assertEqual(do["display_name"], "Lakshmi Narayana Rao")
+        self.assertEqual(dm["display_name"], "Anitha Reddy")
+        # 5. Frontend parity assertions
+        js = self.client.get("/static/app.js").text
+        hp = self.client.get("/static/phase8_home.js").text
+        tr = self.client.get("/static/translations.js").text
+        self.assertIn("easyloan_lang", js)
+        self.assertIn("6m Inflow Total", js)
+        self.assertIn("DECLINED: 'Rejected'", js)
+        self.assertIn("gap: '6.7%'", hp)
+        self.assertIn("aria-label", hp)
+        self.assertIn("Search 1,00,000+", tr)
+        self.assertNotIn("Search 12,000+", tr)
+
 
 if __name__ == "__main__":
     unittest.main()

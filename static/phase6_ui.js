@@ -269,7 +269,7 @@
           <div class="bento-card spotlight-card bento-span-4 stagger-item" style="--stagger-i:3;">
             <div style="margin-bottom:10px;color:#007867;">${ELIcon('gauge', 24, 'anim-gauge')}</div>
             <h3 style="margin:0 0 6px;font-size:16px;">O(1) Analytics at 10K Scale</h3>
-            <p class="card-sub">Precomputed aggregate counters + server-side cursor pagination (25/page) serve 10,000 users &amp; 12,000 applications in milliseconds.</p>
+            <p class="card-sub">Instant portfolio search &amp; summary across 10,000 users &amp; 1,00,000+ applications (25 per page).</p>
           </div>
           <div class="bento-card spotlight-card bento-span-4 stagger-item" style="--stagger-i:4;">
             <div style="margin-bottom:10px;color:var(--accent);">${ELIcon('scan-line', 24)}</div>

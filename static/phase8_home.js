@@ -36,7 +36,7 @@
       offer: 'Rs 14.9 lakh',
       tenure: '36 months · 14% p.a.',
       emi: 'Rs 50,925/mo',
-      gap: '7%',
+      gap: '6.6%',
       docs: '100% ready',
       notes: {
         en: 'Good news! Your shop has steady monthly sales, clean banking habits, and comfortable room for repayment. You may qualify for up to Rs 14.9 lakh over 36 months with an estimated payment of Rs 50,925 per month.',
@@ -57,8 +57,8 @@
       offer: 'Rs 5.4 lakh',
       tenure: '24 months · 14% p.a.',
       emi: 'Rs 25,927/mo',
-      gap: '7%',
-      docs: '86% ready',
+      gap: '6.7%',
+      docs: '77% ready',
       notes: {
         en: 'Your textile shop shows healthy demand with a small dip during off-season months. A manageable offer of Rs 5.4 lakh over 24 months keeps your monthly instalment light while you build toward a higher limit.',
         te: 'మీ వస్త్ర దుకాణానికి మంచి గిరాకీ ఉంది. ఆఫ్-సీజన్ నెలలను దృష్టిలో ఉంచుకుని, 24 నెలలకు రూ. 5.4 లక్షల సురక్షిత ఆఫర్ మీ నెలవారీ వాయిదాను తేలికగా ఉంచుతుంది.',
@@ -78,7 +78,7 @@
       offer: 'HOLD',
       tenure: 'No offer while held',
       emi: 'Friendly check first',
-      gap: '44%',
+      gap: '43.6%',
       docs: 'Needs review',
       notes: {
         en: 'We paused your offer only to double-check a 44% gap between GST sales (Rs 55 lakh) and bank deposits (Rs 31 lakh). This is not blame — just share your cash bills or second bank account so the manager can review.',
@@ -159,6 +159,7 @@
         arc.previousElementSibling.setAttribute('stroke', s.held ? 'rgba(255,69,58,0.22)' : 'rgba(48,209,88,0.22)');
       }
       if (num) num.textContent = String(s.score);
+      if (arc && arc.parentElement) arc.parentElement.setAttribute('aria-label', `Score ${s.score} out of 100`);
       const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
       set('pgShopName', s.name);
       set('pgShopMeta', s.meta);
@@ -227,7 +228,7 @@
       <div class="sample-card stagger-item">
         <div class="demo-head">
           <strong class="demo-title">${esc(s.title)}</strong>
-          <span class="chip ${s.expected_status === 'HOLD' ? 'chip-red' : 'chip-green'}">${s.expected_score}/100</span>
+          <span class="chip ${s.expected_status === 'HOLD' || Number(s.expected_score) < 40 ? 'chip-red' : (Number(s.expected_score) >= 75 ? 'chip-green' : 'chip-amber')}">${s.expected_score}/100</span>
         </div>
         <div class="demo-sub">${esc(s.expected_offer)}</div>
         <div style="display:flex;gap:8px;margin-top:auto;padding-top:8px;">

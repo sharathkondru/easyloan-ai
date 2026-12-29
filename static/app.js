@@ -6,7 +6,7 @@
   const state = {
     route: 'landing',        // landing | login | owner | manager | admin
     subTab: 'overview',
-    lang: 'en',
+    lang: (() => { try { return localStorage.getItem('easyloan_lang') || 'en'; } catch (_) { return 'en'; } })(),
     search: '',
     health: null,
     authConfig: null,
@@ -287,7 +287,7 @@
       ADMIN_VIEWED: 'Admin Viewed',
       VERIFIED: 'Verified',
       MISSING: 'Missing',
-      DECLINED: 'Declined',
+      DECLINED: 'Rejected',
     };
     return map[s] || s.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
   }
@@ -359,6 +359,8 @@
   }
 
   function saveSession(token, user) {
+    abortInFlightSwitch();
+    clearToasts();
     state.token = token;
     state.user = user;
     state.ownerApps = [];
@@ -865,7 +867,7 @@
     const appsHTML = (res.applications || []).map((a) => `
       <button type="button" class="cmdk-item" data-cmdk-app="${esc(a.id)}">
         <div class="cell-person">${ELAvatar(a.id, 28, a.business_name)}<div><strong style="font-size:13px;">${esc(a.business_name)}</strong><div class="card-sub">${esc(a.city)} · ${esc(a.id)}</div></div></div>
-        <span class="chip ${a.status === 'HOLD' ? 'chip-red' : 'chip-green'}">${a.score}/100</span>
+        <span class="chip ${scoreChipClass(a.score, a.status === 'HOLD')}">${a.score}/100</span>
       </button>`).join('');
     const ownersHTML = (res.owners || []).map((o) => `
       <button type="button" class="cmdk-item" data-cmdk-nav="admin/owners">
@@ -1298,7 +1300,7 @@
       : '';
 
     const ownerBars = (oa && oa.monthly_cashflow && P7)
-      ? P7.dualGroupedBarsHTML(oa.monthly_cashflow, 'inflow', 'Monthly Inflow', '#007867', 'outflow', 'Monthly Outflow', '#FFAB00', fmtINR)
+      ? P7.dualGroupedBarsHTML(oa.monthly_cashflow, 'inflow', '6m Inflow Total', '#007867', 'outflow', '6m Outflow Total', '#FFAB00', fmtINR)
       : '';
 
     const ownerPeerBars = (oa && oa.factor_vs_peer && P7)
@@ -1364,7 +1366,11 @@
             </div>
             <div style="display:flex;justify-content:space-between;align-items:center;">
               <span class="chip chip-green">${esc(nxt.potential_gain)}</span>
-              <span class="chip">${state.user && state.user.gstin_masked ? 'GSTIN: ' + esc(state.user.gstin_masked) : 'IDs Masked'}</span>
+              <span class="chip">${(() => {
+                const gItem = res && res.checklist && res.checklist.items ? res.checklist.items.find((x) => x.id === 'gst_registration') : null;
+                const gVal = gItem && gItem.masked_id && gItem.masked_id !== '—' ? gItem.masked_id : (state.user && state.user.gstin_masked ? state.user.gstin_masked : '');
+                return gVal ? 'GSTIN: ' + esc(fmtMasked(gVal)) : 'IDs Masked';
+              })()}</span>
             </div>
           </div>
         </div>
@@ -1473,7 +1479,7 @@
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
             <div class="segmented">
               <button type="button" class="${state.memoTab === 'owner' ? 'active' : ''}" data-memo-tab="owner">${esc(t('tab_owner'))}</button>
-              <button type="button" class="${state.memoTab === 'officer' ? 'active' : ''}" data-memo-tab="officer">${esc(t('tab_officer'))}</button>
+              <button type="button" class="${state.memoTab === 'officer' ? 'active' : ''}" data-memo-tab="officer">${esc(t('tab_officer'))}${state.lang !== 'en' ? ' (EN)' : ''}</button>
             </div>
             <div class="segmented">${quickLangs}</div>
             <button type="button" class="btn btn-outline btn-sm" id="regenMemoBtn">${ELIcon('refresh-cw', 13)}${esc(t('btn_regen'))}</button>
@@ -1565,7 +1571,7 @@
   function renderOwnerSamples() {
     const cards = state.samples.map((s) => `
       <div class="sample-card">
-        <div class="demo-head"><strong class="demo-title">${esc(s.title)}</strong><span class="chip ${s.expected_status === 'HOLD' ? 'chip-red' : 'chip-green'}">${s.expected_score}/100</span></div>
+        <div class="demo-head"><strong class="demo-title">${esc(s.title)}</strong><span class="chip ${scoreChipClass(s.expected_score, s.expected_status === 'HOLD')}">${s.expected_score}/100</span></div>
         <div class="demo-sub">${esc(s.filename)} · ${esc(s.expected_offer)}</div>
         <div style="display:flex;gap:8px;margin-top:auto;padding-top:6px;">
           <a class="btn btn-outline btn-sm" href="${esc(s.download_url)}" download="${esc(s.filename)}">${ELIcon('download', 14)}${esc(t('btn_download'))}</a>
@@ -1869,19 +1875,35 @@
   }
 
   function renderSettings(role) {
-    const h = state.health || {};
-    const p = h.persistence || {};
+    const appIdent = role === 'owner' ? resolveActiveApplicantIdentity() : null;
+    const displayName = (role === 'owner' && appIdent)
+      ? appIdent.owner_name
+      : ((state.user && state.user.display_name) || (role === 'admin' ? 'Vikramaditya Sharma' : (role === 'manager' ? 'Anitha Reddy' : 'Lakshmi Narayana Rao')));
+    const avatarKey = (role === 'owner' && appIdent) ? appIdent.id : ((state.user && state.user.uid) || role);
+    const roleLabel = role === 'admin' ? 'Admin' : (role === 'manager' ? 'Bank Manager' : 'Business Applicant');
+    const subIdent = (role === 'owner' && appIdent)
+      ? `${appIdent.business_name} · Role: ${roleLabel}`
+      : `${(state.user && state.user.email) || ''} · Role: ${roleLabel}`;
+    // Match exact masked GSTIN/Udyam from active checklist so Overview, Documents, and Settings never diverge
+    let gstMasked = (state.user && state.user.gstin_masked) || '';
+    let udyamMasked = (state.user && state.user.udyam_masked) || '';
+    if (role === 'owner' && state.currentResult && state.currentResult.checklist && state.currentResult.checklist.items) {
+      const gItem = state.currentResult.checklist.items.find((x) => x.id === 'gst_registration');
+      const uItem = state.currentResult.checklist.items.find((x) => x.id === 'udyam');
+      gstMasked = gItem && gItem.masked_id && gItem.masked_id !== '—' ? gItem.masked_id : '';
+      udyamMasked = uItem && uItem.masked_id && uItem.masked_id !== '—' ? uItem.masked_id : '';
+    }
     return `
       <div class="page-head"><div><h1>${esc(t('settings_title'))}</h1><p>${esc(t('settings_sub'))}</p></div></div>
       <div class="grid-2">
         <div class="card">
           <div class="card-head"><h2 class="card-title">${ELIcon('settings', 18)}Account &amp; Role Verification</h2></div>
           <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;">
-            ${ELAvatar((state.user && state.user.uid) || role, 52, 'User')}
+            ${ELAvatar(avatarKey, 52, displayName)}
             <div>
-              <strong>${esc((state.user && state.user.display_name) || 'Demo User')}</strong>
-              <div class="card-sub">${esc((state.user && state.user.email) || '')} · Role: ${esc(role)}</div>
-              ${state.user && state.user.gstin_masked ? `<div class="card-sub masked-id">GSTIN: ${esc(state.user.gstin_masked)} · Udyam: ${esc(state.user.udyam_masked || '—')}</div>` : ''}
+              <strong>${esc(displayName)}</strong>
+              <div class="card-sub">${esc(subIdent)}</div>
+              ${(gstMasked || udyamMasked) ? `<div class="card-sub masked-id">GSTIN: ${esc(fmtMasked(gstMasked))} · Udyam: ${esc(fmtMasked(udyamMasked))}</div>` : ''}
             </div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -2233,6 +2255,7 @@
         const fromLangsTab = state.subTab === 'languages';
         if (state.lang === nextLang && !fromLangsTab) return;
         state.lang = nextLang;
+        try { localStorage.setItem('easyloan_lang', state.lang); } catch (_) {}
         const meta = (window.EASYLOAN_LANGUAGES || []).find((l) => l.code === state.lang) || { dir: 'ltr', native: state.lang };
         document.documentElement.lang = state.lang;
         document.documentElement.dir = meta.dir || 'ltr';
@@ -2272,6 +2295,7 @@
     const langSel = document.getElementById('globalLangSelect');
     if (langSel) langSel.onchange = async () => {
       state.lang = langSel.value;
+      try { localStorage.setItem('easyloan_lang', state.lang); } catch (_) {}
       state.langSpin = true;
       render();
       setTimeout(() => { state.langSpin = false; }, 450);
@@ -2678,6 +2702,8 @@
   }
 
   async function demoSignIn(role) {
+    abortInFlightSwitch();
+    clearToasts();
     const r = await fetch('/api/auth/demo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ role }) });
     const data = await r.json();
     saveSession(data.token, data.user);
@@ -2687,6 +2713,8 @@
   }
 
   async function loginSeeded(email) {
+    abortInFlightSwitch();
+    clearToasts();
     const r = await fetch('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ identifier: email, password: 'demo1234' }) });
     const data = await r.json();
     if (!r.ok) { toast(data.detail || 'Seeded login failed', true); return; }

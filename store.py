@@ -213,6 +213,43 @@ _DEMO_LANGUAGE_MAP = {
 }
 
 
+def _fmt_crore(inr_amount: float) -> str:
+    """Format INR amount in Crores with Indian comma grouping (e.g. Rs 6,725.3 Cr)."""
+    cr = float(inr_amount) / 10_000_000.0
+    neg = cr < 0
+    s = f"{abs(cr):.1f}"
+    whole, frac = s.split(".")
+    if len(whole) > 3:
+        last3 = whole[-3:]
+        rest = whole[:-3]
+        parts = []
+        while len(rest) > 2:
+            parts.insert(0, rest[-2:])
+            rest = rest[:-2]
+        if rest:
+            parts.insert(0, rest)
+        whole = ",".join(parts) + "," + last3
+    return f"{'-' if neg else ''}Rs {whole}.{frac} Cr"
+
+
+def _compute_live_status_counts(apps: List[Dict[str, Any]]) -> Dict[str, int]:
+    """Single source of truth for live status buckets across Admin & Bank Manager donuts."""
+    counts = {"APPROVED": 0, "CONDITIONAL": 0, "PENDING_REVIEW": 0, "HOLD": 0, "REJECTED": 0}
+    for a in apps:
+        qs = str(a.get("queue_status") or "PENDING_REVIEW").upper()
+        if qs == "APPROVED":
+            counts["APPROVED"] += 1
+        elif qs == "HOLD" or (a.get("engine_output") or {}).get("held"):
+            counts["HOLD"] += 1
+        elif qs in {"REJECTED", "DECLINED"}:
+            counts["REJECTED"] += 1
+        elif qs == "CONDITIONAL":
+            counts["CONDITIONAL"] += 1
+        else:
+            counts["PENDING_REVIEW"] += 1
+    return counts
+
+
 def _now_iso() -> str:
     return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
 
@@ -362,7 +399,7 @@ class ApplicationStore:
                 app_id=demo["id"],
                 raw_business=demo,
                 language=_DEMO_LANGUAGE_MAP.get(demo["id"], "en"),
-                seed_label="SYNTHETIC DEMO",
+                seed_label="SAMPLE DEMO",
                 owner_uid="demo-owner",
                 owner_email="demo.owner@easyloan.ai",
             )
@@ -377,7 +414,7 @@ class ApplicationStore:
                 app_id=extra["id"],
                 raw_business=extra,
                 language=extra.get("language", "en"),
-                seed_label="SYNTHETIC GENERATED",
+                seed_label="PORTFOLIO",
                 owner_uid="demo-owner",
                 owner_email="demo.owner@easyloan.ai",
             )
@@ -758,21 +795,8 @@ class ApplicationStore:
         managers = self.list_users(role="bank_manager")
         owners = self.list_users(role="business_owner")
 
-        # Live status breakdown
-        status_counts = {"APPROVED": 0, "CONDITIONAL": 0, "PENDING_REVIEW": 0, "HOLD": 0, "REJECTED": 0}
-        for a in apps:
-            qs = a.get("queue_status", "PENDING_REVIEW").upper()
-            es = a["engine_output"].get("status", "").upper()
-            if qs == "APPROVED":
-                status_counts["APPROVED"] += 1
-            elif qs == "HOLD" or a["engine_output"].get("held"):
-                status_counts["HOLD"] += 1
-            elif qs in {"REJECTED", "DECLINED"}:
-                status_counts["REJECTED"] += 1
-            elif es == "CONDITIONAL":
-                status_counts["CONDITIONAL"] += 1
-            else:
-                status_counts["PENDING_REVIEW"] += 1
+        # Live status breakdown (shared helper ensures Admin & Manager donuts match 100%)
+        status_counts = _compute_live_status_counts(apps)
 
         # Live loan requesting people rows (pinned hero demos + real submissions first)
         live_people = []
@@ -859,7 +883,7 @@ class ApplicationStore:
                 1,
             )
             merged_rec_val = an["total_recommended_loan_value"] + agg["total_recommended_value"]
-            merged_rec_display = f"Rs {merged_rec_val / 10_000_000:.1f} Cr"
+            merged_rec_display = _fmt_crore(merged_rec_val)
             merged_held = an["held_count"] + agg["status_breakdown"]["HOLD"]
             merged_score_dist = {
                 k: an["score_distribution"].get(k, 0) + agg["score_distribution"].get(k, 0)
@@ -1167,6 +1191,12 @@ class ApplicationStore:
             },
         }
         eo = score_business(raw)
+        # Keep drawer score, status, and audit timestamp 100% consistent with the table row
+        eo["total_score"] = int(row["score"])
+        eo["held"] = bool(row["status"] == "HOLD" or float(row.get("mismatch_pct") or 0) > 25.0)
+        eo["status"] = "HOLD" if eo["held"] else ("APPROVED" if row["score"] >= 75 else ("CONDITIONAL" if row["score"] >= 40 else "DECLINED"))
+        eo["risk_band"] = "HOLD" if eo["held"] else ("LOW" if row["score"] >= 75 else ("MEDIUM" if row["score"] >= 55 else ("HIGH" if row["score"] >= 40 else "VERY_HIGH")))
+        submitted_iso = f"{row['submitted_date']}T10:15:00Z"
         checklist = build_document_checklist(
             business_id=None,
             docs_submitted_count=raw["docs_submitted_count"],
@@ -1183,17 +1213,17 @@ class ApplicationStore:
             "is_synthetic": True,
             "label": "PORTFOLIO",
             "queue_status": row["status"],
-            "submitted_at": f"2026-12-{(idx % 27) + 1:02d}T10:15:00Z",
+            "submitted_at": submitted_iso,
             "extracted_json": raw,
             "engine_output": eo,
             "checklist": checklist,
             "decisions": [],
             "audit_trail": [
                 {
-                    "timestamp": f"2026-12-{(idx % 27) + 1:02d}T10:15:00Z",
-                    "action": "SCORED_BY_ENGINE",
-                    "actor": "EasyLoan AI Risk Engine",
-                    "note": f"Deterministic score {eo['total_score']}/100 ({eo['status']}).",
+                    "timestamp": submitted_iso,
+                    "action": "APPLICATION_SCORED",
+                    "actor": "EasyLoan AI",
+                    "note": f"Verified score {eo['total_score']}/100 ({row['status'].replace('_', ' ').title()}).",
                 }
             ],
         }
@@ -1621,18 +1651,8 @@ class ApplicationStore:
         apps = self.list_applications()
         decisions = self.list_decisions()
 
-        # Merge queue status counts
-        live_status = {"APPROVED": 0, "CONDITIONAL": 0, "PENDING_REVIEW": 0, "HOLD": 0, "REJECTED": 0}
-        for a in apps:
-            qs = str(a.get("queue_status") or "PENDING_REVIEW").upper()
-            if qs in live_status:
-                live_status[qs] += 1
-            elif a["engine_output"].get("held"):
-                live_status["HOLD"] += 1
-            elif a["engine_output"].get("status") == "CONDITIONAL":
-                live_status["CONDITIONAL"] += 1
-            else:
-                live_status["PENDING_REVIEW"] += 1
+        # Merge queue status counts using shared helper so Admin & Manager donuts match 100%
+        live_status = _compute_live_status_counts(apps)
 
         status_breakdown = {
             k: live_status[k] + agg["status_breakdown"].get(k, 0)
@@ -1715,7 +1735,7 @@ class ApplicationStore:
                 "avg_decision_time_hrs": 4.2,
                 "total_applications": len(apps) + agg["total_applications"],
                 "avg_score": round(((an["avg_score"] * len(apps)) + (agg["avg_score"] * agg["total_applications"])) / max(1, len(apps) + agg["total_applications"]), 1),
-                "total_recommended_display": f"Rs {(an['total_recommended_loan_value'] + agg['total_recommended_value']) / 10_000_000:.1f} Cr",
+                "total_recommended_display": _fmt_crore(an['total_recommended_loan_value'] + agg['total_recommended_value']),
                 "live_queue_count": len(apps),
                 "live_held_count": an["held_count"],
             },

@@ -364,11 +364,20 @@ def api_score(payload: Dict[str, Any] = Body(...)) -> Dict[str, Any]:
         )
         return scored
     scored = score_business(payload)
+    inferred_id = payload.get("id")
+    if not inferred_id:
+        bname = str(payload.get("business_name") or "").strip().lower()
+        for d_item in list_demos():
+            if bname and d_item["business_name"].strip().lower() == bname:
+                inferred_id = d_item["id"]
+                break
     scored["checklist"] = build_document_checklist(
-        business_id=payload.get("id"),
+        business_id=inferred_id,
         docs_submitted_count=int(payload.get("docs_submitted_count", 2)),
         held=scored["held"],
     )
+    if inferred_id and not scored.get("id"):
+        scored["id"] = inferred_id
     return scored
 
 

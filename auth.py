@@ -330,9 +330,9 @@ def login_demo(role: str, app_store: ApplicationStore) -> Dict[str, Any]:
 
     seed_verification_accounts(app_store)
     if norm_role == "business_owner":
-        uid, email, display_name = "demo-owner", "demo.owner@easyloan.ai", "Demo Business Owner"
+        uid, email, display_name = "demo-owner", "owner@demo.easyloan.ai", "Lakshmi Narayana Rao"
     elif norm_role == "bank_manager":
-        uid, email, display_name = "demo-manager", "demo.manager@easyloan.ai", "Demo Bank Manager"
+        uid, email, display_name = "demo-manager", "manager@demo.easyloan.ai", "Anitha Reddy"
     else:
         uid, email, display_name = "seeded-admin", "admin@demo.easyloan.ai", "Vikramaditya Sharma"
 

@@ -137,7 +137,7 @@ window.EASYLOAN_I18N = {
     tab_signin: "Sign In",
     tab_signup: "Create Account",
     forgot_pw: "Forgot password?",
-    demo_accounts_lbl: "SYNTHETIC DEMO ACCOUNTS (1-Click Fill)",
+    demo_accounts_lbl: "Sample Demo Accounts (1-Click Fill)",
     btn_fill_login: "Fill & Sign In",
     admin_no_signup: "Super Admin uses email + password sign-in only (no public signup).",
     err_required: "Please fill in all required fields.",
@@ -266,7 +266,7 @@ window.EASYLOAN_I18N = {
       err_too_many_files: "Maximum 5 files allowed per upload.",
       err_rate_limit: "Too many requests. Please wait a moment and try again.",
       btn_print_memo: "Print / Save PDF",
-      cmdk_placeholder: "Search 12,000+ applications, owners, or 25 partner banks...",
+      cmdk_placeholder: "Search 1,00,000+ applications, owners, or 25 partner banks...",
       not_found_title: "Page Not Found (404)",
       not_found_desc: "The workspace route you requested does not exist. Return to EasyLoan AI Home or your dashboard."
     },

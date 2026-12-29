@@ -338,7 +338,7 @@ def build_scale_dataset() -> Dict[str, Any]:
                 "month": _MONTHS_12[m_idx],
                 "submitted_date": _submitted_date,
                 "is_synthetic": True,
-                "label": "SYNTHETIC 10K",
+                "label": "PORTFOLIO",
             }
         )
 
