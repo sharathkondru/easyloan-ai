@@ -1211,16 +1211,53 @@
   }
 
   function renderAdminLanguages() {
-    const counts = (state.analytics && state.analytics.language_counts) || {};
-    const cards = (window.EASYLOAN_LANGUAGES || []).map((l) => `
-      <div class="sample-card">
-        <div class="demo-head"><strong>${esc(l.native)}</strong><span class="chip">${esc(l.code.toUpperCase())}${l.dir === 'rtl' ? ' · RTL' : ''}</span></div>
-        <div class="card-sub">${counts[l.code] || 0} application(s) · Latin digits 0-9</div>
-        <button type="button" class="btn btn-outline btn-sm" data-quick-lang="${l.code}">Preview UI in ${esc(l.native)}</button>
-      </div>`).join('');
+    const counts = (state.adminOverview && state.adminOverview.language_counts)
+      || (state.analytics && state.analytics.language_counts)
+      || {};
+    const monuments = window.ELLangMonuments || {};
+    const cards = (window.EASYLOAN_LANGUAGES || []).map((l) => {
+      const m = monuments[l.code] || {
+        englishName: l.code.toUpperCase(),
+        region: 'India',
+        monument: 'Heritage',
+        bgFrom: '#F7F5F2',
+        bgTo: '#EFECE6',
+        border: '#E5E0D8',
+        ink: '#2B1B20',
+        accent: '#C7302B',
+        pattern: 'dots',
+        svg: '',
+      };
+      const patClass = `lang-pat-${m.pattern || 'dots'}`;
+      const appCount = Number(counts[l.code] || 0).toLocaleString('en-IN');
+      return `
+        <article class="lang-monument-card" style="--lm-bg1:${m.bgFrom};--lm-bg2:${m.bgTo};--lm-border:${m.border};--lm-ink:${m.ink};--lm-accent:${m.accent};">
+          <div class="lang-pat ${patClass}" aria-hidden="true"></div>
+          <div class="lang-monument-art" aria-hidden="true">${m.svg || ''}</div>
+          <div class="lang-monument-top">
+            <div>
+              <div class="lang-native">${esc(l.native)}</div>
+              <div class="lang-en">${esc(m.englishName)}</div>
+            </div>
+            <span class="lang-code-pill">${esc(l.code.toUpperCase())}${l.dir === 'rtl' ? ' · RTL' : ''}</span>
+          </div>
+          <div class="lang-monument-mid">
+            <div class="lang-place">${esc(m.region)} · ${esc(m.monument)}</div>
+            <div class="lang-count">${esc(appCount)} application(s) · Latin digits 0-9</div>
+          </div>
+          <div class="lang-monument-foot">
+            <button type="button" class="btn btn-sm lang-preview-btn" data-quick-lang="${esc(l.code)}">Preview UI in ${esc(l.native)}</button>
+          </div>
+        </article>`;
+    }).join('');
     return `
-      <div class="page-head"><div><h1>13 Indian Languages</h1><p>Full UI translation + EasyLoan AI vernacular owner memos with Urdu RTL</p></div></div>
-      <div class="sample-3">${cards}</div>`;
+      <div class="page-head">
+        <div>
+          <h1>13 Indian Languages</h1>
+          <p>Regional Indian heritage cards with full UI translation, vernacular applicant summaries, and Urdu RTL support</p>
+        </div>
+      </div>
+      <div class="lang-monument-grid">${cards}</div>`;
   }
 
   // ==================== 4. OWNER DASHBOARD (UPGRADED TO ADDENDUM POSITIONS) ====================
@@ -2146,6 +2183,13 @@
 
     if (state.route === 'landing') {
       root.innerHTML = renderLanding();
+    } else if (state.route === 'info') {
+      root.innerHTML = window.ELPhase8.renderInfoPage({
+        page: state.subTab || 'terms',
+        t,
+        brandMark,
+        langPickerHTML,
+      });
     } else if (state.route === 'login') {
       root.innerHTML = renderLogin();
     } else if (state.route === '404') {
@@ -2226,6 +2270,26 @@
 
   function bindEvents() {
     document.querySelectorAll('[data-nav]').forEach((el) => { el.onclick = () => navigate(el.dataset.nav); });
+    document.querySelectorAll('[data-info]').forEach((el) => {
+      el.onclick = (e) => {
+        e.preventDefault();
+        navigate('info', el.dataset.info, { pushHistory: true });
+      };
+    });
+    document.querySelectorAll('[data-anchor]').forEach((el) => {
+      el.onclick = (e) => {
+        e.preventDefault();
+        const anchor = el.dataset.anchor;
+        if (state.route === 'landing') {
+          scrollToLandingSection(anchor);
+          if (window.history && window.history.pushState && window.location.hash !== `#${anchor}`) {
+            window.history.pushState(null, '', `#${anchor}`);
+          }
+        } else {
+          navigate('landing', '', { pushHistory: true, anchor });
+        }
+      };
+    });
     document.querySelectorAll('[data-demo]').forEach((el) => { el.onclick = () => demoSignIn(el.dataset.demo); });
     document.querySelectorAll('[data-seeded-login]').forEach((el) => { el.onclick = () => loginSeeded(el.dataset.seededLogin); });
     document.querySelectorAll('[data-subtab]').forEach((el) => {
@@ -2698,6 +2762,13 @@
   }
 
   // ==================== ACTIONS ====================
+  function scrollToLandingSection(anchor) {
+    const el = document.getElementById(anchor);
+    if (!el) return;
+    const top = Math.max(0, el.getBoundingClientRect().top + window.scrollY - 76);
+    window.scrollTo({ top, behavior: 'smooth' });
+  }
+
   function runWithViewTransition(fn) {
     const reduced = window.ELPhase6 && window.ELPhase6.prefersReducedMotion();
     if (!reduced && document.startViewTransition) {
@@ -2722,13 +2793,15 @@
     return { route, sub };
   }
 
-  async function navigate(route, sub) {
+  async function navigate(route, sub, opts = {}) {
     const guarded = enforceRouteAccess(route, sub);
     route = guarded.route;
     sub = guarded.sub;
+    const pushHistory = opts.pushHistory !== false;
+    const anchor = opts.anchor || '';
     const isMajorRoute = state.route !== route;
     clearToasts();
-    if (isMajorRoute || true) window.scrollTo(0, 0);
+    if (!anchor && (isMajorRoute || true)) window.scrollTo(0, 0);
     runWithViewTransition(() => {
       state.route = route;
       state.avatarMenuOpen = false;
@@ -2738,13 +2811,22 @@
       else if (route === 'owner') state.subTab = 'overview';
       else if (route === 'manager') state.subTab = 'analytics';
       else if (route === 'admin') state.subTab = 'analytics';
-      const targetHash = (route === 'landing') ? '#landing'
+      else if (route === 'info') state.subTab = 'terms';
+      const targetHash = (route === 'landing') ? (anchor ? `#${anchor}` : '#landing')
+        : (route === 'info') ? `#${state.subTab || 'terms'}`
         : (route === 'login') ? '#login'
         : `#${route}/${state.subTab}`;
-      if (window.history && window.history.replaceState) {
-        window.history.replaceState(null, '', targetHash);
+      if (window.history && window.location.hash !== targetHash) {
+        if (pushHistory && window.history.pushState) {
+          window.history.pushState(null, '', targetHash);
+        } else if (window.history.replaceState) {
+          window.history.replaceState(null, '', targetHash);
+        }
       }
       render();
+      if (route === 'landing' && anchor) {
+        requestAnimationFrame(() => scrollToLandingSection(anchor));
+      }
     });
     if (route === 'owner') {
       if (!state.currentResult && state.demos.length) await selectDemo(state.demos[0].id);
@@ -2765,8 +2847,10 @@
     state.subTab = tab;
     state.avatarMenuOpen = false;
     state.notifOpen = false;
-    if (window.history && window.history.replaceState && (state.route === 'owner' || state.route === 'manager' || state.route === 'admin')) {
-      window.history.replaceState(null, '', `#${state.route}/${tab}`);
+    const nextHash = `#${state.route}/${tab}`;
+    if (window.history && window.location.hash !== nextHash && (state.route === 'owner' || state.route === 'manager' || state.route === 'admin')) {
+      if (window.history.pushState) window.history.pushState(null, '', nextHash);
+      else if (window.history.replaceState) window.history.replaceState(null, '', nextHash);
     }
     const html = state.route === 'owner' ? renderOwnerBody()
       : (state.route === 'manager' ? renderManagerBody()
@@ -3903,15 +3987,20 @@
     }
   });
 
+  const LANDING_ANCHORS = new Set(['how-it-works', 'homePlayground', 'samples', 'faq']);
+  const INFO_PAGES = new Set(['terms', 'privacy', 'how-to-use', 'fair-terms']);
+
   function parseHashRoute() {
     const hash = (window.location.hash || '').replace(/^#/, '');
-    if (hash === 'login') return { route: 'login', sub: '' };
-    if (hash === 'owner' || hash.startsWith('owner/')) return { route: 'owner', sub: hash.split('/')[1] || 'overview' };
-    if (hash === 'manager' || hash.startsWith('manager/')) return { route: 'manager', sub: hash.split('/')[1] || 'analytics' };
-    if (hash === 'admin/tables') return { route: 'admin', sub: 'applications' };
-    if (hash === 'admin' || hash.startsWith('admin/')) return { route: 'admin', sub: hash.split('/')[1] || 'analytics' };
-    if (hash && hash !== 'landing') return { route: '404', sub: '' };
-    return { route: 'landing', sub: '' };
+    if (!hash || hash === 'landing') return { route: 'landing', sub: '', anchor: '' };
+    if (LANDING_ANCHORS.has(hash)) return { route: 'landing', sub: '', anchor: hash };
+    if (INFO_PAGES.has(hash)) return { route: 'info', sub: hash, anchor: '' };
+    if (hash === 'login') return { route: 'login', sub: '', anchor: '' };
+    if (hash === 'owner' || hash.startsWith('owner/')) return { route: 'owner', sub: hash.split('/')[1] || 'overview', anchor: '' };
+    if (hash === 'manager' || hash.startsWith('manager/')) return { route: 'manager', sub: hash.split('/')[1] || 'analytics', anchor: '' };
+    if (hash === 'admin/tables') return { route: 'admin', sub: 'applications', anchor: '' };
+    if (hash === 'admin' || hash.startsWith('admin/')) return { route: 'admin', sub: hash.split('/')[1] || 'analytics', anchor: '' };
+    return { route: '404', sub: '', anchor: '' };
   }
 
   async function boot() {
@@ -3920,7 +4009,10 @@
     const guarded = enforceRouteAccess(initial.route, initial.sub);
     state.route = guarded.route;
     if (guarded.sub) state.subTab = guarded.sub;
-    const targetHash = state.route === 'landing' ? '#landing' : (state.route === 'login' ? '#login' : (state.route === '404' ? window.location.hash : `#${state.route}/${state.subTab}`));
+    const targetHash = state.route === 'landing' ? (initial.anchor ? `#${initial.anchor}` : '#landing')
+      : (state.route === 'info' ? `#${state.subTab || 'terms'}`
+      : (state.route === 'login' ? '#login'
+      : (state.route === '404' ? window.location.hash : `#${state.route}/${state.subTab}`)));
     if (window.history && window.history.replaceState && targetHash && state.route !== '404') {
       window.history.replaceState(null, '', targetHash);
     }
@@ -3937,17 +4029,25 @@
     if (anR.ok) state.analytics = await anR.json();
 
     if (state.route === 'owner' || state.route === 'manager' || state.route === 'admin') {
-      await navigate(state.route, state.subTab);
+      await navigate(state.route, state.subTab, { pushHistory: false });
+    } else if (state.route === 'landing' && initial.anchor) {
+      await navigate('landing', '', { pushHistory: false, anchor: initial.anchor });
     } else {
       render();
     }
-    window.addEventListener('hashchange', () => {
+    const handleHistoryNav = () => {
       const target = parseHashRoute();
       const g = enforceRouteAccess(target.route, target.sub);
-      if (g.route !== state.route || (g.sub && g.sub !== state.subTab)) {
-        navigate(g.route, g.sub);
+      if (g.route === 'landing' && target.anchor && state.route === 'landing') {
+        scrollToLandingSection(target.anchor);
+        return;
       }
-    });
+      if (g.route !== state.route || (g.sub && g.sub !== state.subTab) || (g.route === 'landing' && target.anchor)) {
+        navigate(g.route, g.sub, { pushHistory: false, anchor: target.anchor || '' });
+      }
+    };
+    window.addEventListener('hashchange', handleHistoryNav);
+    window.addEventListener('popstate', handleHistoryNav);
   }
 
   boot();

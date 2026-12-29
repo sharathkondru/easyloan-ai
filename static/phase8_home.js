@@ -252,10 +252,10 @@
         <div class="pub-header-inner">
           ${brandMark()}
           <nav class="pub-nav-links" aria-label="Page sections">
-            <a href="#how-it-works">How It Works</a>
-            <a href="#homePlayground">Live Preview</a>
-            <a href="#samples">Sample Packs</a>
-            <a href="#faq">FAQ</a>
+            <a href="#how-it-works" data-anchor="how-it-works">How It Works</a>
+            <a href="#homePlayground" data-anchor="homePlayground">Live Preview</a>
+            <a href="#samples" data-anchor="samples">Sample Packs</a>
+            <a href="#faq" data-anchor="faq">FAQ</a>
           </nav>
           <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
             ${langPickerHTML()}
@@ -501,11 +501,11 @@
             <div class="pub-footer-spacer" aria-hidden="true"></div>
             <div class="pub-footer-col">
               <h4>Product</h4>
-              <a href="#how-it-works">How It Works</a>
-              <a href="#homePlayground">Live Preview</a>
-              <a href="#samples">Sample Packs</a>
-              <a href="#homePlayground">13 Indian Languages</a>
-              <a href="#how-it-works">Safe Monthly Payments</a>
+              <a href="#how-it-works" data-anchor="how-it-works">How It Works</a>
+              <a href="#homePlayground" data-anchor="homePlayground">Live Preview</a>
+              <a href="#samples" data-anchor="samples">Sample Packs</a>
+              <a href="#how-to-use" data-info="how-to-use">How to Use EasyLoan AI</a>
+              <a href="#homePlayground" data-anchor="homePlayground">13 Indian Languages</a>
             </div>
             <div class="pub-footer-col">
               <h4>Portals</h4>
@@ -515,24 +515,220 @@
               <button type="button" class="link-btn" data-nav="login">${esc(t('btn_signin'))}</button>
             </div>
             <div class="pub-footer-col">
-              <h4>Resources</h4>
-              <a href="#faq">Frequently Asked Questions</a>
-              <a href="#faq">Privacy &amp; ID Masking</a>
-              <a href="#how-it-works">SIDBI &amp; Crisil Report</a>
-              <a href="#faq">Fair Terms Guide</a>
+              <h4>Legal &amp; Resources</h4>
+              <a href="#faq" data-anchor="faq">Frequently Asked Questions</a>
+              <a href="#terms" data-info="terms">Terms &amp; Conditions</a>
+              <a href="#privacy" data-info="privacy">Privacy &amp; ID Masking Policy</a>
+              <a href="#fair-terms" data-info="fair-terms">Fair Lending &amp; 14% p.a. Guide</a>
             </div>
           </div>
         </div>
-        <div class="pub-footer-wordmark-wrap" aria-label="EasyLoan AI">
+        <div class="pub-footer-wordmark-wrap" aria-label="EasyLoanAI">
           <div class="pub-footer-wordmark" aria-hidden="true">
-            <span class="wf-main">EasyLoan</span><span class="wf-space">&nbsp;</span><span class="wf-lift-a">A</span><span class="wf-lift-i">I</span>
+            <span class="wf-main">EasyLoan</span><span class="wf-ai">AI</span>
           </div>
         </div>
         <div class="pub-footer-meta">
           <span>${esc(t('source_line'))}</span>
-          <span>EasyLoan AI · Fair Loans · Clear Terms · 13 Indian Languages</span>
+          <span>EasyLoanAI · Fair Loans · Clear Terms · 13 Indian Languages</span>
         </div>
       </footer>`;
+  }
+
+  function renderFooterMonument(t) {
+    return `
+      <footer class="pub-footer pub-footer-monument" aria-label="Site footer">
+        <div class="pub-footer-dots" aria-hidden="true"></div>
+        <div class="pub-footer-inner">
+          <div class="pub-footer-links">
+            <div class="pub-footer-spacer" aria-hidden="true"></div>
+            <div class="pub-footer-col">
+              <h4>Product</h4>
+              <a href="#how-it-works" data-anchor="how-it-works">How It Works</a>
+              <a href="#homePlayground" data-anchor="homePlayground">Live Preview</a>
+              <a href="#samples" data-anchor="samples">Sample Packs</a>
+              <a href="#how-to-use" data-info="how-to-use">How to Use EasyLoan AI</a>
+              <a href="#homePlayground" data-anchor="homePlayground">13 Indian Languages</a>
+            </div>
+            <div class="pub-footer-col">
+              <h4>Portals</h4>
+              <button type="button" class="link-btn" data-demo="business_owner">Business Applicant Demo</button>
+              <button type="button" class="link-btn" data-demo="bank_manager">Bank Manager Demo</button>
+              <button type="button" class="link-btn" data-demo="super_admin">Admin Oversight Demo</button>
+              <button type="button" class="link-btn" data-nav="login">${esc(t('btn_signin'))}</button>
+            </div>
+            <div class="pub-footer-col">
+              <h4>Legal &amp; Resources</h4>
+              <a href="#faq" data-anchor="faq">Frequently Asked Questions</a>
+              <a href="#terms" data-info="terms">Terms &amp; Conditions</a>
+              <a href="#privacy" data-info="privacy">Privacy &amp; ID Masking Policy</a>
+              <a href="#fair-terms" data-info="fair-terms">Fair Lending &amp; 14% p.a. Guide</a>
+            </div>
+          </div>
+        </div>
+        <div class="pub-footer-wordmark-wrap" aria-label="EasyLoanAI">
+          <div class="pub-footer-wordmark" aria-hidden="true">
+            <span class="wf-main">EasyLoan</span><span class="wf-ai">AI</span>
+          </div>
+        </div>
+        <div class="pub-footer-meta">
+          <span>${esc(t('source_line'))}</span>
+          <span>EasyLoanAI · Fair Loans · Clear Terms · 13 Indian Languages</span>
+        </div>
+      </footer>`;
+  }
+
+  const INFO_CONTENT = {
+    terms: {
+      eyebrow: 'Legal & Governance',
+      title: 'Terms & Conditions',
+      subtitle: 'Plain-language rules explaining how EasyLoanAI works for business applicants and participating bank branches.',
+      updated: 'Updated December 2026',
+      sections: [
+        {
+          heading: '1. Purpose & Indicative Offers',
+          body: 'EasyLoanAI prepares a structured readiness summary from your uploaded business documents. Any loan amount, tenure, or 14% p.a. reducing-balance payment figure shown on screen is strictly indicative and is not a binding sanction letter or guarantee of credit approval.',
+        },
+        {
+          heading: '2. Bank Manager Final Authority',
+          body: 'Every credit decision — approval, hold, or rejection — is reviewed and signed by a qualified branch manager after checking your submitted documents. No automated score alone approves or declines any applicant.',
+        },
+        {
+          heading: '3. Verification Holds (GST vs Bank Deposits)',
+          body: 'If reported GST sales and bank deposits differ by more than 25%, the file is paused for a friendly verification check. This is a routine documentation flag, never proof of wrongdoing or fraud. Sharing missing invoices or alternate bank accounts helps complete the review.',
+        },
+        {
+          heading: '4. Acceptable Document Uploads & Demo Data',
+          body: 'Upload only genuine statements belonging to your business. Sample businesses, downloadable practice packs, and demo portfolios are clearly labelled as illustrative demonstration records designed to help shop owners and reviewers explore the platform safely.',
+        },
+      ],
+    },
+    privacy: {
+      eyebrow: 'Data Protection & Respect',
+      title: 'Privacy & ID Masking Policy',
+      subtitle: 'Your financial documents and identity numbers stay private, masked, and visible only to authorised reviewers.',
+      updated: 'Updated December 2026',
+      sections: [
+        {
+          heading: '1. Automatic Last-4 Masking',
+          body: 'Across dashboards, approval queues, checklists, and downloadable credit summaries, sensitive identifiers including PAN, GSTIN, and Udyam registration numbers are masked so only the last 4 characters appear on screen.',
+        },
+        {
+          heading: '2. Role-Based Visibility',
+          body: 'Business applicants see only their own active documents and readiness summary. Branch managers review submitted applications assigned to their lending desk. Oversight reviewers view read-only portfolio metrics, and every inspection is logged in the audit trail.',
+        },
+        {
+          heading: '3. Clear Audit Accountability',
+          body: 'Whenever a branch manager records an approval, verification hold, or rejection, the action stores the officer name, reason, and timestamp so applicants and partner banks always share one clear, traceable record.',
+        },
+        {
+          heading: '4. Your Choice & Document Control',
+          body: 'You choose which bank statements, GST summaries, and UPI settlement sheets to share during your review. Never share account passwords, ATM PINs, or one-time login codes anywhere inside uploaded documents or notes.',
+        },
+      ],
+    },
+    'how-to-use': {
+      eyebrow: 'Step-by-Step Guide',
+      title: 'How to Use EasyLoan AI',
+      subtitle: 'A simple walkthrough for first-time small business applicants, branch managers, and reviewers.',
+      updated: 'Updated December 2026',
+      sections: [
+        {
+          heading: '1. For Business Applicants',
+          body: 'Select your preferred language from the top bar, sign in or try the Applicant Demo, and upload your 6-month bank statement, GST summary, and UPI export. Within moments you will see your 0–100 readiness score, safe monthly payment comfort check, document checklist, and plain-language summary.',
+        },
+        {
+          heading: '2. Using Sample Document Packs',
+          body: 'Not ready to upload real shop records yet? Open the Sample Packs section on the home page or inside the dashboard to download practice PDFs for retail, textiles, mobile accessories, wholesale, and grocery businesses — or test them directly with one click.',
+        },
+        {
+          heading: '3. For Bank Managers',
+          body: 'Enter the Bank Manager view to inspect incoming applications, filter by status, language, score band, or verification hold flags, open detailed document page references, and record Approve, Hold, or Reject decisions with clear reasons.',
+        },
+        {
+          heading: '4. Switching Across 13 Indian Languages',
+          body: 'EasyLoanAI supports English, Hindi, Telugu, Tamil, Kannada, Malayalam, Marathi, Bengali, Gujarati, Punjabi, Odia, Assamese, and Urdu (with right-to-left reading layout). Change languages anytime from the top switcher or the Summary language tabs.',
+        },
+      ],
+    },
+    'fair-terms': {
+      eyebrow: 'Transparent Lending',
+      title: 'Fair Lending & 14% p.a. Guide',
+      subtitle: 'Clear explanation of how readiness bands, repayment comfort, and indicative loan tenures work together.',
+      updated: 'Updated December 2026',
+      sections: [
+        {
+          heading: '1. Indicative Score Bands & Tenures',
+          body: 'Applications are grouped into transparent bands: scores of 75 and above qualify for indicative 36-month terms, scores from 55 to 74 qualify for 24-month terms, and scores from 40 to 54 qualify for smaller 18-month starter offers when no verification hold is active.',
+        },
+        {
+          heading: '2. Monthly Payment Comfort Cap',
+          body: 'Safe loan sizing is capped strictly by your verified monthly cash surplus after existing repayments so your monthly instalment stays comfortable (at or below 50% of verified surplus). Illustrations use an indicative 14% p.a. reducing-balance rate.',
+        },
+        {
+          heading: '3. Why We Built EasyLoanAI',
+          body: 'According to the SIDBI and Crisil Intelligence report (May 2025, survey of 2,097 MSMEs), Indian small businesses face an estimated Rs 30 lakh crore unmet credit demand, with trading businesses experiencing roughly a 33% gap. Clear documentation helps deserving shops access fair bank credit instead of high-cost informal loans.',
+        },
+        {
+          heading: '4. Independent Check Always Available',
+          body: 'Before accepting any final loan offer from a partner bank, compare the exact interest rate, processing fee, prepayment terms, and total repayment schedule on your official bank sanction letter.',
+        },
+      ],
+    },
+  };
+
+  function renderInfoPage(ctx) {
+    const { page, t, brandMark, langPickerHTML } = ctx;
+    const key = INFO_CONTENT[page] ? page : 'terms';
+    const doc = INFO_CONTENT[key];
+    const pills = [
+      ['how-to-use', 'How to Use'],
+      ['terms', 'Terms & Conditions'],
+      ['privacy', 'Privacy & Masking'],
+      ['fair-terms', 'Fair Lending Guide'],
+    ].map(([id, label]) => `
+      <button type="button" class="info-pill ${id === key ? 'active' : ''}" data-info="${id}">${esc(label)}</button>
+    `).join('');
+
+    return `
+      <header class="pub-header">
+        <div class="pub-header-inner">
+          ${brandMark()}
+          <nav class="pub-nav-links" aria-label="Page sections">
+            <a href="#how-it-works" data-anchor="how-it-works">How It Works</a>
+            <a href="#homePlayground" data-anchor="homePlayground">Live Preview</a>
+            <a href="#samples" data-anchor="samples">Sample Packs</a>
+            <a href="#faq" data-anchor="faq">FAQ</a>
+          </nav>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            ${langPickerHTML()}
+            <button type="button" class="btn btn-outline btn-sm" data-nav="login">${ELIcon('users', 15)}${esc(t('btn_signin'))}</button>
+            <button type="button" class="btn btn-accent btn-sm" data-demo="business_owner">${ELIcon('store', 15)}${esc(t('btn_try_now'))}</button>
+          </div>
+        </div>
+      </header>
+
+      <main class="info-page-wrap">
+        <div class="info-hero">
+          <button type="button" class="btn btn-outline btn-sm" data-nav="landing" style="margin-bottom:18px;">${ELIcon('arrow-right', 14)}Back to Home</button>
+          <div class="eyebrow">${esc(doc.eyebrow)}</div>
+          <h1>${esc(doc.title)}</h1>
+          <p>${esc(doc.subtitle)}</p>
+          <div class="card-sub" style="margin-top:8px;">${esc(doc.updated)}</div>
+          <div class="info-pill-nav" role="tablist" aria-label="Documentation pages">${pills}</div>
+        </div>
+
+        <div class="info-grid">
+          ${doc.sections.map((s) => `
+            <article class="info-card">
+              <h2>${esc(s.heading)}</h2>
+              <p>${esc(s.body)}</p>
+            </article>
+          `).join('')}
+        </div>
+      </main>
+
+      ${renderFooterMonument(t)}`;
   }
 
   /* Rich Maroon-Ink Login Left Panel (Floating pastel cards + realistic avatar cluster + 1-2-3 story) */
@@ -629,6 +825,7 @@
 
   window.ELPhase8 = {
     renderHomepage,
+    renderInfoPage,
     renderLoginLeftPanel,
     renderReadableExtractedDetails,
     bindHomepagePlayground,

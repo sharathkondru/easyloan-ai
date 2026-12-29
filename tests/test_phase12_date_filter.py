@@ -286,9 +286,10 @@ class TestPhase12DateFiltering(unittest.TestCase):
         css = self.client.get("/static/styles.css").text
         self.assertIn("pub-footer-monument", hp)
         self.assertIn("pub-footer-wordmark", hp)
-        self.assertIn("wf-lift-a", hp)
-        self.assertIn("wf-lift-i", hp)
-        self.assertIn("EasyLoan", hp)
+        self.assertIn('<span class="wf-main">EasyLoan</span><span class="wf-ai">AI</span>', hp)
+        self.assertNotIn("wf-space", hp)
+        self.assertNotIn("wf-lift-a", hp)
+        self.assertNotIn("wf-lift-i", hp)
         footer_start = hp.index('<footer class="pub-footer pub-footer-monument"')
         footer_end = hp.index("</footer>", footer_start)
         footer_block = hp[footer_start:footer_end]
@@ -297,6 +298,32 @@ class TestPhase12DateFiltering(unittest.TestCase):
         self.assertIn(".pub-footer-wordmark", css)
         self.assertIn("@media (max-width: 900px)", css)
         self.assertIn("@media (max-width: 640px)", css)
+
+    def test_phase11_31_routing_legal_and_monuments(self) -> None:
+        lm_r = self.client.get("/static/lang_monuments.js")
+        self.assertEqual(lm_r.status_code, 200)
+        lm = lm_r.text
+        for code in ("en", "hi", "te", "ta", "kn", "ml", "mr", "bn", "gu", "pa", "or", "as", "ur"):
+            self.assertIn(f"code: '{code}'", lm)
+        for monument in (
+            "India Gate", "Taj Mahal", "Charminar", "Meenakshi", "Mysore Palace",
+            "Houseboat", "Gateway of India", "Howrah Bridge", "Rani ki Vav",
+            "Golden Temple", "Konark", "Kamakhya", "Jama Masjid",
+        ):
+            self.assertIn(monument, lm)
+        idx = self.client.get("/").text
+        self.assertIn("/static/lang_monuments.js", idx)
+        js = self.client.get("/static/app.js").text
+        self.assertIn("LANDING_ANCHORS", js)
+        self.assertIn("INFO_PAGES", js)
+        self.assertIn("pushState", js)
+        self.assertIn("popstate", js)
+        self.assertIn("ELLangMonuments", js)
+        self.assertIn("state.adminOverview.language_counts", js)
+        hp = self.client.get("/static/phase8_home.js").text
+        self.assertIn("renderInfoPage", hp)
+        for page in ("terms", "privacy", "how-to-use", "fair-terms"):
+            self.assertIn(f'data-info="{page}"', hp)
 
 
 if __name__ == "__main__":
