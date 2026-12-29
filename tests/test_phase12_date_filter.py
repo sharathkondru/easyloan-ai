@@ -555,6 +555,54 @@ class TestPhase12DateFiltering(unittest.TestCase):
         for token in (".tour-chapters", ".tour-ch-btn.active", ".tour-ch-btn.done", ".tour-switching-pill"):
             self.assertIn(token, css)
 
+    def test_phase11_40_auth_section_3_login_story_carousel(self) -> None:
+        import re
+        hp = self.client.get("/static/phase8_home.js").text
+        for token in (
+            "LOGIN_STORY_SLIDES",
+            "bindLoginStoryCarousel",
+            "authStoryCarousel",
+            "authSlidePrev",
+            "authSlideNext",
+            "data-auth-slide",
+            "auth3-fluted-bg",
+            "auth3-mockup-shell",
+            "01 / THE PROBLEM",
+            "02 / HOW IT WORKS",
+            "03 / FAIR SCORE",
+            "04 / 13 INDIAN LANGUAGES",
+            "05 / REAL BANK MANAGERS",
+        ):
+            self.assertIn(token, hp)
+        clean = re.sub(r"/\*[\s\S]*?\*/", "", hp)
+        clean = re.sub(r"//[^\n]*", "", clean)
+        jargon = re.findall(r"\b(python|gemini|llm|firestore|deterministic)\b", clean, re.IGNORECASE)
+        self.assertEqual(jargon, [], f"Found tech jargon in phase8_home.js: {jargon}")
+
+        js = self.client.get("/static/app.js").text
+        for token in (
+            "auth3-section",
+            "auth3-grid",
+            "auth3-left",
+            "bindLoginStoryCarousel",
+            "Admin access is invite-only",
+            "ELGoogleGLogo",
+            "just_exploring",
+            "data-pw-toggle",
+            "form-lbl",
+            "login-links-row",
+        ):
+            self.assertIn(token, js)
+        css = self.client.get("/static/styles.css").text
+        for token in (
+            ".auth3-section",
+            ".auth3-fluted-bg",
+            ".auth3-mockup-shell",
+            ".auth3-slide.active",
+            ".auth3-dot.active",
+        ):
+            self.assertIn(token, css)
+
 
 if __name__ == "__main__":
     unittest.main()

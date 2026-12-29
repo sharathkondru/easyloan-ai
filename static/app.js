@@ -695,17 +695,17 @@
             <button type="button" class="btn btn-ghost btn-sm" data-auth-mode="signup">${esc(t('tab_signup'))}</button>
             <button type="button" class="btn btn-ghost btn-sm" data-auth-mode="forgot">${esc(t('forgot_pw'))}</button>
           </div>
-          <button type="submit" class="btn btn-accent btn-full">${esc(t('tab_signin'))}</button>
+          <button type="submit" class="auth3-submit-btn">${esc(t('tab_signin'))}</button>
         </form>`;
     }
 
     const demoAccountsCollapsed = `
-      <details class="faq-item" style="margin-top:10px;background:#fff;border-radius:12px;" ${state.demoAccExpanded ? 'open' : ''}>
-        <summary style="padding:10px 12px;font-size:12px;">
+      <details class="faq-item" style="margin-top:8px;background:#fff;border-radius:10px;" ${state.demoAccExpanded ? 'open' : ''}>
+        <summary style="padding:8px 11px;font-size:11.5px;">
           <span>${esc(t('demo_accounts_toggle'))}</span>
           ${ELIcon('chevron-down', 14)}
         </summary>
-        <div style="padding:0 12px 10px;">
+        <div style="padding:0 11px 9px;">
           ${seeded.map((a) => `
             <div class="demo-acc-row">
               <div style="min-width:0;">
@@ -718,56 +718,62 @@
       </details>`;
 
     return `
-      <div class="login-screen">
-        ${window.ELPhase8.renderLoginLeftPanel({ brandMark, t })}
-
-        <main class="login-right">
-          <div class="login-card" style="max-width:480px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-              <button type="button" class="btn btn-ghost btn-sm" data-nav="landing">${ELIcon('home', 14)}${esc(t('nav_home'))}</button>
-              ${langPickerHTML()}
-            </div>
-            <h2>${state.authMode === 'signup' ? (state.loginRole === 'bank_manager' ? 'Request Bank Manager Access' : 'Create Business Applicant Account') : (state.authMode === 'forgot' ? 'Reset Password' : esc(t('login_title')))}</h2>
-            <p class="sub">${state.authMode === 'signup' ? 'Choose your account type below — Admin access is invite-only.' : esc(t('login_sub'))}</p>
-
-            ${state.authMode === 'signup' ? `
-            <div class="role-cards-3" role="radiogroup" aria-label="Account type" style="grid-template-columns:1fr 1fr;margin-bottom:12px;">
-              <button type="button" class="role-card ${state.loginRole === 'business_owner' ? 'active' : ''}" data-pick-role="business_owner">
-                ${ELAvatar('business_owner', 32, 'Business Applicant', 'applicant')}
-                <strong>${esc(t('role_owner_title'))}</strong>
-              </button>
-              <button type="button" class="role-card ${state.loginRole === 'bank_manager' ? 'active' : ''}" data-pick-role="bank_manager">
-                ${ELAvatar('bank_manager', 32, 'Bank Manager', 'manager')}
-                <strong>${esc(t('role_mgr_title'))}</strong>
-              </button>
-            </div>` : ''}
-
-            ${state.authError ? `<div class="field-err" role="alert">${esc(state.authError)}</div>` : ''}
-            ${state.authNotice ? `<div class="oversight-banner" role="status" style="margin:8px 0 10px;font-size:12px;">${ELIcon('shield-check', 15)}<span>${esc(state.authNotice)}</span></div>` : ''}
-
-            <!-- 1) Sign In / Sign Up Form -->
-            ${formBody}
-            ${state.authMode === 'signup' ? `<div style="text-align:center;margin-top:8px;"><button type="button" class="btn btn-ghost btn-sm" data-auth-mode="signin">Already have an account? Sign In</button></div>` : ''}
-
-            <!-- 2) Continue with Google (REAL multicolour Google G logo) -->
-            <div class="divider">or</div>
-            <button type="button" class="google-real-btn" id="googleLoginBtn">
-              ${ELGoogleGLogo(18)}<span>Continue with Google</span>
-            </button>
-
-            <!-- 3) Segregated Demo Section -->
-            <div class="divider">${esc(t('just_exploring'))}</div>
-            <div class="demo-seg-box">
-              <div style="display:grid;grid-template-columns:1fr;gap:7px;">
-                <button type="button" class="btn btn-outline btn-sm btn-full" style="justify-content:flex-start;" data-demo="business_owner">${ELIcon('store', 15)}${esc(t('btn_demo_owner'))}</button>
-                <button type="button" class="btn btn-outline btn-sm btn-full" style="justify-content:flex-start;" data-demo="bank_manager">${ELIcon('landmark', 15)}${esc(t('btn_demo_manager'))}</button>
-                <button type="button" class="btn btn-outline btn-sm btn-full" style="justify-content:flex-start;" data-demo="super_admin">${ELIcon('shield-check', 15)}${esc(t('btn_demo_admin'))}</button>
+      <section class="auth3-section">
+        <div class="auth3-grid">
+          <main class="auth3-left">
+            <div class="auth3-form-wrap">
+              <div class="auth3-topbar">
+                <button type="button" class="btn btn-ghost btn-sm" data-nav="landing" style="padding-inline-start:0;">${ELIcon('arrow-left', 14)}${esc(t('nav_home'))}</button>
+                ${langPickerHTML()}
               </div>
-              ${demoAccountsCollapsed}
+
+              <h1 class="auth3-title">${state.authMode === 'signup' ? (state.loginRole === 'bank_manager' ? 'Request bank access' : 'Create an account') : (state.authMode === 'forgot' ? 'Reset password' : esc(t('login_title')))}</h1>
+              <p class="auth3-sub">${state.authMode === 'signup' ? 'Choose your account type below — Admin access is invite-only.' : esc(t('login_sub'))}</p>
+
+              <!-- 1) Google OAuth Button (Auth Section 3 top placement) -->
+              <button type="button" class="auth3-google-btn" id="googleLoginBtn">
+                ${ELGoogleGLogo(17)}<span>${state.authMode === 'signup' ? 'Sign up with Google' : 'Continue with Google'}</span>
+              </button>
+
+              <div class="divider">or</div>
+
+              ${state.authMode === 'signup' ? `
+              <div class="role-cards-3" role="radiogroup" aria-label="Account type" style="grid-template-columns:1fr 1fr;margin-bottom:10px;">
+                <button type="button" class="role-card ${state.loginRole === 'business_owner' ? 'active' : ''}" data-pick-role="business_owner">
+                  ${ELAvatar('business_owner', 30, 'Business Applicant', 'applicant')}
+                  <strong>${esc(t('role_owner_title'))}</strong>
+                </button>
+                <button type="button" class="role-card ${state.loginRole === 'bank_manager' ? 'active' : ''}" data-pick-role="bank_manager">
+                  ${ELAvatar('bank_manager', 30, 'Bank Manager', 'manager')}
+                  <strong>${esc(t('role_mgr_title'))}</strong>
+                </button>
+              </div>` : ''}
+
+              ${state.authError ? `<div class="field-err" role="alert">${esc(state.authError)}</div>` : ''}
+              ${state.authNotice ? `<div class="oversight-banner" role="status" style="margin:8px 0 10px;font-size:12px;">${ELIcon('shield-check', 15)}<span>${esc(state.authNotice)}</span></div>` : ''}
+
+              <!-- 2) Sign In / Sign Up / Forgot Form -->
+              ${formBody}
+              ${state.authMode === 'signup' ? `<div style="text-align:center;margin-top:8px;"><button type="button" class="btn btn-ghost btn-sm" data-auth-mode="signin">Already have an account? Sign In</button></div>` : ''}
+
+              <p class="auth3-terms">By continuing, you agree to our <a href="#terms" data-info="terms">Terms of Service</a> and <a href="#privacy" data-info="privacy">Privacy Policy</a>.</p>
+
+              <!-- 3) Compact Segregated Demo Section -->
+              <div class="divider">${esc(t('just_exploring'))}</div>
+              <div class="demo-seg-box auth3-demo-box">
+                <div class="auth3-demo-row">
+                  <button type="button" class="btn btn-outline btn-sm" data-demo="business_owner">${ELIcon('store', 14)}<span>Business</span></button>
+                  <button type="button" class="btn btn-outline btn-sm" data-demo="bank_manager">${ELIcon('landmark', 14)}<span>Bank Mgr</span></button>
+                  <button type="button" class="btn btn-outline btn-sm" data-demo="super_admin">${ELIcon('shield-check', 14)}<span>Admin</span></button>
+                </div>
+                ${demoAccountsCollapsed}
+              </div>
             </div>
-          </div>
-        </main>
-      </div>`;
+          </main>
+
+          ${window.ELPhase8.renderLoginLeftPanel({ brandMark, t })}
+        </div>
+      </section>`;
   }
 
   // ==================== SHARED MINIMALS.CC SHELL (GROUPED SIDEBAR + ⌘K TOPBAR) ====================
@@ -2260,6 +2266,13 @@
       window.ELSyncSegs = syncAllSegmentedThumbs;
       window.ELPhase8.bindHomepagePlayground();
     }
+    if (state.route !== 'login' && window.__elLoginSlideTimer) {
+      clearInterval(window.__elLoginSlideTimer);
+      window.__elLoginSlideTimer = null;
+    }
+    if (state.route === 'login' && window.ELPhase8 && window.ELPhase8.bindLoginStoryCarousel) {
+      window.ELPhase8.bindLoginStoryCarousel();
+    }
     requestAnimationFrame(syncDatePresetThumbs);
     return true;
   }
@@ -2356,6 +2369,13 @@
     if (state.route === 'landing' && window.ELPhase8 && window.ELPhase8.bindHomepagePlayground) {
       window.ELSyncSegs = syncAllSegmentedThumbs;
       window.ELPhase8.bindHomepagePlayground();
+    }
+    if (state.route !== 'login' && window.__elLoginSlideTimer) {
+      clearInterval(window.__elLoginSlideTimer);
+      window.__elLoginSlideTimer = null;
+    }
+    if (state.route === 'login' && window.ELPhase8 && window.ELPhase8.bindLoginStoryCarousel) {
+      window.ELPhase8.bindLoginStoryCarousel();
     }
     requestAnimationFrame(syncDatePresetThumbs);
   }

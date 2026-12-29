@@ -743,62 +743,256 @@
       ${renderFooterMonument(t)}`;
   }
 
-  /* Rich Maroon-Ink Login Left Panel (Floating pastel cards + realistic avatar cluster + 1-2-3 story) */
+  const LOGIN_STORY_SLIDES = [
+    {
+      chapter: '01 / THE PROBLEM',
+      avatarKey: 'sri-lakshmi-kirana',
+      name: 'Lakshmi Narayana Rao',
+      role: 'Kirana Owner · Hyderabad',
+      ring: 'applicant',
+      quote: '“Moneylenders asked for 3% every month because banks couldn’t verify my daily shop sales.”',
+      url: 'easyloan.ai/impact',
+      mockupHTML: `
+        <div class="auth3-m-grid3">
+          <div class="auth3-m-kpi"><span>Unmet Demand</span><strong>Rs 30L Cr</strong><small>Indian MSMEs</small></div>
+          <div class="auth3-m-kpi"><span>Trading Gap</span><strong style="color:#FF8F8A;">33%</strong><small>Underserved</small></div>
+          <div class="auth3-m-kpi"><span>First Read</span><strong style="color:#30D158;">&lt; 2 min</strong><small>Clear offer</small></div>
+        </div>
+        <div class="auth3-m-panel">
+          <div class="auth3-m-row"><span>Why shop owners wait weeks</span><span class="auth3-m-tag auth3-m-red">No clear trail</span></div>
+          <div class="auth3-m-bars">
+            <div><label>Daily Cash &amp; UPI</label><span style="width:82%;background:linear-gradient(90deg,#C7302B,#FF8F8A);"></span></div>
+            <div><label>Monthly GST Filings</label><span style="width:68%;background:linear-gradient(90deg,#FFAB00,#FFD666);"></span></div>
+            <div><label>Verified Bank Flow</label><span style="width:91%;background:linear-gradient(90deg,#00A76F,#5BE49B);"></span></div>
+          </div>
+        </div>
+        <div class="auth3-m-note">Source: SIDBI &amp; Crisil Intelligence, May 2025 (2,097 MSME survey)</div>`,
+    },
+    {
+      chapter: '02 / HOW IT WORKS',
+      avatarKey: 'ananya-textiles',
+      name: 'Ananya Reddy',
+      role: 'Saree Boutique · Vijayawada',
+      ring: 'applicant',
+      quote: '“I shared my 6-month bank, GST, and UPI files once — every number stayed masked and safe.”',
+      url: 'easyloan.ai/upload',
+      mockupHTML: `
+        <div class="auth3-m-steps">
+          <div class="auth3-m-step active"><b>1</b><span>Upload Papers</span></div>
+          <div class="auth3-m-step"><b>2</b><span>Page-Cited Figures</span></div>
+          <div class="auth3-m-step"><b>3</b><span>Safe Offer</span></div>
+        </div>
+        <div class="auth3-m-panel">
+          <div class="auth3-m-row"><span>PAN Card</span><strong class="auth3-m-mono">•••• 829K</strong></div>
+          <div class="auth3-m-row"><span>GSTIN Certificate</span><strong class="auth3-m-mono">•••• K1Z4</strong></div>
+          <div class="auth3-m-row"><span>Udyam Registration</span><strong class="auth3-m-mono">•••• 8192</strong></div>
+        </div>
+        <div class="auth3-m-row" style="padding:2px 4px 0;"><span style="color:rgba(255,255,255,0.68);">6-month Bank Statement · GST · UPI</span><span class="auth3-m-tag auth3-m-green">Masked</span></div>`,
+    },
+    {
+      chapter: '03 / FAIR SCORE',
+      avatarKey: 'city-mobile-accessories',
+      name: 'Imran Shaik',
+      role: 'Mobile Accessories · Warangal',
+      ring: 'applicant',
+      quote: '“Every point showed the exact document page and kept my monthly EMI comfortably inside surplus.”',
+      url: 'easyloan.ai/score',
+      mockupHTML: `
+        <div class="auth3-m-score-head">
+          <div class="auth3-m-ring"><span>88</span><small>/100</small></div>
+          <div>
+            <div style="font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:rgba(255,255,255,0.58);">Sri Lakshmi Kirana · Low Risk</div>
+            <div style="font-size:21px;font-weight:700;letter-spacing:-0.02em;color:#FFFFFF;">Rs 14.9 lakh</div>
+            <div style="font-size:11.5px;color:#5BE49B;">36 months · Rs 50,925 / mo</div>
+          </div>
+        </div>
+        <div class="auth3-m-panel auth3-m-bars">
+          <div><label>Cashflow</label><span style="width:92%;background:#30D158;"></span></div>
+          <div><label>Repayment</label><span style="width:88%;background:#5BE49B;"></span></div>
+          <div><label>Customers</label><span style="width:85%;background:#00B8D9;"></span></div>
+          <div><label>Discipline</label><span style="width:94%;background:#FFAB00;"></span></div>
+          <div><label>Doc Check</label><span style="width:80%;background:#FF8F8A;"></span></div>
+        </div>`,
+    },
+    {
+      chapter: '04 / 13 INDIAN LANGUAGES',
+      avatarKey: 'ravi-traders',
+      name: 'Ravi Kumar',
+      role: 'Hardware Trader · Guntur',
+      ring: 'applicant',
+      quote: '“Reading my loan offer calmly in Telugu with zero bank jargon gave my whole family confidence.”',
+      url: 'easyloan.ai/languages',
+      mockupHTML: `
+        <div class="auth3-m-pills">
+          <span class="active">తెలుగు</span><span>हिन्दी</span><span>தமிழ்</span><span>ಕನ್ನಡ</span><span>বাংলা</span><span>मराठी</span><span>اردو · RTL</span>
+        </div>
+        <div class="auth3-m-panel">
+          <div style="font-size:11px;color:#FFD666;font-weight:700;margin-bottom:6px;">తెలుగు వివరణ · Clear Summary</div>
+          <p style="margin:0;font-size:12.5px;line-height:1.58;color:rgba(255,255,255,0.92);">
+            శుభవార్త! మీ దుకాణానికి స్థిరమైన నెలవారీ అమ్మకాలు ఉన్నాయి. 36 నెలలకు రూ. 14.9 లక్షల వరకు అర్హత పొందవచ్చు (సుమారు రూ. 50,925/నెల).
+          </p>
+        </div>
+        <div class="auth3-m-note">13 Indian languages · Latin digits (0–9) always clear · Urdu RTL ready</div>`,
+    },
+    {
+      chapter: '05 / REAL BANK MANAGERS',
+      avatarKey: 'seeded-manager',
+      name: 'Anitha Reddy',
+      role: 'Branch Manager · Deccan MSME Bank',
+      ring: 'manager',
+      quote: '“No black box. Every approval and friendly verification hold is reviewed and signed by our desk.”',
+      url: 'easyloan.ai/branch-desk',
+      mockupHTML: `
+        <div class="auth3-m-panel" style="gap:9px;">
+          <div class="auth3-m-row">
+            <div><strong style="color:#fff;font-size:12.5px;">Sri Lakshmi Kirana</strong><div style="font-size:10.5px;color:rgba(255,255,255,0.58);">Hyderabad · Score 88/100</div></div>
+            <span class="auth3-m-tag auth3-m-green">Approved</span>
+          </div>
+          <div class="auth3-m-row">
+            <div><strong style="color:#fff;font-size:12.5px;">Ananya Textiles</strong><div style="font-size:10.5px;color:rgba(255,255,255,0.58);">Vijayawada · Score 68/100</div></div>
+            <span class="auth3-m-tag auth3-m-amber">24m Review</span>
+          </div>
+          <div class="auth3-m-row">
+            <div><strong style="color:#fff;font-size:12.5px;">QuickDeals Wholesale</strong><div style="font-size:10.5px;color:rgba(255,255,255,0.58);">GST vs Bank gap 44%</div></div>
+            <span class="auth3-m-tag auth3-m-red">Friendly Check</span>
+          </div>
+        </div>
+        <div class="auth3-m-row" style="padding:2px 4px 0;"><span style="color:rgba(255,255,255,0.72);">Audit-logged every decision</span><span class="auth3-m-tag auth3-m-green">Human-Signed</span></div>`,
+    },
+  ];
+
+  /* Fluted-Glass Interactive 5-Slide Application Story Carousel (Auth Section 3 inspired) */
   function renderLoginLeftPanel(ctx) {
-    const { brandMark, t } = ctx;
+    const { t } = ctx;
+    const slidesHTML = LOGIN_STORY_SLIDES.map((s, idx) => `
+      <article class="auth3-slide ${idx === 0 ? 'active' : ''}" data-slide-idx="${idx}" aria-hidden="${idx === 0 ? 'false' : 'true'}">
+        <div class="auth3-story-top">
+          <div class="auth3-chapter">${esc(s.chapter)}</div>
+          <div class="auth3-author">
+            ${ELAvatar(s.avatarKey, 42, s.name, s.ring)}
+            <div>
+              <strong>${esc(s.name)}</strong>
+              <span>${esc(s.role)}</span>
+            </div>
+          </div>
+          <blockquote class="auth3-quote">${esc(s.quote)}</blockquote>
+        </div>
+
+        <div class="auth3-mockup-shell">
+          <div class="auth3-mockup-window">
+            <div class="auth3-win-bar">
+              <span class="auth3-wdot"></span>
+              <span class="auth3-wdot"></span>
+              <span class="auth3-wdot"></span>
+              <span class="auth3-win-url">${esc(s.url)}</span>
+            </div>
+            <div class="auth3-win-body">${s.mockupHTML}</div>
+          </div>
+        </div>
+      </article>`).join('');
+
+    const dotsHTML = LOGIN_STORY_SLIDES.map((s, idx) => `
+      <button type="button" class="auth3-dot ${idx === 0 ? 'active' : ''}" data-auth-slide="${idx}" aria-label="View story slide ${idx + 1}: ${esc(s.chapter)}"></button>`
+    ).join('');
+
     return `
-      <aside class="login-left-maroon">
-        <div>
-          <div style="display:flex;align-items:center;gap:10px;margin-bottom:26px;">
-            ${ELMoneyBagLogo(38, 'moneybag-hover')}
-            <span class="brand-name" style="color:#fff;font-size:22px;">EasyLoan <span style="color:#ff8f8a;">AI</span></span>
-          </div>
-          <h1>Loans made clear for every Indian shop owner.</h1>
-          <p>No confusing forms, no middlemen. Share your statements, know your safe loan amount, and get answers in your own language.</p>
-        </div>
+      <aside class="auth3-right" id="authStoryCarousel" aria-label="EasyLoan AI application story">
+        <div class="auth3-fluted-glow" aria-hidden="true"></div>
+        <div class="auth3-fluted-bg" aria-hidden="true"></div>
+        <div class="auth3-fluted-grain" aria-hidden="true"></div>
 
-        <div class="login-float-stage" aria-hidden="true">
-          <div class="lf-card lf-mint">
-            <div class="lf-ring">88</div>
-            <div>
-              <strong>Sri Lakshmi Kirana</strong>
-              <span>Ready to borrow · Low Risk</span>
+        <div class="auth3-right-inner">
+          <div class="auth3-carousel-top">
+            <div style="display:flex;align-items:center;gap:9px;">
+              ${ELMoneyBagLogo(30, 'moneybag-hover')}
+              <span class="brand-name" style="color:#fff;font-size:18px;">EasyLoan <span style="color:#ff9b96;">AI</span></span>
+            </div>
+            <div class="auth3-carousel-controls">
+              <span class="auth3-counter" id="authSlideCounter">01 / 05</span>
+              <button type="button" class="auth3-nav-btn" id="authSlidePrev" aria-label="Previous story slide">${ELIcon('arrow-left', 15)}</button>
+              <button type="button" class="auth3-nav-btn" id="authSlideNext" aria-label="Next story slide">${ELIcon('arrow-right', 15)}</button>
             </div>
           </div>
-          <div class="lf-card lf-lav">
-            <div class="lf-icon-col" style="color:#5B21B6;">${ELIcon('wallet', 18)}</div>
-            <div>
-              <strong>Rs 14.9 lakh Approved</strong>
-              <span>36 months · Comfortable EMI</span>
-            </div>
-          </div>
-          <div class="lf-card lf-amber">
-            <div class="lf-icon-col" style="color:#92400E;">${ELIcon('languages', 18)}</div>
-            <div>
-              <strong>తెలుగు వివరణ సిద్ధంగా ఉంది</strong>
-              <span>Clear memo in 13 languages</span>
-            </div>
-          </div>
-        </div>
 
-        <div>
-          <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;">
-            <div class="avatar-cluster">
-              ${ELAvatar('sri-lakshmi-kirana', 34, 'Lakshmi Rao', 'applicant')}
-              ${ELAvatar('ananya-textiles', 34, 'Ananya Reddy', 'applicant')}
-              ${ELAvatar('seeded-manager', 34, 'Anitha Reddy', 'manager')}
-              ${ELAvatar('mgr-chennai', 34, 'Arjun Murugan', 'manager')}
-            </div>
-            <span style="font-size:12.5px;color:#e7d9dc;">Trusted by <strong style="color:#fff;">10,000+</strong> applicants &amp; bank officers</span>
+          <div class="auth3-slides">${slidesHTML}</div>
+
+          <div class="auth3-carousel-foot">
+            <div class="auth3-dots" role="tablist" aria-label="Story slides">${dotsHTML}</div>
+            <span class="auth3-source-mini">${esc(t('source_line'))}</span>
           </div>
-          <div class="login-steps-mini">
-            <span><strong>1</strong> Upload papers</span>
-            <span><strong>2</strong> See safe offer</span>
-            <span><strong>3</strong> Bank decides</span>
-          </div>
-          <div class="source-strip" style="margin-top:14px;background:rgba(255,255,255,0.08);border-color:#ff8f8a;color:#e7d9dc;font-size:11.5px;">${esc(t('source_line'))}</div>
         </div>
       </aside>`;
+  }
+
+  function bindLoginStoryCarousel() {
+    if (window.__elLoginSlideTimer) {
+      clearInterval(window.__elLoginSlideTimer);
+      window.__elLoginSlideTimer = null;
+    }
+    const root = document.getElementById('authStoryCarousel');
+    if (!root || root.dataset.carouselBound) return;
+    root.dataset.carouselBound = '1';
+
+    const slides = Array.from(root.querySelectorAll('.auth3-slide'));
+    const dots = Array.from(root.querySelectorAll('[data-auth-slide]'));
+    const counter = root.querySelector('#authSlideCounter');
+    const prevBtn = root.querySelector('#authSlidePrev');
+    const nextBtn = root.querySelector('#authSlideNext');
+    if (!slides.length) return;
+
+    let activeIdx = 0;
+    let paused = false;
+    let touchStartX = null;
+
+    const reduced = (() => {
+      try {
+        return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+      } catch (_) {
+        return false;
+      }
+    })();
+
+    const show = (nextIdx) => {
+      activeIdx = (nextIdx + slides.length) % slides.length;
+      slides.forEach((el, i) => {
+        const isAct = i === activeIdx;
+        el.classList.toggle('active', isAct);
+        el.setAttribute('aria-hidden', isAct ? 'false' : 'true');
+      });
+      dots.forEach((dot, i) => {
+        dot.classList.toggle('active', i === activeIdx);
+      });
+      if (counter) {
+        counter.textContent = `${String(activeIdx + 1).padStart(2, '0')} / ${String(slides.length).padStart(2, '0')}`;
+      }
+    };
+
+    if (prevBtn) prevBtn.onclick = () => show(activeIdx - 1);
+    if (nextBtn) nextBtn.onclick = () => show(activeIdx + 1);
+    dots.forEach((dot) => {
+      dot.onclick = () => show(Number(dot.dataset.authSlide || 0));
+    });
+
+    root.addEventListener('mouseenter', () => { paused = true; });
+    root.addEventListener('mouseleave', () => { paused = false; });
+    root.addEventListener('focusin', () => { paused = true; });
+    root.addEventListener('focusout', () => { paused = false; });
+
+    root.addEventListener('touchstart', (e) => {
+      if (e.touches && e.touches.length) touchStartX = e.touches[0].clientX;
+    }, { passive: true });
+    root.addEventListener('touchend', (e) => {
+      if (touchStartX == null || !e.changedTouches || !e.changedTouches.length) return;
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      touchStartX = null;
+      if (Math.abs(dx) > 42) show(dx < 0 ? activeIdx + 1 : activeIdx - 1);
+    }, { passive: true });
+
+    if (!reduced) {
+      window.__elLoginSlideTimer = setInterval(() => {
+        if (!paused && document.body.contains(root)) show(activeIdx + 1);
+      }, 6500);
+    }
   }
 
   /* Readable Extracted Figures Table (replaces raw JSON everywhere in user UI) */
@@ -841,6 +1035,7 @@
     renderInfoHeader,
     renderInfoGrid,
     renderLoginLeftPanel,
+    bindLoginStoryCarousel,
     renderReadableExtractedDetails,
     bindHomepagePlayground,
   };
