@@ -442,6 +442,50 @@ class TestPhase12DateFiltering(unittest.TestCase):
         ):
             self.assertIn(token, css)
 
+    def test_phase11_37_first_time_product_tour(self) -> None:
+        import re
+        tr = self.client.get("/static/tour.js")
+        self.assertEqual(tr.status_code, 200)
+        tour_js = tr.text
+        for token in (
+            "window.ELTour",
+            "maybeStartFirstLogin",
+            "easyloan_tour_v1_done::",
+            "owner: [",
+            "manager: [",
+            "admin: [",
+            "window.scrollTo",
+            "Calculation Hints",
+        ):
+            self.assertIn(token, tour_js)
+        self.assertNotIn("scrollIntoView", tour_js)
+        clean = re.sub(r"/\*[\s\S]*?\*/", "", tour_js)
+        clean = re.sub(r"//[^\n]*", "", clean)
+        jargon = re.findall(r"\b(python|gemini|llm|firestore|deterministic)\b", clean, re.IGNORECASE)
+        self.assertEqual(jargon, [], f"Found tech jargon in tour.js: {jargon}")
+
+        idx = self.client.get("/").text
+        self.assertIn("/static/tour.js", idx)
+        icons = self.client.get("/static/icons.js").text
+        self.assertIn("'compass'", icons)
+        js = self.client.get("/static/app.js").text
+        for token in (
+            "tourReplayBtn",
+            "menuTakeTour",
+            "data-start-tour",
+            "window.ELTour.maybeStartFirstLogin(",
+        ):
+            self.assertIn(token, js)
+        css = self.client.get("/static/styles.css").text
+        for token in (
+            ".tour-spotlight",
+            ".tour-card",
+            ".tour-trigger-btn",
+            ".tour-hint-tip",
+            ".tour-dot",
+        ):
+            self.assertIn(token, css)
+
 
 if __name__ == "__main__":
     unittest.main()

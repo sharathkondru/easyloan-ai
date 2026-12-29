@@ -850,6 +850,7 @@
         <button type="button" class="menu-item" data-seeded-login="owner@demo.easyloan.ai">${ELIcon('store', 15)}Switch: Business Applicant</button>
         <button type="button" class="menu-item" data-seeded-login="manager@demo.easyloan.ai">${ELIcon('landmark', 15)}Switch: Bank Manager</button>
         <button type="button" class="menu-item" data-seeded-login="admin@demo.easyloan.ai">${ELIcon('shield-check', 15)}Switch: Admin</button>
+        <button type="button" class="menu-item" id="menuTakeTour">${ELIcon('compass', 15)}Take Product Tour</button>
         <button type="button" class="menu-item" data-subtab="settings">${ELIcon('settings', 15)}${esc(t('nav_settings'))}</button>
         <button type="button" class="menu-item" id="menuSignOut">${ELIcon('log-out', 15)}${esc(t('btn_signout'))}</button>
       </div>`;
@@ -882,6 +883,9 @@
             <div class="topbar-right">
               ${langPickerHTML()}
               ${modeChipHTML()}
+              <button type="button" class="tour-trigger-btn" id="tourReplayBtn" title="Take a guided product tour" aria-label="Product Tour">
+                ${ELIcon('compass', 15)}<span>Tour</span>
+              </button>
               <button type="button" class="icon-btn" id="notifBtn" aria-label="Notifications">
                 ${ELIcon('bell', 16, unread > 0 ? 'anim-bell' : '')}${unread > 0 ? '<span class="notif-dot"></span>' : ''}
               </button>
@@ -1781,6 +1785,7 @@
               <div class="stat-tile" style="padding:12px;"><span>Languages</span><strong style="font-size:15px;">13 Indian Languages</strong></div>
               <div class="stat-tile" style="padding:12px;"><span>Data Privacy</span><strong style="font-size:15px;">Last-4 ID Masking Active</strong></div>
             </div>
+            <button type="button" class="btn btn-accent btn-sm" id="helpStartTourBtn" data-start-tour="1" style="margin-top:14px;width:100%;justify-content:center;">${ELIcon('compass', 15)}Start Product Tour</button>
           </div>
         </div>
       </div>`;
@@ -2705,6 +2710,7 @@
     ['menuSignOut', 'sideSignOut', 'settingsSignOut'].forEach((id) => {
       const b = document.getElementById(id);
       if (b) b.onclick = () => {
+        if (window.ELTour) window.ELTour.close(false);
         saveSession(null, null);
         state.avatarMenuOpen = false;
         state.authNotice = '';
@@ -2712,6 +2718,18 @@
         clearToasts();
       };
     });
+
+    const launchTour = () => {
+      state.avatarMenuOpen = false;
+      state.notifOpen = false;
+      syncTopbarDropdowns();
+      if (window.ELTour) window.ELTour.start(state.route, state.user, { force: true });
+    };
+    const tourBtn = document.getElementById('tourReplayBtn');
+    if (tourBtn) tourBtn.onclick = launchTour;
+    const menuTour = document.getElementById('menuTakeTour');
+    if (menuTour) menuTour.onclick = launchTour;
+    document.querySelectorAll('[data-start-tour]').forEach((el) => { el.onclick = launchTour; });
 
     const loginForm = document.getElementById('loginForm');
     if (loginForm) loginForm.onsubmit = handleIdentifierLogin;
@@ -2918,6 +2936,9 @@
     const prevRoute = state.route;
     const isMajorRoute = prevRoute !== route;
     clearToasts();
+    if (isMajorRoute && window.ELTour && window.ELTour.isOpen()) {
+      window.ELTour.close(false);
+    }
     if (!anchor && (isMajorRoute || true)) window.scrollTo(0, 0);
     const useInstant = !!opts.instant || !pushHistory
       || ((prevRoute === 'landing' || prevRoute === 'info') && (route === 'landing' || route === 'info'));
@@ -2967,6 +2988,9 @@
       await loadManagerData();
     } else if (route === 'admin') {
       await loadAdminData();
+    }
+    if ((route === 'owner' || route === 'manager' || route === 'admin') && window.ELTour && state.user) {
+      window.ELTour.maybeStartFirstLogin(route, state.user);
     }
   }
 
