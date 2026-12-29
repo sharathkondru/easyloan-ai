@@ -4025,12 +4025,13 @@ html { scrollbar-gutter: stable; }
 .tour-card {
   position: fixed;
   z-index: 126;
-  width: min(392px, calc(100vw - 32px));
-  padding: 18px 20px 16px;
+  width: min(436px, calc(100vw - 32px));
+  padding: 0;
+  overflow: hidden;
   border-radius: 20px;
   border: 1px solid rgba(43, 27, 32, 0.12);
   background:
-    radial-gradient(240px circle at 94% 6%, rgba(199, 48, 43, 0.08), transparent 60%),
+    radial-gradient(260px circle at 94% 6%, rgba(199, 48, 43, 0.08), transparent 60%),
     radial-gradient(rgba(43, 27, 32, 0.065) 1.1px, transparent 1.1px) 0 0 / 16px 16px,
     linear-gradient(165deg, #FFFFFF 0%, #FAF8F5 100%);
   box-shadow:
@@ -4040,6 +4041,74 @@ html { scrollbar-gutter: stable; }
     top 300ms cubic-bezier(0.22, 1, 0.36, 1),
     left 300ms cubic-bezier(0.22, 1, 0.36, 1),
     opacity 220ms ease;
+}
+.tour-card.is-switching {
+  opacity: 0.72;
+}
+.tour-progress-track {
+  width: 100%;
+  height: 3.5px;
+  background: rgba(43, 27, 32, 0.08);
+  overflow: hidden;
+}
+.tour-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #C7302B 0%, #8E2326 60%, #2B1B20 100%);
+  transition: width 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.tour-card-inner {
+  padding: 16px 20px 15px;
+}
+.tour-section-lbl {
+  display: inline-block;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 8px;
+}
+.tour-body {
+  max-height: min(52vh, 340px);
+  overflow-y: auto;
+  padding-inline-end: 2px;
+}
+.tour-bullets {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.tour-bullets li {
+  position: relative;
+  padding-inline-start: 16px;
+  font-size: 12.6px;
+  line-height: 1.46;
+  color: var(--text);
+}
+.tour-bullets li::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 2px;
+  top: 7px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.tour-tip-icon {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #F5E2B3;
+  color: #7A4F08;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  margin-top: 1px;
 }
 .tour-card-top {
   display: flex;
@@ -4178,6 +4247,7 @@ html { scrollbar-gutter: stable; }
   .tour-layer,
   .tour-spotlight,
   .tour-card,
+  .tour-progress-fill,
   .tour-dot {
     transition: none !important;
   }

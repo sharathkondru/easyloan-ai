@@ -450,7 +450,7 @@ class TestPhase12DateFiltering(unittest.TestCase):
         for token in (
             "window.ELTour",
             "maybeStartFirstLogin",
-            "easyloan_tour_v1_done::",
+            "easyloan_tour_v2_done::",
             "owner: [",
             "manager: [",
             "admin: [",
@@ -484,6 +484,44 @@ class TestPhase12DateFiltering(unittest.TestCase):
             ".tour-hint-tip",
             ".tour-dot",
         ):
+            self.assertIn(token, css)
+
+    def test_phase11_38_detailed_multitab_product_tour(self) -> None:
+        import re
+        tour_js = self.client.get("/static/tour.js").text
+        for token in (
+            "registerBridge",
+            "stepSeq",
+            "tour-bullets",
+            "tour-progress-fill",
+            "tour-section-lbl",
+        ):
+            self.assertIn(token, tour_js)
+        self.assertNotIn("scrollIntoView", tour_js)
+        clean = re.sub(r"/\*[\s\S]*?\*/", "", tour_js)
+        clean = re.sub(r"//[^\n]*", "", clean)
+        jargon = re.findall(r"\b(python|gemini|llm|firestore|deterministic)\b", clean, re.IGNORECASE)
+        self.assertEqual(jargon, [], f"Found tech jargon in tour.js: {jargon}")
+
+        # Split role sections and verify detailed multi-tab coverage
+        owner_s = tour_js[tour_js.index("owner: ["):tour_js.index("manager: [")]
+        mgr_s = tour_js[tour_js.index("manager: ["):tour_js.index("admin: [")]
+        adm_s = tour_js[tour_js.index("admin: ["):tour_js.index("  let bridge")]
+        for tab in ("overview", "application", "documents", "samples", "help"):
+            self.assertIn(f"subTab: '{tab}'", owner_s)
+        for tab in ("analytics", "queue", "portfolio", "decisions", "help"):
+            self.assertIn(f"subTab: '{tab}'", mgr_s)
+        for tab in ("analytics", "applications", "managers", "owners", "decisions", "samples", "languages", "settings"):
+            self.assertIn(f"subTab: '{tab}'", adm_s)
+        for section, name in ((owner_s, "owner"), (mgr_s, "manager"), (adm_s, "admin")):
+            self.assertGreaterEqual(section.count("bullets: ["), 11, f"{name} needs >=11 detailed steps")
+            self.assertGreaterEqual(section.count("tip: "), 11, f"{name} needs >=11 tips")
+
+        app_js = self.client.get("/static/app.js").text
+        self.assertIn("window.ELTour.registerBridge(", app_js)
+        self.assertIn("bypassDebounce", app_js)
+        css = self.client.get("/static/styles.css").text
+        for token in (".tour-progress-fill", ".tour-section-lbl", ".tour-bullets", ".tour-body"):
             self.assertIn(token, css)
 
 

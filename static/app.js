@@ -2994,10 +2994,10 @@
     }
   }
 
-  async function switchSubTab(tab) {
-    if (state.subTab === tab) return;
+  async function switchSubTab(tab, opts = {}) {
+    if (!opts.forceRefresh && state.subTab === tab) return;
     const now = Date.now();
-    if ((now - state.lastNavTs) < 150) return;
+    if (!opts.bypassDebounce && (now - state.lastNavTs) < 150) return;
     state.lastNavTs = now;
     clearToasts();
     state.subTab = tab;
@@ -4205,6 +4205,16 @@
       : (state.route === '404' ? window.location.hash : `#${state.route}/${state.subTab}`)));
     if (window.history && window.history.replaceState && targetHash && state.route !== '404') {
       window.history.replaceState(null, '', targetHash);
+    }
+    if (window.ELTour && window.ELTour.registerBridge) {
+      window.ELTour.registerBridge({
+        getRoute: () => state.route,
+        getSubTab: () => state.subTab,
+        goSubTab: async (tab) => {
+          if (!tab || state.subTab === tab) return;
+          await switchSubTab(tab, { bypassDebounce: true });
+        },
+      });
     }
     render();
 

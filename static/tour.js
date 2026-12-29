@@ -1,171 +1,562 @@
-/* EasyLoan AI — Phase 11.37 Interactive First-Time Guided Product Tour
- * Role-aware spotlight walkthrough for Business Applicant, Bank Manager, and Admin.
+/* EasyLoan AI — Phase 11.38 Detailed Multi-Tab Interactive Product Tour
+ * Role-aware spotlight walkthrough spanning every screen & tab for:
+ * Business Applicant (14 steps), Bank Manager (11 steps), and Admin (12 steps).
  * Plain language only — zero technical jargon, smooth window.scrollTo, prefers-reduced-motion safe.
  */
 (function () {
-  const STORAGE_PREFIX = 'easyloan_tour_v1_done::';
+  const STORAGE_PREFIX = 'easyloan_tour_v2_done::';
 
   const ROLE_BADGE = {
-    owner: 'Business Applicant Tour',
-    manager: 'Bank Manager Tour',
-    admin: 'Admin Tour',
+    owner: 'Business Applicant Guide',
+    manager: 'Bank Manager Guide',
+    admin: 'Admin Guide',
   };
 
   const ROLE_STEPS = {
     owner: [
       {
+        subTab: 'overview',
+        section: 'Overview · Welcome',
         title: 'Welcome to EasyLoan AI',
         icon: 'sparkles',
         target: null,
-        desc: 'Take a quick 60-second walkthrough of your dashboard. You will see how to upload statements, understand your 0–100 score, read your safe loan offer, check card calculation hints, and switch across 13 Indian languages.',
+        desc: 'This complete guided walkthrough takes you through every tab of your Business Applicant workspace so you know exactly how to upload records, read your score, verify documents, and submit a fair loan request.',
+        bullets: [
+          'Upload your 6-month bank statement, GST summary, and UPI export in one step.',
+          'Preview 5 realistic sample businesses (including a GST–bank HOLD example) anytime.',
+          'Understand every number with ? calculation hints and 13 Indian language summaries.',
+          'Track submitted bank files, check your 7-document checklist, and replay this guide anytime.',
+        ],
+        tip: 'Use Next / Back, click any progress dot, or use your keyboard Arrow keys. Press Escape anytime to pause and explore on your own.',
       },
       {
-        title: 'Sidebar & Workspace Identity',
+        subTab: 'overview',
+        section: 'Overview · Navigation',
+        title: 'Workspace Identity & Sidebar Navigation',
         icon: 'layout-dashboard',
-        targets: ['.sidebar .side-nav', '.mobile-nav'],
-        desc: 'Switch effortlessly between Overview, My Application, Documents, Sample Packs, Help, and Settings. Your active business name and profile badge stay pinned at the top.',
+        targets: ['.sidebar-profile', '.sidebar .side-nav', '.mobile-nav'],
+        desc: 'Your left sidebar stays pinned while you scroll so every screen is one click away. At the top of the sidebar you can confirm your active business name, owner photo, and role badge.',
+        bullets: [
+          'Overview: upload statements, inspect scores, charts, What-If EMI simulator, and summary.',
+          'My Application: track your active and submitted bank file status timeline.',
+          'Documents: inspect your 7-item KYC checklist with last-4 ID masking.',
+          'Sample Packs, Help & Settings: download practice PDFs, read FAQs, or update preferences.',
+        ],
+        tip: 'On mobile screens, the same primary screens appear cleanly along the bottom navigation bar.',
       },
       {
-        title: '13 Indian Languages & Quick Search',
+        subTab: 'overview',
+        section: 'Overview · Top Bar',
+        title: '13 Indian Languages, Search (⌘K) & Account Menu',
         icon: 'languages',
-        targets: ['.topbar-right .lang-select-wrap', '.topbar'],
-        desc: 'Switch the full workspace into Hindi, Telugu, Tamil, Urdu (right-to-left), and 9 more Indian languages anytime — or press ⌘K to jump directly to any section.',
+        targets: ['.topbar-right'],
+        desc: 'Personalise your reading language, jump anywhere fast with search, check notifications, replay this guided tour, or switch accounts from the top bar.',
+        bullets: [
+          'Language picker supports 13 Indian languages including Telugu, Hindi, Tamil, and Urdu (right-to-left).',
+          'Notifications bell alerts you about verification holds and application updates.',
+          'Tour pill replays this complete walkthrough whenever you want a refresher.',
+          'Top-right avatar opens account settings, quick role switching, and Sign Out.',
+        ],
+        tip: 'All numbers stay in crisp Latin digits (0–9) even when reading in regional scripts so amounts are always easy to read.',
       },
       {
-        title: 'Upload Your Statements',
+        subTab: 'overview',
+        section: 'Overview · Action Center',
+        title: 'Greeting Banner & Next Best Action Card',
+        icon: 'store',
+        targets: ['.owner-hero-row', '.welcome-banner'],
+        desc: 'Your hero row shows your active shop name, current credit score band, safe working-capital offer, and a tailored Next Best Action card highlighting the fastest way to strengthen your score.',
+        bullets: [
+          'Click Upload new statement to jump directly to the statement drop zone.',
+          'Click Track Application to view submitted bank review milestones.',
+          'Next Best Action estimates potential score gain and shows your masked GSTIN status.',
+        ],
+        tip: 'Whenever you switch sample businesses, your greeting, avatar, score, charts, and masked IDs update together as one consistent identity.',
+      },
+      {
+        subTab: 'overview',
+        section: 'Overview · Document Upload',
+        title: 'Upload Bank, GST & UPI Statements',
         icon: 'upload',
         targets: ['#uploadZone', '#ownerUploadSlot'],
-        desc: 'Drop your 6-month bank statement, GST return summary, and UPI export here, then click Extract & Score to watch live verification progress and calculate your readiness score.',
+        desc: 'Drag and drop (or browse for) your PDF, CSV, JSON, or text statements here. You can attach multiple documents at once before analysing.',
+        bullets: [
+          'Include your 6-month bank statement, GST return summary, and UPI settlement export.',
+          'Click Extract & Score to watch the live 3-step verification progress screen.',
+          'Extracted figures appear cleanly as labelled rows with exact source document pages.',
+        ],
+        tip: 'If GST sales and bank deposits differ by more than 25%, the file is gently paused for a verification check — a flag to confirm records, never blame.',
       },
       {
-        title: 'Explore 5 Built-In Sample Shops',
-        icon: 'store',
+        subTab: 'overview',
+        section: 'Overview · Sample Preview',
+        title: '5 Built-In Sample Shops (One-Click Preview)',
+        icon: 'folder-open',
         targets: ['#ownerDemoSlot'],
-        desc: 'Click any sample business — including QuickDeals Wholesale (HOLD) — to preview real scores, safe loan offers, and GST–bank verification flags instantly.',
+        desc: 'Not ready to upload real shop statements yet? Click any of the 5 sample businesses to explore how EasyLoan AI evaluates different cashflow patterns and risk levels.',
+        bullets: [
+          'Sri Lakshmi Kirana (88/100): Low Risk · Rs 14.9 lakh over 36 months.',
+          'Ananya Textiles (68/100) & City Mobile Accessories (64/100): Medium Risk · 24 months.',
+          'Ravi Traders (41/100): High Risk · Rs 80,000 over 18 months.',
+          'QuickDeals Wholesale (62/100 · HOLD): 44% GST vs bank deposit gap paused for check.',
+        ],
+        tip: 'Try switching from Sri Lakshmi Kirana to QuickDeals Wholesale to watch the safe offer pause immediately and explain why clearly.',
       },
       {
-        title: 'KPI Scorecards & ? Calculation Hints',
+        subTab: 'overview',
+        section: 'Overview · Scorecards & Hints',
+        title: '4 KPI Scorecards & ? Calculation Hints',
         icon: 'gauge',
         targets: ['.pastel-kpi-4 .card-hint-btn', '.pastel-kpi-4'],
         hintDemo: true,
-        desc: 'Track your Credit Score, Safe Loan Amount, Monthly Surplus, and Document Readiness at a glance. Every KPI and chart card includes a small ? icon you can click anytime.',
+        desc: 'These 4 colour-coded cards summarise your complete financial snapshot: Credit Score (0–100), Safe Loan Amount, Verified Monthly Surplus, and Document Readiness %.',
+        bullets: [
+          'Credit Score sums 5 verified areas: Cashflow, Repayment, Customers, Discipline & Doc Check.',
+          'Safe Loan Amount stays comfortably inside your verified monthly surplus at 14% p.a.',
+          'Document Readiness tracks how many of the 7 recommended KYC records are complete.',
+        ],
+        tip: 'Look for the circular ? badge in the top corner of every KPI and chart card — click it anytime to see exact values evaluated and how it is calculated.',
       },
       {
-        title: 'Visual Cashflow & Peer Charts',
+        subTab: 'overview',
+        section: 'Overview · Analytics Charts',
+        title: '5-Factor Composition, 6m Cashflow & Peer Radar',
         icon: 'bar-chart-3',
         targets: ['#ownerChartsSlot .grid-12'],
         skipIfMissing: true,
-        desc: 'Compare your 5 credit factors and 6-month inflows vs outflows directly against typical shops in your sector, complete with exact document page references.',
+        desc: 'Go beyond a single number with visual breakdowns comparing your business health against typical shops in your same sector.',
+        bullets: [
+          'Score Composition Donut shows how each of the 5 areas adds up to your exact total score.',
+          'Monthly Inflow vs Outflow bars plot your verified 6-month cashflow trend.',
+          'Factor Comparison & 5-Axis Radar highlight strengths and areas worth improving first.',
+        ],
+        tip: 'Every factor row cites the exact document page where its figures were verified so both you and your bank officer share one transparent view.',
       },
       {
+        subTab: 'overview',
+        section: 'Overview · Comfort Simulator',
         title: 'What-If EMI Comfort Simulator',
         icon: 'wallet',
         targets: ['.emi-gauge-box', '#ownerChartsSlot .p7-slider'],
         skipIfMissing: true,
-        desc: 'Slide loan amounts and switch between 18, 24, and 36-month tenure tabs to see your estimated monthly payment comfortably balanced against verified surplus.',
+        desc: 'Test different loan amounts and repayment periods before applying so your monthly instalment always feels comfortable for your business.',
+        bullets: [
+          'Drag the loan amount slider to preview instant monthly EMI updates.',
+          'Switch smoothly between 18, 24, and 36-month tenure tabs.',
+          'Watch the comfort gauge move across Safe, Balanced, and Stretch zones.',
+        ],
+        tip: 'Keeping your monthly EMI comfortably below your verified surplus helps protect your shop during slower seasonal months.',
       },
       {
-        title: 'Multilingual Summary & Submit to Bank',
+        subTab: 'overview',
+        section: 'Overview · Summary & Submit',
+        title: 'Multilingual Summary, A4 PDF & Submit to Bank',
         icon: 'clipboard-check',
-        targets: ['#ownerSubmitBtn', '#tourReplayBtn'],
-        desc: 'Read your plain-language offer summary in your own language, print a clean A4 PDF report, and submit your file to a branch manager. Replay this tour anytime via Tour in the top bar.',
+        targets: ['#ownerSubmitBtn', '.memo-box'],
+        desc: 'Read a clear, plain-language explanation of your offer in your own language — or switch to the Loan Officer memo tab to see the formal bank-ready note.',
+        bullets: [
+          'Switch instantly among English, Telugu, Hindi, Tamil, Urdu (RTL), and more.',
+          'Click Print / PDF to preview and download a clean A4 summary report.',
+          'Add an optional note and click Submit to Bank to send your file to the branch queue.',
+        ],
+        tip: 'Your score never approves or rejects you automatically — a real Bank Manager always reviews your submitted documents and signs the final decision.',
+      },
+      {
+        subTab: 'application',
+        section: 'My Application · Tracking',
+        title: 'My Application & Live Status Timeline',
+        icon: 'clock',
+        targets: ['#shellMain .card', '#shellMain .empty-box'],
+        desc: 'This screen shows only your active business summary and every step your submitted loan file has moved through at the bank branch.',
+        bullets: [
+          'Review your active business score, risk band, offer amount, and document readiness.',
+          'Follow every milestone from submission to verification hold, approval, or rejection.',
+          'Click Refresh anytime to pull the latest officer notes and timestamps.',
+        ],
+        tip: 'If no file is submitted yet for the selected business, jump back to Overview to review your summary and submit it in one click.',
+      },
+      {
+        subTab: 'documents',
+        section: 'Documents · KYC Checklist',
+        title: '7-Document KYC Checklist & Last-4 Masking',
+        icon: 'file-text',
+        targets: ['#shellMain .card'],
+        desc: 'See the exact status of all 7 recommended small-business documents, what is still missing, and how each item contributes to your Documentation score.',
+        bullets: [
+          'Covers PAN, GST Registration, Udyam, 6-Month Bank Statement, ITR, Address Proof & Shop Licence.',
+          'Every sensitive ID number is automatically masked so only the last 4 characters appear.',
+          'Use the Impact / Missing column to see which single upload unlocks the most points.',
+        ],
+        tip: 'Never include account passwords, ATM PINs, or one-time login codes inside any uploaded document.',
+      },
+      {
+        subTab: 'samples',
+        section: 'Sample Packs · Practice PDFs',
+        title: 'Downloadable Sample Document Packs',
+        icon: 'folder-open',
+        targets: ['#shellMain .sample-3', '#shellMain .card'],
+        desc: 'Download realistic practice PDF packs matching all 5 demo businesses plus Kaveri Agro — or test any pack straight inside the dashboard with one click.',
+        bullets: [
+          'Click Download to inspect realistic Indian bank, GST, and UPI statement formats.',
+          'Click Test Sample to run the pack directly and reproduce its exact verified score.',
+          'Every sample page is clearly marked as an illustrative demonstration document.',
+        ],
+        tip: 'Use QuickDeals Wholesale sample pack to see how a 44% GST–bank gap triggers a calm, friendly verification hold.',
+      },
+      {
+        subTab: 'help',
+        section: 'Help & Settings · Wrap-Up',
+        title: 'Help, FAQ, Settings & Replay Anytime',
+        icon: 'help-circle',
+        targets: ['#helpStartTourBtn', '#shellMain .faq-list', '#tourReplayBtn'],
+        desc: 'Whenever you have a question about HOLD flags, privacy masking, or loan sizing, open Help & FAQ — and visit Settings anytime to manage language or account preferences.',
+        bullets: [
+          'Expand any FAQ item for straight, jargon-free answers tailored to applicants.',
+          'Check desk hours and last-4 privacy protections in the assistance panel.',
+          'Click Start Product Tour here (or Tour in the top bar) to replay this full guide.',
+        ],
+        tip: 'Click Finish Tour below to return neatly to your Overview screen and start exploring.',
       },
     ],
 
     manager: [
       {
+        subTab: 'analytics',
+        section: 'Analytics · Welcome',
         title: 'Welcome to the Branch Credit Desk',
         icon: 'landmark',
         target: null,
-        desc: 'This quick walkthrough covers your branch analytics, held GST–bank verification alerts, card calculation hints, inspection drawer, and audit-ready decision workflow.',
+        desc: 'This complete walkthrough covers every screen in your Bank Manager workspace — from portfolio analytics and held alerts to multi-filter queue review, inspection drawers, and audit-ready decisions.',
+        bullets: [
+          'Spot pending files and GST–bank verification holds (>25% gap) in seconds.',
+          'Filter 1,00,000+ indexed applications smoothly by date preset, status, language, or score band.',
+          'Inspect document page citations, masked IDs, and A4 PDF credit memos before deciding.',
+          'Every Approve, Hold, or Reject action writes a permanent timestamped audit entry.',
+        ],
+        tip: 'Use Next / Back, clickable dots, or Arrow keys to move through every tab automatically.',
       },
       {
-        title: 'Branch Navigation & Held Badge',
+        subTab: 'analytics',
+        section: 'Analytics · Navigation',
+        title: 'Branch Navigation & Live Held Badge',
         icon: 'layout-dashboard',
         targets: ['.sidebar .side-nav', '.mobile-nav'],
-        desc: 'Move cleanly between Analytics, Approval Queue (showing the live held count badge), Portfolio, Decisions audit log, Help, and Settings.',
+        desc: 'Your sticky sidebar gives instant access to every branch credit workflow while keeping your active officer name, bank, and branch visible.',
+        bullets: [
+          'Analytics: branch KPIs, status mix, 6m/YTD volume, priority file, and recent feed.',
+          'Approval Queue: live held-count badge shows files awaiting GST–bank verification.',
+          'Portfolio: sector approval rates and balanced portfolio risk profile.',
+          'Decisions, Help & Settings: full audit history, officer FAQs, and preferences.',
+        ],
+        tip: 'The top-right Tour pill lets you replay this full multi-tab guide anytime.',
       },
       {
-        title: "Priority Alerts & Today's Priority File",
+        subTab: 'analytics',
+        section: 'Analytics · Action Center',
+        title: "Branch Summary & Today's Priority File",
         icon: 'alert-triangle',
         targets: ['.insight-card', '.welcome-banner'],
-        desc: "Spot pending review files and GST–bank verification holds (>25% gap) immediately, then open Today's Priority File straight into the detailed review drawer.",
+        desc: "Your top banner highlights active pending counts and held verification alerts, paired with Today's Priority File so your most urgent review is always one click away.",
+        bullets: [
+          'Click Review Held Alerts to jump straight into the Approval Queue.',
+          'Click Refresh Queue to pull the latest live applicant submissions.',
+          "Click Inspect on Today's Priority File to open its full credit drawer immediately.",
+        ],
+        tip: 'A GST–bank mismatch above 25% is a verification flag to request missing bills or alternate accounts — never proof of fraud.',
       },
       {
-        title: 'Branch KPIs & ? Formula Hints',
+        subTab: 'analytics',
+        section: 'Analytics · KPIs & Hints',
+        title: '4 Branch KPIs & ? Calculation Hints',
         icon: 'gauge',
         targets: ['.pastel-kpi-4 .card-hint-btn', '.pastel-kpi-4'],
         hintDemo: true,
-        desc: 'Monitor Pending Review, Approved This Month, Held for Verification, and Avg Decision Time. Click the ? hint button on any card to see what values it evaluates and how it is calculated.',
+        desc: 'Monitor your branch credit desk health across Pending Review, Approved This Month, Held for Verification, and Average Decision Time (SLA).',
+        bullets: [
+          'Sparklines show recent trend momentum alongside clear percentage badges.',
+          'Average Decision Time measures hours from submission to final officer decision.',
+          'Held count reflects live files plus indexed portfolio applications needing verification.',
+        ],
+        tip: 'Click the circular ? button on any KPI or analytics card to open its full values-evaluated and calculation breakdown pop-up.',
       },
       {
-        title: 'Queue Status, Trends & Sector Radar',
+        subTab: 'analytics',
+        section: 'Analytics · Charts & Trends',
+        title: 'Queue Status Donut & 6m / YTD Volume Trends',
         icon: 'bar-chart-3',
         targets: ['#shellMain .donut-wrap', '#shellMain .grid-12:nth-of-type(2)'],
         skipIfMissing: true,
-        desc: 'Toggle 6m or YTD monthly volume, inspect approval rates by business type, and keep watch over balanced portfolio risk factors.',
+        desc: 'Track how incoming loan files split across Approved, Conditional, Pending, Held, and Rejected buckets alongside monthly turnaround trends.',
+        bullets: [
+          'Status Donut displays exact counts and shares matching the Oversight Admin view.',
+          'Toggle 6m / YTD pills to compare recent momentum against the full year.',
+          'Horizontal bars and 5-axis radar highlight sector risk balance across your portfolio.',
+        ],
+        tip: 'Hover any card to focus on it, or click its ? hint badge for the exact calculation formula.',
       },
       {
+        subTab: 'analytics',
+        section: 'Analytics · Feed & Timeline',
         title: 'Recent Submissions & Decision Timeline',
-        icon: 'clipboard-check',
+        icon: 'activity',
         targets: ['#shellMain .feed-item', '#shellMain .timeline'],
         skipIfMissing: true,
-        desc: 'Click any business to open the Inspection Drawer — verify document page citations, masked last-4 IDs, preview the A4 PDF report, and record Approve, Hold, or Reject with a clear reason.',
+        desc: 'Review the latest submitted businesses and recent branch officer actions directly from your overview screen.',
+        bullets: [
+          'Click any row in Recent Applications Feed to open its full Inspection Drawer.',
+          'Warning triangle icons call out files currently held for GST–bank verification.',
+          'Decision Timeline lists recent Approve, Hold, and Reject actions with IST timestamps.',
+        ],
+        tip: 'Keep an eye on score chips: green for Low Risk (75+), amber for Medium/High (40–74), and red for HOLD or <40.',
       },
       {
-        title: 'Instant Search (⌘K), Alerts & Tour Replay',
-        icon: 'search',
-        targets: ['#tourReplayBtn', '#topbarSearch'],
-        desc: 'Press ⌘K to search across 1,00,000+ indexed applications, check notification alerts, and replay this walkthrough anytime using the Tour button in the top bar.',
+        subTab: 'queue',
+        section: 'Approval Queue · Filtering',
+        title: 'Approval Queue, Date Presets & Multi-Filters',
+        icon: 'calendar',
+        targets: ['#shellMain .date-filter-bar', '#shellMain .table-toolbar'],
+        desc: 'Slice smoothly across 1,00,000+ indexed and live applications with instant preset pills, calendar dates, search, and risk filters — no extra Apply button required.',
+        bullets: [
+          'Preset pills: All, Today (IST), 7d, 30d, 90d, and YTD glide smoothly as you click.',
+          'Combine custom From → To calendar dates with instant live search by business or city.',
+          'Filter by Status, any of 13 Languages, Score Band, or Mismatch >25% checkbox.',
+        ],
+        tip: 'Use the Mismatch >25% checkbox to isolate every GST–bank verification hold in one click.',
+      },
+      {
+        subTab: 'queue',
+        section: 'Approval Queue · Review Drawer',
+        title: 'Inspecting Files, A4 PDF & Recording Decisions',
+        icon: 'clipboard-check',
+        targets: ['#mqResults', '#shellMain .table-wrap'],
+        desc: 'Results load 25 records per page with fast cursor pagination so scrolling stays smooth at full scale.',
+        bullets: [
+          'Click Inspect on any row to open the sliding detail drawer with 3 tabs: Factors, Documents & Credit Memo.',
+          'Check exact source-page citations and masked last-4 IDs (PAN, GSTIN, Udyam).',
+          'Preview or download the glossy A4 Executive PDF report right from the drawer header.',
+          'Record Approve, Hold, or Reject with a clear reason — logged permanently in Decisions.',
+        ],
+        tip: 'Never worry about double-clicking: duplicate submissions are safely prevented with one-click protection.',
+      },
+      {
+        subTab: 'portfolio',
+        section: 'Portfolio · Risk Mix',
+        title: 'Sector Portfolio Risk & Approval Rates',
+        icon: 'building-2',
+        targets: ['#shellMain .pastel-kpi-4', '#shellMain .grid-12'],
+        desc: 'Step back from individual files to inspect your overall branch portfolio health, eligible lending value, and approval performance by business sector.',
+        bullets: [
+          'Review Portfolio Value, Average Score, SLA Turnaround, and Held Files together.',
+          'Approval Rate by Business Type compares Kirana, Textiles, Retail, Agro & more.',
+          '5-Axis Portfolio Risk Profile spots weak documentation or repayment trends early.',
+        ],
+        tip: 'Jump back to Approval Queue anytime using the top-right button when you notice rising holds in a sector.',
+      },
+      {
+        subTab: 'decisions',
+        section: 'Decisions · Audit Trail',
+        title: 'Immutable Decisions Audit Log',
+        icon: 'shield-check',
+        targets: ['#decResults', '#shellMain .card'],
+        desc: 'Every Approve, Hold, Reject, and oversight inspection is recorded here in a clean, fixed-column audit table with formatted IST timestamps.',
+        bullets: [
+          'Filter audit entries seamlessly using the same preset pills and calendar date bar.',
+          'Review action chip, score at decision, officer name, and capped reason preview.',
+          'Hover any reason text to read the full tooltip note without breaking table alignment.',
+        ],
+        tip: 'Audit entries are deduplicated automatically so repeated inspections never clutter your compliance log.',
+      },
+      {
+        subTab: 'help',
+        section: 'Help & Search · Wrap-Up',
+        title: 'Officer Help, ⌘K Search, Settings & Replay',
+        icon: 'help-circle',
+        targets: ['#helpStartTourBtn', '#tourReplayBtn', '#topbarSearch'],
+        desc: 'Use Help & FAQ for quick policy reminders on HOLD rules, 14% p.a. sizing, and ID masking. Visit Settings to switch languages or manage your session.',
+        bullets: [
+          'Press ⌘K anywhere to search across applications, cities, and partner banks.',
+          'Click Notifications in the top bar for live GST–bank verification alert summaries.',
+          'Click Start Product Tour here (or Tour in the top bar) to replay this full guide.',
+        ],
+        tip: 'Click Finish Tour below to return neatly to your Branch Analytics dashboard.',
       },
     ],
 
     admin: [
       {
+        subTab: 'analytics',
+        section: 'Platform Analytics · Welcome',
         title: 'Welcome to Platform Oversight',
         icon: 'shield-check',
         target: null,
-        desc: 'Take a fast walkthrough of platform-wide analytics across 10,000+ users and 1,00,000+ indexed applications, date filtering, heritage language previews, and card calculation hints.',
+        desc: 'This complete guided walkthrough tours every single Admin screen — across 10,000+ registered users, 25 partner banks, 1,00,000+ indexed applications, audit trails, and 13 Indian heritage language previews.',
+        bullets: [
+          'Monitor platform KPIs, regional volumes, and status distributions with read-only integrity.',
+          'Inspect any application, manager, or owner record — every view is logged for governance.',
+          'Export portfolio snapshots as CSV and preview A4 executive credit reports.',
+          'Admins cannot alter credit scores, keeping underwriting fair and transparent.',
+        ],
+        tip: 'Use Next / Back, clickable dots, or Arrow keys to glide smoothly through all 8 Admin tabs.',
       },
       {
+        subTab: 'analytics',
+        section: 'Platform Analytics · Navigation',
         title: 'Overview & Management Navigation',
         icon: 'layout-dashboard',
         targets: ['.sidebar .side-nav', '.mobile-nav'],
-        desc: 'Switch between Platform Analytics, All Applications (with instant date presets), Banks & Managers, Business Applicants, Decisions & Audit, Sample Packs, and Languages.',
+        desc: 'Your sidebar separates daily Oversight Analytics from Governance & Management tools, with a live held-applications badge on All Applications.',
+        bullets: [
+          'Overview: Platform Analytics, All Applications, Banks & Managers, and Business Applicants.',
+          'Management: Decisions & Audit, Sample Packs, 13 Languages, and Settings.',
+          'Sidebar stays fixed while you scroll so jumping between screens is always effortless.',
+        ],
+        tip: 'You can always replay this complete walkthrough using the Tour button in the top bar.',
       },
       {
+        subTab: 'analytics',
+        section: 'Platform Analytics · KPIs & Hints',
         title: 'Platform KPIs & ? Calculation Hints',
         icon: 'gauge',
         targets: ['.pastel-kpi-4 .card-hint-btn', '.pastel-kpi-4'],
         hintDemo: true,
-        desc: 'Track Total Applications, Active Users (10K), Recommended Portfolio Value, and Held Verifications. Click the ? icon on any card to open its full calculation explanation.',
+        desc: 'Track Total Applications, Active Users (10K), Recommended Portfolio Value (Indian Crore grouping), and Held GST–Bank Verifications at a glance.',
+        bullets: [
+          'Active Users spans Business Applicants, Bank Managers, and Oversight Admin accounts.',
+          'Portfolio Value sums eligible non-held recommended loan offers in Crores.',
+          'Held count highlights files paused above the 25% GST–bank deposit gap threshold.',
+        ],
+        tip: 'Click the circular ? button on any KPI or analytics card to inspect the exact values evaluated and calculation logic.',
       },
       {
-        title: 'Portfolio Charts & One-Click CSV Export',
+        subTab: 'analytics',
+        section: 'Platform Analytics · Charts & CSV',
+        title: 'Portfolio Charts, Regional Volume & Export CSV',
         icon: 'download',
         targets: ['#adminExportCsvBtn', '#shellMain .donut-wrap'],
-        desc: 'Inspect status mix, 6m / YTD monthly volume, and state-by-state approval rates — then export a clean CSV snapshot with a single click.',
+        desc: 'Explore balanced status breakdowns, 6m / YTD underwriting trends, state approval rates, and sector performance — then export clean reporting data anytime.',
+        bullets: [
+          'Status Donut stays reconciled with the Bank Manager dashboard count-for-count.',
+          'Monthly bars let you switch smoothly between 6m and YTD views.',
+          'Click Export CSV to download a live spreadsheet snapshot of applications.',
+        ],
+        tip: 'Use Browse 1L Apps next to Export CSV to jump straight into searchable records.',
       },
       {
-        title: '1,00,000+ Applications & Date Filtering',
+        subTab: 'applications',
+        section: 'All Applications · Filters & Dates',
+        title: '1,00,000+ Applications & Instant Date Filtering',
         icon: 'calendar',
-        targets: ["[data-subtab='applications']", '.sidebar .side-nav'],
-        desc: 'Filter smoothly by Today, 7d, 30d, 90d, YTD, or custom calendar dates. Every inspection you open automatically writes a transparent audit entry.',
+        targets: ['#shellMain .date-filter-bar', '#shellMain .table-toolbar'],
+        desc: 'Filter smoothly across the full indexed portfolio and live submissions with zero flickering or manual Apply button.',
+        bullets: [
+          'Click All, Today (IST), 7d, 30d, 90d, or YTD pills for smooth sliding date filtering.',
+          'Pick custom From → To calendar dates or clear them instantly with the × button.',
+          'Combine live search with Status and Language dropdowns to pinpoint exact records.',
+        ],
+        tip: 'All tables use fixed column widths so rows never jump vertically while filters update.',
       },
       {
-        title: '13 Heritage Language Cards & Role Switcher',
+        subTab: 'applications',
+        section: 'All Applications · Oversight Drawer',
+        title: 'Read-Only Inspection Drawer & A4 Executive PDF',
+        icon: 'clipboard-check',
+        targets: ['#adminAppsResults', '#shellMain .table-wrap'],
+        desc: 'Inspect any application in full detail — factors, document citations, masked IDs, multilingual memos, and audit timeline — without altering branch scores.',
+        bullets: [
+          'Click Inspect on any row to slide open the 3-tab oversight drawer.',
+          'Every admin inspection writes a transparent, deduplicated audit entry automatically.',
+          'Open the A4 PDF modal to review or download a polished executive credit summary.',
+        ],
+        tip: 'Pagination fetches 25 records per page so navigating large portfolios stays fast.',
+      },
+      {
+        subTab: 'managers',
+        section: 'Banks & Managers · Directory',
+        title: 'Banks & Managers Directory (25 Partner Banks)',
+        icon: 'landmark',
+        targets: ['#adminMgrsResults', '#adminMgrsSearchInp'],
+        desc: 'Search across partner bank officers, branches, employee IDs, decision volumes, and approval rates on the fly.',
+        bullets: [
+          'Type any manager name, bank, or branch to filter results instantly as you type.',
+          'Compare decisions count and approval rate chips across participating branches.',
+          'Personal email addresses are automatically masked for privacy protection.',
+        ],
+        tip: 'Use Prev 25 / Next 25 below the table to browse the full 1,400+ officer directory.',
+      },
+      {
+        subTab: 'owners',
+        section: 'Business Applicants · Directory',
+        title: 'Business Applicants Directory & ID Masking',
+        icon: 'users',
+        targets: ['#adminOwnersResults', '#adminOwnersSearchInp'],
+        desc: 'Browse registered small business applicants across India with automatic privacy masking on sensitive business identifiers.',
+        bullets: [
+          'Type any owner name, shop name, or city to filter the directory live.',
+          'GSTIN and Udyam numbers are always masked to show only the last 4 characters.',
+          'Language chips show each business owner’s preferred communication script.',
+        ],
+        tip: 'Email masking protects personal providers while keeping clearly synthetic demo domains readable.',
+      },
+      {
+        subTab: 'decisions',
+        section: 'Decisions & Audit · Governance',
+        title: 'Decisions & Governance Audit Trail',
+        icon: 'shield-check',
+        targets: ['#decResults', '#shellMain .card'],
+        desc: 'Track platform-wide compliance events — branch approvals, verification holds, rejections, and admin read-only oversight views — in one immutable table.',
+        bullets: [
+          'Filter smoothly by Today (IST), 7d, 30d, 90d, YTD, or custom date range.',
+          'Inspect application ID, action badge, score at decision, officer reason, and actor.',
+          'Timestamps display neatly in local IST format with no line wrapping.',
+        ],
+        tip: 'Click Refresh anytime to pull the latest newly logged decisions and oversight views.',
+      },
+      {
+        subTab: 'samples',
+        section: 'Sample Packs · Verification',
+        title: 'Sample Document Verification Packs',
+        icon: 'folder-open',
+        targets: ['#shellMain .sample-3'],
+        desc: 'Access all 6 downloadable synthetic sample PDF packs used to verify scoring consistency, GST–bank hold logic, and end-to-end document extraction.',
+        bullets: [
+          'Download any business pack to inspect realistic Indian banking, GST, and UPI pages.',
+          'Verify expected scores (88, 68, 64, 41, 62 HELD, and 92 Kaveri Agro) anytime.',
+          'Every page carries a clear illustrative demonstration footer.',
+        ],
+        tip: 'Great for live walkthroughs, reviewer training, and confirming document-to-score accuracy.',
+      },
+      {
+        subTab: 'languages',
+        section: 'Languages · 13 Indian Scripts',
+        title: '13 Indian Heritage Language Monument Cards',
         icon: 'globe',
-        targets: ["[data-subtab='languages']", '#avatarMenuBtn'],
-        desc: 'Preview all 13 Indian languages with illustrated regional monument cards, or click your top-right avatar to switch between Business Applicant, Bank Manager, and Admin.',
+        targets: ['#shellMain .lang-monument-grid'],
+        desc: 'Explore all 13 supported Indian languages — each displayed with a pastel heritage monument illustration, application count, and instant UI preview button.',
+        bullets: [
+          'Includes English, Hindi, Telugu, Tamil, Kannada, Malayalam, Marathi, Bengali, Gujarati, Punjabi, Odia, Assamese, and Urdu (RTL).',
+          'Click Preview UI on any card to switch the live interface into that script immediately.',
+          'Application counts reflect real distribution across the indexed portfolio.',
+        ],
+        tip: 'Try Urdu to preview automatic right-to-left layout flipping across the dashboard.',
       },
       {
-        title: 'Global Search (⌘K) & Replay Anytime',
-        icon: 'search',
-        targets: ['#tourReplayBtn', '#topbarSearch'],
-        desc: 'Use ⌘K to jump straight to any application, shop owner, or partner bank. Replay this product tour anytime via the Tour button in the top bar.',
+        subTab: 'settings',
+        section: 'Settings · Wrap-Up',
+        title: 'Platform Settings, ⌘K Search & Replay Anytime',
+        icon: 'settings',
+        targets: ['#shellMain .grid-2', '#tourReplayBtn'],
+        desc: 'Manage your oversight account profile, default interface language, and quick role switching — or press ⌘K anytime for global search across the entire platform.',
+        bullets: [
+          'Top-right avatar lets you switch between Business Applicant, Bank Manager, and Admin.',
+          'Global ⌘K search finds applications, owners, and banks from any tab.',
+          'Click the Tour pill in the top bar anytime to replay this complete 12-step guide.',
+        ],
+        tip: 'Click Finish Tour below to return smoothly to Platform Analytics.',
       },
     ],
   };
+
+  let bridge = null;
 
   let state = {
     open: false,
@@ -173,6 +564,8 @@
     user: null,
     steps: [],
     index: 0,
+    stepSeq: 0,
+    initialSubTab: null,
     pendingTimer: null,
     rafId: null,
     layerEl: null,
@@ -237,6 +630,10 @@
     }
   }
 
+  function registerBridge(b) {
+    bridge = b || null;
+  }
+
   function isVisible(el) {
     if (!el || !el.getBoundingClientRect) return false;
     const r = el.getBoundingClientRect();
@@ -257,10 +654,8 @@
 
   function resolveSteps(roleKey) {
     const raw = ROLE_STEPS[roleKey] || ROLE_STEPS.owner;
-    return raw.filter((s) => {
-      if (s.skipIfMissing && !findTarget(s)) return false;
-      return true;
-    });
+    // Keep all multi-tab steps; skipIfMissing is checked after the step's tab mounts
+    return raw.slice();
   }
 
   function ensureLayer() {
@@ -282,7 +677,7 @@
     state.cardEl = layer.querySelector('#tourCard');
 
     layer.addEventListener('click', (ev) => {
-      if (ev.target === layer || ev.target === state.dimFullEl) close(true);
+      if (ev.target === layer || ev.target === state.dimFullEl) close(true, false);
     });
     return layer;
   }
@@ -295,9 +690,9 @@
     if (!el) return;
     const r = el.getBoundingClientRect();
     const topSafe = 88;
-    const bottomSafe = window.innerHeight - 140;
+    const bottomSafe = window.innerHeight - 160;
     if (r.top >= topSafe && r.bottom <= bottomSafe) return;
-    const idealTop = Math.max(0, window.scrollY + r.top - Math.max(topSafe, (window.innerHeight - r.height) * 0.28));
+    const idealTop = Math.max(0, window.scrollY + r.top - Math.max(topSafe, (window.innerHeight - r.height) * 0.25));
     window.scrollTo({ top: idealTop, behavior: reducedMotion() ? 'auto' : 'smooth' });
   }
 
@@ -307,8 +702,8 @@
     const vh = window.innerHeight;
     const card = state.cardEl;
     const cardRect = card.getBoundingClientRect();
-    const cw = cardRect.width || Math.min(392, vw - 32);
-    const ch = cardRect.height || 240;
+    const cw = cardRect.width || Math.min(436, vw - 32);
+    const ch = cardRect.height || 300;
     const pad = 16;
 
     if (!el || !isVisible(el)) {
@@ -339,8 +734,11 @@
     let cx;
     let cy;
 
-    // Smart placement: below -> above -> right -> left -> bottom-center fallback
-    if (st + sh + gap + ch + pad <= vh) {
+    // Smart placement: right -> below -> above -> left -> bottom-center fallback
+    if (sh > vh * 0.5 && sl + sw + gap + cw + pad <= vw) {
+      cx = sl + sw + gap;
+      cy = clamp(st + 12, pad, vh - ch - pad);
+    } else if (st + sh + gap + ch + pad <= vh) {
       cy = st + sh + gap;
       cx = clamp(sl, pad, vw - cw - pad);
     } else if (st - gap - ch >= pad) {
@@ -369,72 +767,121 @@
     });
   }
 
-  function renderStep() {
-    const step = state.steps[state.index];
-    if (!step || !state.cardEl) return;
+  function paintCard(step) {
     const total = state.steps.length;
     const isFirst = state.index === 0;
     const isLast = state.index === total - 1;
+    const pct = Math.round(((state.index + 1) / total) * 100);
     const iconHTML = window.ELIcon ? window.ELIcon(step.icon || 'compass', 18) : '';
     const closeHTML = window.ELIcon ? window.ELIcon('x', 16) : '&times;';
     const badge = ROLE_BADGE[state.roleKey] || 'Guided Tour';
 
-    const hintTipHTML = step.hintDemo ? `
+    const bulletsHTML = (step.bullets && step.bullets.length)
+      ? `<ul class="tour-bullets">${step.bullets.map((b) => `<li>${esc(b)}</li>`).join('')}</ul>`
+      : '';
+
+    const tipText = step.tip || '';
+    const tipIconHTML = step.hintDemo
+      ? '<span class="tour-q-demo" aria-hidden="true">?</span>'
+      : `<span class="tour-tip-icon" aria-hidden="true">${window.ELIcon ? window.ELIcon('sparkles', 12) : '★'}</span>`;
+    const hintTipHTML = tipText ? `
       <div class="tour-hint-tip">
-        <span class="tour-q-demo" aria-hidden="true">?</span>
-        <span>Look for the circular <strong>?</strong> badge in the corner of any KPI or chart card to open a full calculation explanation.</span>
+        ${tipIconHTML}
+        <span>${esc(tipText)}</span>
       </div>` : '';
 
     const dotsHTML = state.steps.map((_, i) => `
-      <button type="button" class="tour-dot ${i === state.index ? 'active' : ''}" data-tour-dot="${i}" aria-label="Go to step ${i + 1}"></button>`
+      <button type="button" class="tour-dot ${i === state.index ? 'active' : ''}" data-tour-dot="${i}" aria-label="Go to step ${i + 1} of ${total}"></button>`
     ).join('');
 
     state.cardEl.innerHTML = `
-      <div class="tour-card-top">
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <span class="tour-step-pill">${state.index + 1} / ${total}</span>
-          <span class="tour-role-chip">${esc(badge)}</span>
+      <div class="tour-progress-track" aria-hidden="true">
+        <div class="tour-progress-fill" style="width:${pct}%"></div>
+      </div>
+      <div class="tour-card-inner">
+        <div class="tour-card-top">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span class="tour-step-pill">Step ${state.index + 1} of ${total}</span>
+            <span class="tour-role-chip">${esc(badge)}</span>
+          </div>
+          <button type="button" class="tour-close-btn" id="tourCloseBtn" aria-label="Close product tour">${closeHTML}</button>
         </div>
-        <button type="button" class="tour-close-btn" id="tourCloseBtn" aria-label="Close product tour">${closeHTML}</button>
-      </div>
-      <div class="tour-head">
-        <span class="tour-icon-badge">${iconHTML}</span>
-        <h3 id="tourTitle">${esc(step.title)}</h3>
-      </div>
-      <p class="tour-desc">${esc(step.desc)}</p>
-      ${hintTipHTML}
-      <div class="tour-dots" role="tablist" aria-label="Tour progress">${dotsHTML}</div>
-      <div class="tour-foot">
-        <button type="button" class="btn btn-ghost btn-sm" id="tourSkipBtn">Skip tour</button>
-        <div style="display:flex;gap:8px;">
-          ${isFirst ? '' : '<button type="button" class="btn btn-outline btn-sm" id="tourPrevBtn">Back</button>'}
-          <button type="button" class="btn btn-accent btn-sm" id="tourNextBtn">${isLast ? 'Finish Tour' : 'Next'}</button>
+        ${step.section ? `<div class="tour-section-lbl">${esc(step.section)}</div>` : ''}
+        <div class="tour-body">
+          <div class="tour-head">
+            <span class="tour-icon-badge">${iconHTML}</span>
+            <h3 id="tourTitle">${esc(step.title)}</h3>
+          </div>
+          <p class="tour-desc">${esc(step.desc)}</p>
+          ${bulletsHTML}
+          ${hintTipHTML}
+        </div>
+        <div class="tour-dots" role="tablist" aria-label="Tour progress">${dotsHTML}</div>
+        <div class="tour-foot">
+          <button type="button" class="btn btn-ghost btn-sm" id="tourSkipBtn">Skip tour</button>
+          <div style="display:flex;gap:8px;">
+            ${isFirst ? '' : '<button type="button" class="btn btn-outline btn-sm" id="tourPrevBtn">Back</button>'}
+            <button type="button" class="btn btn-accent btn-sm" id="tourNextBtn">${isLast ? 'Finish Tour' : 'Next'}</button>
+          </div>
         </div>
       </div>`;
 
-    state.cardEl.querySelector('#tourCloseBtn').onclick = () => close(true);
-    state.cardEl.querySelector('#tourSkipBtn').onclick = () => close(true);
+    state.cardEl.querySelector('#tourCloseBtn').onclick = () => close(true, false);
+    state.cardEl.querySelector('#tourSkipBtn').onclick = () => close(true, false);
     const prevBtn = state.cardEl.querySelector('#tourPrevBtn');
     if (prevBtn) prevBtn.onclick = () => goTo(state.index - 1);
     const nextBtn = state.cardEl.querySelector('#tourNextBtn');
     if (nextBtn) {
       nextBtn.onclick = () => {
-        if (isLast) close(true);
+        if (isLast) close(true, true);
         else goTo(state.index + 1);
       };
     }
     state.cardEl.querySelectorAll('[data-tour-dot]').forEach((dot) => {
       dot.onclick = () => goTo(Number(dot.dataset.tourDot || 0));
     });
+  }
+
+  async function renderStep(seq, direction) {
+    const step = state.steps[state.index];
+    if (!step || !state.cardEl) return;
+
+    // Auto-navigate to the step's tab via the registered app bridge if needed
+    if (step.subTab && bridge && bridge.getSubTab && bridge.goSubTab && bridge.getSubTab() !== step.subTab) {
+      paintCard(step);
+      state.cardEl.classList.add('is-switching');
+      try {
+        await bridge.goSubTab(step.subTab);
+      } catch (_) {
+        /* keep tour resilient even if data load is slow */
+      }
+      await new Promise((res) => setTimeout(res, reducedMotion() ? 20 : 120));
+      if (!state.open || seq !== state.stepSeq) return;
+      await new Promise((res) => requestAnimationFrame(res));
+      if (!state.open || seq !== state.stepSeq) return;
+      state.cardEl.classList.remove('is-switching');
+    }
 
     const target = findTarget(step);
+    if (step.skipIfMissing && !target && state.steps.length > 1) {
+      const nextIdx = state.index + (direction < 0 ? -1 : 1);
+      if (nextIdx >= 0 && nextIdx < state.steps.length) {
+        state.index = nextIdx;
+        await renderStep(seq, direction);
+        return;
+      }
+    }
+
+    paintCard(step);
     state.lastTarget = target;
     if (target) {
       scrollTargetIntoComfortableView(target);
       requestAnimationFrame(() => positionSpotlightAndCard(target));
       setTimeout(() => {
-        if (state.open && state.lastTarget === target) positionSpotlightAndCard(target);
-      }, reducedMotion() ? 20 : 280);
+        if (state.open && seq === state.stepSeq && state.lastTarget === target) {
+          positionSpotlightAndCard(target);
+        }
+      }, reducedMotion() ? 20 : 300);
     } else {
       requestAnimationFrame(() => positionSpotlightAndCard(null));
     }
@@ -443,8 +890,10 @@
   function goTo(idx) {
     if (!state.open) return;
     if (idx < 0 || idx >= state.steps.length) return;
+    const direction = idx < state.index ? -1 : 1;
     state.index = idx;
-    renderStep();
+    state.stepSeq += 1;
+    renderStep(state.stepSeq, direction);
   }
 
   function bindGlobalListeners() {
@@ -453,11 +902,11 @@
         if (!state.open) return;
         if (ev.key === 'Escape') {
           ev.preventDefault();
-          close(true);
+          close(true, false);
         } else if (ev.key === 'ArrowRight') {
           ev.preventDefault();
           if (state.index < state.steps.length - 1) goTo(state.index + 1);
-          else close(true);
+          else close(true, true);
         } else if (ev.key === 'ArrowLeft') {
           ev.preventDefault();
           if (state.index > 0) goTo(state.index - 1);
@@ -504,16 +953,19 @@
     state.user = user || null;
     state.steps = steps;
     state.index = 0;
+    state.stepSeq += 1;
+    state.initialSubTab = (bridge && bridge.getSubTab && bridge.getSubTab()) || (normalizedRole === 'owner' ? 'overview' : 'analytics');
     state.open = true;
 
     const layer = ensureLayer();
     bindGlobalListeners();
-    renderStep();
+    renderStep(state.stepSeq, 1);
     requestAnimationFrame(() => layer.classList.add('open'));
     return true;
   }
 
-  function close(markDone) {
+  function close(markDone, returnHome) {
+    state.stepSeq += 1;
     if (state.pendingTimer) {
       clearTimeout(state.pendingTimer);
       state.pendingTimer = null;
@@ -522,6 +974,7 @@
       cancelAnimationFrame(state.rafId);
       state.rafId = null;
     }
+    const homeTab = state.initialSubTab || (state.roleKey === 'owner' ? 'overview' : 'analytics');
     if (markDone) markCompleted(state.roleKey, state.user);
     state.open = false;
     state.lastTarget = null;
@@ -536,6 +989,9 @@
       setTimeout(() => {
         if (ref && ref.parentNode) ref.parentNode.removeChild(ref);
       }, reducedMotion() ? 0 : 220);
+    }
+    if (returnHome && bridge && bridge.goSubTab && bridge.getSubTab && bridge.getSubTab() !== homeTab) {
+      bridge.goSubTab(homeTab);
     }
   }
 
@@ -553,6 +1009,7 @@
   }
 
   window.ELTour = {
+    registerBridge,
     start,
     maybeStartFirstLogin,
     close,
