@@ -228,6 +228,33 @@
     document.querySelectorAll('.segmented').forEach((grp) => syncSegmentedThumb(grp, true));
   }
 
+  function syncInfoPillThumbs(animate = true) {
+    document.querySelectorAll('.info-pill-nav').forEach((grp) => {
+      let thumb = grp.querySelector('.info-pill-thumb');
+      let justCreated = false;
+      if (!thumb) {
+        thumb = document.createElement('span');
+        thumb.className = 'info-pill-thumb no-anim';
+        thumb.setAttribute('aria-hidden', 'true');
+        grp.insertBefore(thumb, grp.firstChild);
+        justCreated = true;
+      }
+      const active = grp.querySelector('.info-pill.active');
+      if (!active) { thumb.style.opacity = '0'; return; }
+      const snap = !animate || justCreated || thumb.dataset.ready !== '1';
+      if (snap) thumb.classList.add('no-anim');
+      else thumb.classList.remove('no-anim');
+      thumb.style.width = `${active.offsetWidth}px`;
+      thumb.style.height = `${active.offsetHeight}px`;
+      thumb.style.transform = `translate3d(${active.offsetLeft}px, ${active.offsetTop}px, 0)`;
+      thumb.style.opacity = '1';
+      thumb.dataset.ready = '1';
+      if (snap) {
+        requestAnimationFrame(() => requestAnimationFrame(() => thumb.classList.remove('no-anim')));
+      }
+    });
+  }
+
   function syncDatePresetThumbs() {
     document.querySelectorAll('.date-presets').forEach((grp) => {
       const thumb = grp.querySelector('.date-preset-thumb');
@@ -242,6 +269,7 @@
       }
     });
     syncAllSegmentedThumbs();
+    syncInfoPillThumbs(false);
   }
 
   function fmtMasked(val) {
@@ -2827,6 +2855,7 @@
     const hPane = document.getElementById('infoHeaderPane');
     const gPane = document.getElementById('infoGridPane');
     if (!hPane || !gPane) return false;
+    if (state.subTab === page) return true;
     state.subTab = page;
     hPane.classList.remove('info-pane-fade');
     gPane.classList.remove('info-pane-fade');
@@ -2837,8 +2866,11 @@
       gPane.classList.add('info-pane-fade');
     });
     document.querySelectorAll('.info-pill[data-info]').forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.info === page);
+      const isAct = btn.dataset.info === page;
+      btn.classList.toggle('active', isAct);
+      btn.setAttribute('aria-selected', isAct ? 'true' : 'false');
     });
+    syncInfoPillThumbs(true);
     if (pushHistory && window.history && window.location.hash !== `#${page}`) {
       if (window.history.pushState) window.history.pushState(null, '', `#${page}`);
       else if (window.history.replaceState) window.history.replaceState(null, '', `#${page}`);
@@ -4185,6 +4217,7 @@
     };
     window.addEventListener('hashchange', handleHistoryNav);
     window.addEventListener('popstate', handleHistoryNav);
+    window.addEventListener('resize', () => { syncInfoPillThumbs(false); syncAllSegmentedThumbs(); });
   }
 
   boot();

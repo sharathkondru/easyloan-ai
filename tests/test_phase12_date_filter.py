@@ -421,6 +421,27 @@ class TestPhase12DateFiltering(unittest.TestCase):
             self.assertIn(selector, block)
         self.assertNotIn(".ab-card::before", block)
 
+    def test_phase11_36_info_pill_sliding_transition(self) -> None:
+        hp = self.client.get("/static/phase8_home.js").text
+        js = self.client.get("/static/app.js").text
+        css = self.client.get("/static/styles.css").text
+        self.assertIn("info-pill-thumb", hp)
+        self.assertIn('role="tab"', hp)
+        self.assertIn("function syncInfoPillThumbs(", js)
+        self.assertIn("translate3d(", js)
+        swap_start = js.index("function swapInfoPageInPlace(")
+        swap_end = js.index("function scrollToLandingSection(", swap_start)
+        swap_body = js[swap_start:swap_end]
+        self.assertIn("syncInfoPillThumbs(true)", swap_body)
+        for token in (
+            ".info-pill-thumb",
+            "380ms cubic-bezier(0.22, 1, 0.36, 1)",
+            ".info-pill-thumb.no-anim",
+            "#infoHeaderPane",
+            "@keyframes infoGridFade",
+        ):
+            self.assertIn(token, css)
+
 
 if __name__ == "__main__":
     unittest.main()

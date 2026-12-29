@@ -707,7 +707,7 @@
       ['privacy', 'Privacy & Masking'],
       ['fair-terms', 'Fair Lending Guide'],
     ].map(([id, label]) => `
-      <button type="button" class="info-pill ${id === key ? 'active' : ''}" data-info="${id}">${esc(label)}</button>
+      <button type="button" role="tab" aria-selected="${id === key ? 'true' : 'false'}" class="info-pill ${id === key ? 'active' : ''}" data-info="${id}">${esc(label)}</button>
     `).join('');
 
     return `
@@ -734,7 +734,7 @@
             <button type="button" class="btn btn-outline btn-sm info-back-btn" data-nav="landing">${ELIcon('arrow-left', 14)}Back to Home</button>
           </div>
           <div id="infoHeaderPane">${renderInfoHeader(key)}</div>
-          <div class="info-pill-nav" role="tablist" aria-label="Documentation pages">${pills}</div>
+          <div class="info-pill-nav" role="tablist" aria-label="Documentation pages"><span class="info-pill-thumb no-anim" aria-hidden="true"></span>${pills}</div>
         </div>
 
         <div id="infoGridPane" class="info-grid">${renderInfoGrid(key)}</div>
