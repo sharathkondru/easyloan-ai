@@ -298,13 +298,16 @@
       </section>`;
   }
 
-  /* Track seen counters so each metric animates ONCE per session (no restart on tab return) */
-  const _seenCounters = new Set();
+  /* Track seen counters globally so each metric animates ONCE per browser session (no restart on tab return) */
+  const _seenCounters = window.__elSeenCounters || (window.__elSeenCounters = new Set());
 
   function _counterKey(el) {
     if (el.dataset.counterId) return el.dataset.counterId;
-    const lbl = (el.closest('.pastel-kpi, .stat-tile, .outcome-tile') || el.parentElement || {}).textContent || '';
-    return `${window.location.hash || 'root'}::${el.dataset.target}::${lbl.trim().slice(0, 32)}`;
+    const roleSeg = (window.location.hash || '#root').split('/')[0];
+    const lblEl = el.closest('.pastel-kpi, .stat-tile, .outcome-tile');
+    const lblNode = lblEl ? lblEl.querySelector('.pastel-lbl, span') : null;
+    const cleanLbl = ((lblNode && lblNode.textContent) || '').replace(/[0-9,.\s%₹+-]+/g, ' ').trim().toLowerCase().slice(0, 32);
+    return `${roleSeg}::${cleanLbl || el.dataset.target}`;
   }
 
   /* Run count-up animation for KPI tickers ONCE per session + bind spotlight hover + slide sidebar pill */

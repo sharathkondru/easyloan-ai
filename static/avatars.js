@@ -62,11 +62,42 @@
     return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
   }
 
-  function resolvePhotoUrl(seed) {
+  const FEMALE_FIRST_NAMES = new Set([
+    'ananya', 'anitha', 'anita', 'sunita', 'kavitha', 'kavita', 'padma', 'priya', 'meena', 'rekha',
+    'geetha', 'geeta', 'sita', 'seeta', 'deepa', 'divya', 'neha', 'pooja', 'puja', 'swathi', 'swati',
+    'jyothi', 'jyoti', 'sneha', 'radha', 'usha', 'asha', 'shanti', 'kalyani', 'bhavani', 'madhavi',
+    'sarita', 'nirmala', 'sushma', 'vani', 'mala', 'uma', 'rani', 'latha', 'lata', 'shobha', 'archana',
+    'revathi', 'sandhya', 'vaishali', 'shreya', 'roopa', 'rupa', 'seema', 'mamta', 'manju', 'sujata',
+    'vasudha', 'hema', 'bindu', 'nalini', 'chitra', 'jayashree', 'indira', 'savita', 'vijaya', 'renuka',
+    'gayatri', 'tanvi', 'aarti', 'arti', 'komal', 'nikita', 'palak', 'kriti', 'ruchi', 'payal', 'shikha',
+    'sonal', 'tejaswini', 'harika', 'keerthi', 'sravani', 'yamini', 'varsha', 'sruthi', 'ramya', 'pavani',
+    'aruna', 'sudha', 'pushpa', 'kalpana', 'sharda', 'leela', 'tara', 'maya', 'zoya', 'fatima', 'ayesha',
+    'sana', 'farha', 'naziya', 'rubina', 'shabana', 'parveen', 'farida', 'nasreen', 'salma', 'meera',
+    'devika', 'nisha', 'reshma', 'bindiya', 'sonali', 'bhavna', 'kajal', 'preeti', 'priti', 'rhea',
+  ]);
+  const MALE_FIRST_NAMES = new Set([
+    'lakshmi', 'ravi', 'imran', 'srinivas', 'vikramaditya', 'vikram', 'arjun', 'rajesh', 'suresh', 'ramesh',
+    'mahesh', 'dinesh', 'ganesh', 'naresh', 'mukesh', 'hitesh', 'ritesh', 'nitin', 'sachin', 'rahul',
+    'rohit', 'mohit', 'amit', 'sumit', 'ankit', 'deepak', 'alok', 'ashok', 'vinod', 'manoj', 'anil',
+    'sunil', 'sanjay', 'vijay', 'ajay', 'kiran', 'arun', 'varun', 'tarun', 'karthik', 'kartik', 'pranav',
+    'venkat', 'prakash', 'mohan', 'gopal', 'krishna', 'rama', 'shiva', 'aditya', 'surya', 'hari', 'raghu',
+    'salman', 'irfan', 'farhan', 'rizwan', 'tariq', 'yusuf', 'adil', 'faisal', 'harpreet', 'gurpreet',
+    'manpreet', 'jaspreet', 'amardeep', 'balwinder', 'satish', 'girish', 'harish', 'manish', 'kishore',
+  ]);
+
+  function guessGender(seed, label) {
+    const first = String(label || '').trim().toLowerCase().split(/\s+/)[0] || '';
+    if (MALE_FIRST_NAMES.has(first)) return 'men';
+    if (FEMALE_FIRST_NAMES.has(first)) return 'women';
+    if (first && (first.endsWith('devi') || first.endsWith('wati') || first.endsWith('bai') || first.endsWith('kumari') || first.endsWith('lakshmi'))) return 'women';
+    return (hashSeed(String(seed || label || 'user')) % 2 === 0) ? 'men' : 'women';
+  }
+
+  function resolvePhotoUrl(seed, label = '') {
     const key = String(seed || '').toLowerCase();
     if (PHOTO_MAP[key]) return PHOTO_MAP[key];
     const h = hashSeed(key || 'user');
-    const gender = (h % 2 === 0) ? 'men' : 'women';
+    const gender = guessGender(key, label);
     const idx = (h % 72) + 10;
     return `https://randomuser.me/api/portraits/${gender}/${idx}.jpg`;
   }
@@ -126,7 +157,7 @@
   window.ELAvatar = function (seed, size = 38, alt = '', roleHint = '') {
     const rType = detectRoleType(seed, roleHint);
     const pal = ROLE_PALETTES[rType];
-    const url = resolvePhotoUrl(seed);
+    const url = resolvePhotoUrl(seed, alt);
     const initials = getInitials(alt || seed);
     const label = String(alt || seed || 'User').replace(/"/g, '&quot;');
     const fontSize = Math.max(10, Math.round(size * 0.36));

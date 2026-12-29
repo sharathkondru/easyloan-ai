@@ -366,6 +366,14 @@
     state.cmdkOpen = false;
     state.cmdkQuery = '';
     state.cmdkResults = null;
+    state.activeDemoId = 'sri-lakshmi-kirana';
+    state.activeBusinessData = null;
+    state.currentResult = null;
+    state.ownerAnalytics = null;
+    state.memo = null;
+    state.selectedFiles = [];
+    state.whatIfAmt = null;
+    state.whatIfTenure = null;
     state.adminAppsSearch = '';
     state.adminAppsStatus = '';
     state.adminAppsLang = '';
@@ -579,7 +587,7 @@
           </div>
           <div class="form-grid-2">
             <input class="input" id="ownEmail" type="email" required placeholder="Email address *" />
-            <input class="input" id="ownPass" type="password" minlength="6" required placeholder="Password (min 6) *" />
+            <div class="pw-wrap"><input class="input" id="ownPass" type="password" minlength="6" required placeholder="Password (min 6) *" /><button type="button" class="pw-toggle" data-pw-toggle="ownPass" aria-label="Show password">${ELIcon('eye', 16)}</button></div>
           </div>
           <div class="form-grid-2">
             <input class="input" id="ownBiz" required placeholder="Shop / Business name *" />
@@ -615,8 +623,9 @@
           </div>
           <div class="form-grid-2">
             <input class="input" id="mgrEmail" type="email" required placeholder="Work email *" />
-            <input class="input" id="mgrPass" type="password" minlength="6" required placeholder="Password (min 6) *" />
+            <div class="pw-wrap"><input class="input" id="mgrPass" type="password" minlength="6" required placeholder="Password (min 6) *" /><button type="button" class="pw-toggle" data-pw-toggle="mgrPass" aria-label="Show password">${ELIcon('eye', 16)}</button></div>
           </div>
+          <div class="card-sub" style="font-size:11.5px;margin-top:-2px;">Bank manager requests are verified by your branch before live approvals are enabled.</div>
           <div class="form-grid-2">
             <input class="input" id="mgrBank" required placeholder="Bank name *" />
             <input class="input" id="mgrBranch" required placeholder="Branch *" />
@@ -640,7 +649,7 @@
           </div>
           <div>
             <label class="form-lbl" for="loginPass">Password</label>
-            <input class="input" id="loginPass" type="password" required minlength="6" placeholder="${esc(t('login_pass_ph'))}" />
+            <div class="pw-wrap"><input class="input" id="loginPass" type="password" required minlength="6" placeholder="${esc(t('login_pass_ph'))}" /><button type="button" class="pw-toggle" data-pw-toggle="loginPass" aria-label="Show password">${ELIcon('eye', 16)}</button></div>
           </div>
           <div class="login-links-row">
             <button type="button" class="btn btn-ghost btn-sm" data-auth-mode="signup">${esc(t('tab_signup'))}</button>
@@ -678,11 +687,11 @@
               <button type="button" class="btn btn-ghost btn-sm" data-nav="landing">${ELIcon('home', 14)}${esc(t('nav_home'))}</button>
               ${langPickerHTML()}
             </div>
-            <h2>${esc(t('login_title'))}</h2>
-            <p class="sub">${esc(t('login_sub'))}</p>
+            <h2>${state.authMode === 'signup' ? (state.loginRole === 'bank_manager' ? 'Request Bank Manager Access' : 'Create Business Applicant Account') : (state.authMode === 'forgot' ? 'Reset Password' : esc(t('login_title')))}</h2>
+            <p class="sub">${state.authMode === 'signup' ? 'Choose your account type below — Admin access is invite-only.' : esc(t('login_sub'))}</p>
 
             ${state.authMode === 'signup' ? `
-            <div class="role-cards-3" role="radiogroup" aria-label="Role selector" style="margin-bottom:12px;">
+            <div class="role-cards-3" role="radiogroup" aria-label="Account type" style="grid-template-columns:1fr 1fr;margin-bottom:12px;">
               <button type="button" class="role-card ${state.loginRole === 'business_owner' ? 'active' : ''}" data-pick-role="business_owner">
                 ${ELAvatar('business_owner', 32, 'Business Applicant', 'applicant')}
                 <strong>${esc(t('role_owner_title'))}</strong>
@@ -690,10 +699,6 @@
               <button type="button" class="role-card ${state.loginRole === 'bank_manager' ? 'active' : ''}" data-pick-role="bank_manager">
                 ${ELAvatar('bank_manager', 32, 'Bank Manager', 'manager')}
                 <strong>${esc(t('role_mgr_title'))}</strong>
-              </button>
-              <button type="button" class="role-card ${state.loginRole === 'super_admin' ? 'active' : ''}" data-pick-role="super_admin">
-                ${ELAvatar('super_admin', 32, 'Admin', 'admin')}
-                <strong>${esc(t('role_admin_title'))}</strong>
               </button>
             </div>` : ''}
 
@@ -2317,18 +2322,40 @@
       };
     });
     document.querySelectorAll('[data-auth-mode]').forEach((el) => {
-      el.onclick = () => { state.authMode = el.dataset.authMode; state.authError = ''; render(); };
+      el.onclick = () => {
+        state.authMode = el.dataset.authMode;
+        if (state.authMode === 'signup' && state.loginRole === 'super_admin') {
+          state.loginRole = 'business_owner';
+        }
+        state.authError = '';
+        render();
+      };
     });
 
     const langSel = document.getElementById('globalLangSelect');
     if (langSel) langSel.onchange = async () => {
-      state.lang = langSel.value;
-      try { localStorage.setItem('easyloan_lang', state.lang); } catch (_) {}
+      const next = langSel.value;
+      state.lang = next;
+      try { localStorage.setItem('easyloan_lang', next); } catch (_) {}
+      applyDirAndLang();
       state.langSpin = true;
       render();
+      const afterSel = document.getElementById('globalLangSelect');
+      if (afterSel) afterSel.value = next;
       setTimeout(() => { state.langSpin = false; }, 450);
       if (state.currentResult) await loadMemo(state.currentResult);
     };
+
+    document.querySelectorAll('[data-pw-toggle]').forEach((btn) => {
+      btn.onclick = () => {
+        const inp = document.getElementById(btn.dataset.pwToggle);
+        if (!inp) return;
+        const isPw = inp.type === 'password';
+        inp.type = isPw ? 'text' : 'password';
+        btn.setAttribute('aria-label', isPw ? 'Hide password' : 'Show password');
+        btn.innerHTML = ELIcon(isPw ? 'eye-off' : 'eye', 16);
+      };
+    });
 
     const bindKeepFocus = (id, prop) => {
       const el = document.getElementById(id);
@@ -2525,7 +2552,13 @@
 
     ['menuSignOut', 'sideSignOut', 'settingsSignOut'].forEach((id) => {
       const b = document.getElementById(id);
-      if (b) b.onclick = () => { saveSession(null, null); state.avatarMenuOpen = false; navigate('landing'); toast('Signed out'); };
+      if (b) b.onclick = () => {
+        saveSession(null, null);
+        state.avatarMenuOpen = false;
+        state.authNotice = '';
+        navigate('landing');
+        clearToasts();
+      };
     });
 
     const loginForm = document.getElementById('loginForm');
@@ -2674,7 +2707,25 @@
     }
   }
 
+  function enforceRouteAccess(route, sub) {
+    if (route === 'owner' || route === 'manager' || route === 'admin') {
+      if (!state.token || !state.user) return { route: 'login', sub: '' };
+      const allowed = routeForRole(state.user.role);
+      if (route !== allowed && state.user.role !== 'super_admin') {
+        return { route: allowed, sub: allowed === 'owner' ? 'overview' : 'analytics' };
+      }
+      if (route !== allowed && state.user.role === 'super_admin') {
+        // Keep Admin strictly on Admin URLs unless they intentionally switch via seeded login
+        return { route: 'admin', sub: 'analytics' };
+      }
+    }
+    return { route, sub };
+  }
+
   async function navigate(route, sub) {
+    const guarded = enforceRouteAccess(route, sub);
+    route = guarded.route;
+    sub = guarded.sub;
     const isMajorRoute = state.route !== route;
     clearToasts();
     if (isMajorRoute || true) window.scrollTo(0, 0);
@@ -3852,8 +3903,29 @@
     }
   });
 
+  function parseHashRoute() {
+    const hash = (window.location.hash || '').replace(/^#/, '');
+    if (hash === 'login') return { route: 'login', sub: '' };
+    if (hash === 'owner' || hash.startsWith('owner/')) return { route: 'owner', sub: hash.split('/')[1] || 'overview' };
+    if (hash === 'manager' || hash.startsWith('manager/')) return { route: 'manager', sub: hash.split('/')[1] || 'analytics' };
+    if (hash === 'admin/tables') return { route: 'admin', sub: 'applications' };
+    if (hash === 'admin' || hash.startsWith('admin/')) return { route: 'admin', sub: hash.split('/')[1] || 'analytics' };
+    if (hash && hash !== 'landing') return { route: '404', sub: '' };
+    return { route: 'landing', sub: '' };
+  }
+
   async function boot() {
+    // Synchronously resolve target route + enforce role guard BEFORE first render (zero homepage flash!)
+    const initial = parseHashRoute();
+    const guarded = enforceRouteAccess(initial.route, initial.sub);
+    state.route = guarded.route;
+    if (guarded.sub) state.subTab = guarded.sub;
+    const targetHash = state.route === 'landing' ? '#landing' : (state.route === 'login' ? '#login' : (state.route === '404' ? window.location.hash : `#${state.route}/${state.subTab}`));
+    if (window.history && window.history.replaceState && targetHash && state.route !== '404') {
+      window.history.replaceState(null, '', targetHash);
+    }
     render();
+
     const [hR, dR, sR, aR] = await Promise.all([
       fetch('/health'), fetch('/api/demos'), fetch('/api/samples'), fetch('/api/auth/config'),
     ]);
@@ -3864,23 +3936,18 @@
     const anR = await fetch('/api/analytics');
     if (anR.ok) state.analytics = await anR.json();
 
-    const hash = (window.location.hash || '').replace(/^#/, '');
-    if (hash === 'login') {
-      await navigate('login');
-    } else if (hash === 'owner' || hash.startsWith('owner/')) {
-      await navigate('owner', hash.split('/')[1] || 'overview');
-    } else if (hash === 'manager' || hash.startsWith('manager/')) {
-      await navigate('manager', hash.split('/')[1] || 'analytics');
-    } else if (hash === 'admin/tables') {
-      await navigate('admin', 'applications');
-    } else if (hash === 'admin' || hash.startsWith('admin/')) {
-      await navigate('admin', hash.split('/')[1] || 'analytics');
-    } else if (hash && hash !== 'landing') {
-      state.route = '404';
-      render();
+    if (state.route === 'owner' || state.route === 'manager' || state.route === 'admin') {
+      await navigate(state.route, state.subTab);
     } else {
       render();
     }
+    window.addEventListener('hashchange', () => {
+      const target = parseHashRoute();
+      const g = enforceRouteAccess(target.route, target.sub);
+      if (g.route !== state.route || (g.sub && g.sub !== state.subTab)) {
+        navigate(g.route, g.sub);
+      }
+    });
   }
 
   boot();

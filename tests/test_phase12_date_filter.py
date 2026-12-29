@@ -241,6 +241,46 @@ class TestPhase12DateFiltering(unittest.TestCase):
         self.assertEqual(qd["total_score"], 62)
         self.assertTrue(qd["held"])
 
+    def test_phase11_29_qa_run4_fixes(self) -> None:
+        # 1. Public /health hides internal weights, collections, counts, providers, model & scale
+        pub_h = self.client.get("/health").json()
+        self.assertEqual(pub_h["status"], "ok")
+        for secret_key in ("weights", "scale", "gemini_model"):
+            self.assertNotIn(secret_key, pub_h)
+        self.assertNotIn("collections", pub_h.get("persistence", {}))
+        self.assertNotIn("providers", pub_h.get("auth", {}))
+        # Admin /api/admin/health requires super_admin auth and returns full diagnostics
+        self.assertEqual(self.client.get("/api/admin/health").status_code, 401)
+        ahdr = self._login("admin@demo.easyloan.ai")
+        adm_h = self.client.get("/api/admin/health", headers=ahdr).json()
+        self.assertIn("weights", adm_h)
+        self.assertIn("scale", adm_h)
+        self.assertIn("gemini_model", adm_h)
+        # 2. Admin Applications Today (IST) returns >0 applications (no Today=0 bug)
+        from datetime import datetime, timedelta, timezone
+        today_ist = datetime.now(timezone(timedelta(hours=5, minutes=30))).strftime("%Y-%m-%d")
+        t_res = self.client.get(
+            f"/api/admin/applications?limit=25&date_from={today_ist}&date_to={today_ist}",
+            headers=ahdr,
+        ).json()
+        self.assertGreater(t_res["total"], 0)
+        # 3. Frontend security, flash-free boot, show/hide password, FAQ chevron, gender-aware avatars
+        js = self.client.get("/static/app.js").text
+        av = self.client.get("/static/avatars.js").text
+        p6 = self.client.get("/static/phase6_ui.js").text
+        css = self.client.get("/static/styles.css").text
+        icons = self.client.get("/static/icons.js").text
+        self.assertIn("enforceRouteAccess", js)
+        self.assertIn("parseHashRoute", js)
+        self.assertIn("hashchange", js)
+        self.assertIn("data-pw-toggle", js)
+        self.assertIn("Admin access is invite-only", js)
+        self.assertNotIn("toast('Signed out')", js)
+        self.assertIn("guessGender", av)
+        self.assertIn("window.__elSeenCounters", p6)
+        self.assertIn(".faq-item[open] summary svg", css)
+        self.assertIn("'eye-off'", icons)
+
 
 if __name__ == "__main__":
     unittest.main()

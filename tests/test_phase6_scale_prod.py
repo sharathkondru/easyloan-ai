@@ -144,7 +144,9 @@ class TestPhase6ScaleAndProduction(unittest.TestCase):
         self.assertEqual(h.headers.get("x-content-type-options"), "nosniff")
         self.assertEqual(h.headers.get("x-frame-options"), "DENY")
         self.assertIn("strict-origin", h.headers.get("referrer-policy", ""))
-        self.assertEqual(h.json()["scale"]["users_indexed"], 10_000)
+        adm_h = self.client.get("/api/admin/health", headers=self.hdr_admin)
+        self.assertEqual(adm_h.status_code, 200)
+        self.assertEqual(adm_h.json()["scale"]["users_indexed"], 10_000)
 
         # Unsupported file extension rejected cleanly with error_code
         bad_up = self.client.post(

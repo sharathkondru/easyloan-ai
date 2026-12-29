@@ -148,13 +148,33 @@ def favicon_svg() -> FileResponse:
 
 @app.get("/health")
 def health() -> Dict[str, Any]:
+    """Minimal public liveness & capability check without internal weights, counts, or model names."""
     info = _gemini_status()
     auth_cfg = auth.get_auth_config()
-    safe_auth = {
-        "mode": auth_cfg.get("mode"),
-        "firebase_configured": auth_cfg.get("firebase_configured"),
-        "providers": auth_cfg.get("providers"),
+    p_info = store.get_info()
+    return {
+        "status": "ok",
+        "service": "easyloan-ai",
+        "version": app.version,
+        "persistence": {"mode": p_info.get("mode")},
+        "auth": {
+            "mode": auth_cfg.get("mode"),
+            "firebase_configured": bool(auth_cfg.get("firebase_configured")),
+        },
+        "firebase_configured": bool(auth_cfg.get("firebase_configured")),
+        "supported_languages": [l["code"] for l in SUPPORTED_LANGUAGES],
+        "sample_packs_count": len(SAMPLE_PACK_CATALOG),
+        "gemini_configured": bool(info.get("gemini_configured")),
+        "mode": info.get("mode"),
     }
+
+
+@app.get("/api/admin/health")
+def api_admin_health(authorization: Optional[str] = Header(default=None)) -> Dict[str, Any]:
+    """Full diagnostic telemetry — restricted strictly to authenticated Admin accounts."""
+    _require_super_admin(authorization)
+    info = _gemini_status()
+    auth_cfg = auth.get_auth_config()
     scale_agg = build_scale_dataset()["aggregates"]
     return {
         "status": "ok",
@@ -162,8 +182,11 @@ def health() -> Dict[str, Any]:
         "version": app.version,
         "weights": WEIGHTS,
         "persistence": store.get_info(),
-        "auth": safe_auth,
-        "firebase_configured": auth_cfg["firebase_configured"],
+        "auth": {
+            "mode": auth_cfg.get("mode"),
+            "firebase_configured": auth_cfg.get("firebase_configured"),
+            "providers": auth_cfg.get("providers"),
+        },
         "scale": {
             "users_indexed": scale_agg["total_users"],
             "applications_indexed": scale_agg["total_applications"],

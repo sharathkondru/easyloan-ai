@@ -273,9 +273,9 @@
               <h1 class="hero-title">${esc(t('hero_headline'))}</h1>
               <p class="hero-desc">${esc(t('hero_sub'))}</p>
               <div class="hero-ctas">
-                <span class="cta-glow-wrap"><button type="button" class="btn btn-accent" data-demo="business_owner">${ELIcon('store', 17)}${esc(t('btn_demo_owner'))}</button></span>
-                <button type="button" class="btn btn-maroon" data-demo="bank_manager">${ELIcon('landmark', 17)}${esc(t('btn_demo_manager'))}</button>
-                <button type="button" class="btn btn-outline" data-nav="login">${esc(t('btn_signin'))}${ELIcon('arrow-right', 15)}</button>
+                <span class="cta-glow-wrap"><button type="button" class="btn btn-accent" data-demo="business_owner">${ELIcon('store', 17)}Try Demo as Applicant</button></span>
+                <button type="button" class="btn btn-maroon" data-demo="bank_manager">${ELIcon('landmark', 17)}Try Demo as Bank Manager</button>
+                <button type="button" class="btn btn-outline" data-nav="login">${ELIcon('users', 15)}${esc(t('btn_signin'))}${ELIcon('arrow-right', 15)}</button>
               </div>
               <p class="hero-note">${ELIcon('lock', 13)} ${esc(t('hero_note'))}</p>
             </div>
@@ -486,8 +486,8 @@
             <h2>Ready to see what your shop qualifies for?</h2>
             <p>Upload your statements, check your safe monthly payment, and read your full credit summary in your own language.</p>
             <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
-              <span class="cta-glow-wrap"><button type="button" class="btn btn-accent" data-demo="business_owner">${ELIcon('store', 16)}Check My Eligibility</button></span>
-              <button type="button" class="btn btn-outline" style="background:rgba(255,255,255,0.08);color:#fff;border-color:rgba(255,255,255,0.24);" data-demo="bank_manager">${ELIcon('landmark', 16)}Explore Bank Manager View</button>
+              <span class="cta-glow-wrap"><button type="button" class="btn btn-accent" data-demo="business_owner">${ELIcon('store', 16)}Try Demo as Applicant</button></span>
+              <button type="button" class="btn btn-outline" style="background:rgba(255,255,255,0.08);color:#fff;border-color:rgba(255,255,255,0.24);" data-demo="bank_manager">${ELIcon('landmark', 16)}Try Demo as Bank Manager</button>
               <button type="button" class="btn btn-outline" style="background:transparent;color:#fff;border-color:rgba(255,255,255,0.2);" data-nav="login">${ELIcon('users', 16)}${esc(t('btn_signin'))}</button>
             </div>
           </div>

@@ -315,7 +315,10 @@ def build_scale_dataset() -> Dict[str, Any]:
         factor_avgs[4] += 28.0 if held else min(100.0, ratio * 106.0)
 
         # Deterministic calendar date within month m_idx (arithmetic only — keeps RNG stream & scores 100% identical!)
-        _max_days = (31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 28)
+        from datetime import datetime, timedelta, timezone
+        _ist_day = datetime.now(timezone(timedelta(hours=5, minutes=30))).day
+        _dec_max = max(28, min(31, _ist_day))
+        _max_days = (31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, _dec_max)
         _day = (i % _max_days[m_idx]) + 1
         _submitted_date = f"2026-{m_idx + 1:02d}-{_day:02d}"
 
