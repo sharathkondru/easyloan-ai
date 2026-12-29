@@ -361,6 +361,25 @@
   function saveSession(token, user) {
     abortInFlightSwitch();
     clearToasts();
+    state.lastToastMsg = '';
+    state.search = '';
+    state.cmdkOpen = false;
+    state.cmdkQuery = '';
+    state.cmdkResults = null;
+    state.adminAppsSearch = '';
+    state.adminAppsStatus = '';
+    state.adminAppsLang = '';
+    state.adminAppsCursor = null;
+    state.adminOwnersSearch = '';
+    state.adminMgrsSearch = '';
+    state.mgrQueueSearch = '';
+    state.mgrQueueStatus = '';
+    state.mgrQueueLang = '';
+    state.mgrQueueBand = '';
+    state.mgrQueueMismatchOnly = false;
+    state.mgrQueueCursor = null;
+    state.adminOverview = null;
+    state.mgrAnalyticsV7 = null;
     state.token = token;
     state.user = user;
     state.ownerApps = [];
@@ -731,8 +750,11 @@
       ? { ...baseUser, uid: appIdent.id, display_name: appIdent.owner_name, business_name: appIdent.business_name }
       : baseUser;
     const avatarKey = (role === 'owner' && appIdent) ? appIdent.id : (user.uid || (role === 'admin' ? 'super_admin' : (role === 'manager' ? 'bank_manager' : 'business_owner')));
-    const heldCount = (state.adminOverview && state.adminOverview.kpis.held_count)
-      || (state.analytics && state.analytics.held_count) || 0;
+    const heldCount = role === 'admin'
+      ? ((state.adminOverview && state.adminOverview.kpis && state.adminOverview.kpis.held_count) || 0)
+      : (role === 'manager'
+        ? ((state.mgrAnalyticsV7 && state.mgrAnalyticsV7.kpis && state.mgrAnalyticsV7.kpis.held_count) || 0)
+        : 0);
 
     const sideHTML = navGroups.map((g) => `
       <div class="side-group-lbl">${esc(t(g.groupKey))}</div>
@@ -867,7 +889,7 @@
     const appsHTML = (res.applications || []).map((a) => `
       <button type="button" class="cmdk-item" data-cmdk-app="${esc(a.id)}">
         <div class="cell-person">${ELAvatar(a.id, 28, a.business_name)}<div><strong style="font-size:13px;">${esc(a.business_name)}</strong><div class="card-sub">${esc(a.city)} · ${esc(a.id)}</div></div></div>
-        <span class="chip ${scoreChipClass(a.score, a.status === 'HOLD')}">${a.score}/100</span>
+        <span class="chip ${scoreChipClass(a.score, a.status === 'HOLD')}">${a.score}/100${a.status === 'HOLD' ? ' · HOLD' : ''}</span>
       </button>`).join('');
     const ownersHTML = (res.owners || []).map((o) => `
       <button type="button" class="cmdk-item" data-cmdk-nav="admin/owners">
@@ -1217,7 +1239,7 @@
       const p = d.preview;
       return `
         <button type="button" class="demo-card ${state.activeDemoId === d.id ? 'active' : ''}" data-select-demo="${esc(d.id)}">
-          <div class="demo-head">${ELAvatar(d.id, 38, d.owner_name || d.business_name)}<span class="chip ${scoreChipClass(p.total_score, p.held)}">${p.total_score}/100</span></div>
+          <div class="demo-head">${ELAvatar(d.id, 38, d.owner_name || d.business_name)}<span class="chip ${scoreChipClass(p.total_score, p.held)}">${p.total_score}/100${p.held ? ' · HOLD' : ''}</span></div>
           <div><div class="demo-title">${esc(d.business_name)}</div><div class="demo-sub">${esc(d.sector)} · ${esc(d.location)}</div></div>
           <div class="demo-foot" style="color:${p.held ? 'var(--accent)' : 'var(--text)'};">${p.held ? `HELD · ${Math.round(p.gst_bank_mismatch_pct)}% gap` : (p.loan_recommendation ? `${p.loan_recommendation.recommended_amount_display} / ${p.loan_recommendation.tenure_months}m` : p.status)}</div>
         </button>`;
@@ -1547,10 +1569,13 @@
           <ul class="timeline">${steps}</ul>
         </div>`;
     };
-    const otherSection = others.length ? `
-      <div style="margin:18px 0 10px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--muted);">Other Demo Account Submissions (${others.length})</div>
-      ${others.map(renderCard).join('')}` : '';
-    return `<div class="page-head"><div><h1>${esc(t('timeline_title'))}</h1><p>${esc(t('timeline_sub'))}</p></div><button type="button" class="btn btn-outline btn-sm" id="refreshOwnerAppsBtn">${ELIcon('refresh-cw', 14)}Refresh</button></div>${activeSummary}${matching.map(renderCard).join('')}${otherSection}`;
+    if (!matching.length) {
+      return `
+        <div class="page-head"><div><h1>${esc(t('timeline_title'))}</h1><p>${esc(t('timeline_sub'))}</p></div><button type="button" class="btn btn-accent btn-sm" data-subtab="overview">${esc(t('nav_overview'))}</button></div>
+        ${activeSummary}
+        <div class="empty-box">${ELIllustrations.emptyState()}<strong>No submitted bank file yet for ${esc(ident.business_name)}.</strong><span class="card-sub">Return to Overview to review your summary and submit this application to the branch manager queue.</span></div>`;
+    }
+    return `<div class="page-head"><div><h1>${esc(t('timeline_title'))}</h1><p>${esc(t('timeline_sub'))}</p></div><button type="button" class="btn btn-outline btn-sm" id="refreshOwnerAppsBtn">${ELIcon('refresh-cw', 14)}Refresh</button></div>${activeSummary}${matching.map(renderCard).join('')}`;
   }
 
   function renderOwnerDocuments() {
@@ -2108,8 +2133,11 @@
   function render() {
     applyDirAndLang();
     const root = document.getElementById('appRoot');
-    const heldCount = (state.adminOverview && state.adminOverview.kpis.held_count)
-      || (state.analytics && state.analytics.held_count) || 0;
+    const heldCount = state.route === 'admin'
+      ? ((state.adminOverview && state.adminOverview.kpis && state.adminOverview.kpis.held_count) || 0)
+      : (state.route === 'manager'
+        ? ((state.mgrAnalyticsV7 && state.mgrAnalyticsV7.kpis && state.mgrAnalyticsV7.kpis.held_count) || 0)
+        : 0);
 
     if (state.route === 'landing') {
       root.innerHTML = renderLanding();
@@ -2313,7 +2341,25 @@
         if (again) { again.focus(); again.setSelectionRange(pos, pos); }
       };
     };
-    bindKeepFocus('topbarSearch', 'search');
+    const topSearchEl = document.getElementById('topbarSearch');
+    if (topSearchEl) {
+      let _topSearchTimer = null;
+      topSearchEl.onfocus = () => {
+        if (!state.cmdkOpen) {
+          state.cmdkOpen = true;
+          state.cmdkQuery = topSearchEl.value || state.search || '';
+          renderCmdK();
+          if (state.cmdkQuery.trim()) runGlobalSearch(state.cmdkQuery);
+        }
+      };
+      topSearchEl.oninput = () => {
+        state.search = topSearchEl.value || '';
+        state.cmdkQuery = state.search;
+        if (!state.cmdkOpen) { state.cmdkOpen = true; renderCmdK(); }
+        clearTimeout(_topSearchTimer);
+        _topSearchTimer = setTimeout(() => runGlobalSearch(state.cmdkQuery), 180);
+      };
+    }
     bindKeepFocus('adminPeopleSearch', 'adminPeopleSearch');
     bindKeepFocus('adminMgrSearch', 'adminMgrSearch');
 
@@ -3491,6 +3537,8 @@
     if (seq !== _filterSeq.mq) return;
     const lbl = document.getElementById('mqTotalLbl');
     if (lbl && state.mgrQueueData) lbl.textContent = (state.mgrQueueData.total || 0).toLocaleString('en-IN');
+    const mqLangKeep = document.getElementById('mqLangSel');
+    if (mqLangKeep) mqLangKeep.value = state.mgrQueueLang || '';
     if (state.mgrQueueData && swapResultsPane('mqResults', mqResultsInner(state.mgrQueueData))) return;
     renderMountedOrFull();
   }
@@ -3578,6 +3626,8 @@
     if (seq !== _filterSeq.adminApps) return;
     const lbl = document.getElementById('adminAppsTotalLbl');
     if (lbl && state.adminAppsData) lbl.textContent = (state.adminAppsData.total || 0).toLocaleString('en-IN');
+    const aaLangKeep = document.getElementById('adminAppsLangSel');
+    if (aaLangKeep) aaLangKeep.value = state.adminAppsLang || '';
     if (state.adminAppsData && swapResultsPane('adminAppsResults', adminAppsResultsInner(state.adminAppsData))) return;
     renderMountedOrFull();
   }

@@ -212,6 +212,35 @@ class TestPhase12DateFiltering(unittest.TestCase):
         self.assertIn("Search 1,00,000+", tr)
         self.assertNotIn("Search 12,000+", tr)
 
+    def test_phase11_28_qa_run3_fixes(self) -> None:
+        js = self.client.get("/static/app.js").text
+        p6 = self.client.get("/static/phase6_ui.js").text
+        # 1. Counters count up once per session across both landing & dashboards
+        self.assertIn("if (_seenCounters.has(key))", p6)
+        self.assertNotIn("if (!inDashboard && _seenCounters.has(key))", p6)
+        # 2. Session switch clears search, Cmd-K, filters, and stale toasts
+        self.assertIn("state.cmdkQuery = '';", js)
+        self.assertIn("state.adminAppsLang = '';", js)
+        self.assertIn("state.mgrQueueLang = '';", js)
+        self.assertIn("state.lastToastMsg = '';", js)
+        # 3. My Application scopes strictly to the active business (no cross-business leak)
+        self.assertNotIn("Other Demo Account Submissions", js)
+        self.assertIn("No submitted bank file yet for", js)
+        # 4. Held 62 chip explicitly shows 'HOLD' so it's distinct from amber 41
+        self.assertIn("· HOLD", js)
+        # 5. Sidebar badge never falls back to live-only analytics.held_count (=3)
+        self.assertNotIn("state.analytics && state.analytics.held_count", js)
+        # 6. Topbar search opens Cmd-K dropdown & keeps language filter selects synced
+        self.assertIn("topSearchEl.onfocus", js)
+        self.assertIn("mqLangKeep.value = state.mgrQueueLang", js)
+        self.assertIn("aaLangKeep.value = state.adminAppsLang", js)
+        # 7. Store skips blank owner docs and QuickDeals remains 62 HELD
+        from demo_data import get_demo_by_id
+        from risk_engine import score_business
+        qd = score_business(get_demo_by_id("quickdeals-wholesale"))
+        self.assertEqual(qd["total_score"], 62)
+        self.assertTrue(qd["held"])
+
 
 if __name__ == "__main__":
     unittest.main()

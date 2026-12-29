@@ -1102,9 +1102,21 @@ class ApplicationStore:
         q: str = "",
     ) -> Dict[str, Any]:
         """Server-side filtered + cursor-paginated query across live + 8,500 scale owners."""
-        live_owners = self.list_users(role="business_owner")
+        live_owners = [
+            o for o in self.list_users(role="business_owner")
+            if (o.get("display_name") or "").strip() or (o.get("business_name") or "").strip()
+        ]
+        # Deduplicate live owner records by lowercased email/display_name pair
+        seen_live = set()
+        deduped_live = []
+        for o in live_owners:
+            key = (str(o.get("email") or "").strip().lower(), str(o.get("display_name") or "").strip().lower())
+            if key in seen_live:
+                continue
+            seen_live.add(key)
+            deduped_live.append(o)
         scale_owners = build_scale_dataset()["owners"]
-        combined = live_owners + scale_owners
+        combined = deduped_live + scale_owners
         q_norm = q.strip().lower()
         if q_norm:
             combined = [

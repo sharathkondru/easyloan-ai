@@ -369,9 +369,8 @@
         return;
       }
 
-      // On public landing animate once per session; on dashboard views animate smoothly on mount/value change
-      const inDashboard = !!document.getElementById('shellMain');
-      if (!inDashboard && _seenCounters.has(key)) {
+      // Animate count-up once per session per metric across both landing & dashboards
+      if (_seenCounters.has(key)) {
         el.textContent = finalStr;
         el.dataset.counted = String(target);
         return;
