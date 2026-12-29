@@ -492,23 +492,47 @@
             </div>
           </div>
         </section>
+      </div>
 
-        <footer class="pub-footer">
-          <div>
-            <span>${esc(t('source_line'))}</span>
-            <div class="card-sub" style="margin-top:4px;">EasyLoan AI · Fair Loans · Clear Terms · 13 Indian Languages</div>
-          </div>
+      <footer class="pub-footer pub-footer-monument" aria-label="Site footer">
+        <div class="pub-footer-dots" aria-hidden="true"></div>
+        <div class="pub-footer-inner">
           <div class="pub-footer-links">
-            <a href="#how-it-works">How It Works</a>
-            <a href="#homePlayground">Live Preview</a>
-            <a href="#samples">Sample Packs</a>
-            <a href="#faq">FAQ</a>
-            <button type="button" class="link-btn" data-nav="login">${esc(t('btn_signin'))}</button>
-            <button type="button" class="link-btn" data-demo="business_owner">Business Applicant</button>
-            <button type="button" class="link-btn" data-demo="bank_manager">Bank Manager</button>
+            <div class="pub-footer-spacer" aria-hidden="true"></div>
+            <div class="pub-footer-col">
+              <h4>Product</h4>
+              <a href="#how-it-works">How It Works</a>
+              <a href="#homePlayground">Live Preview</a>
+              <a href="#samples">Sample Packs</a>
+              <a href="#homePlayground">13 Indian Languages</a>
+              <a href="#how-it-works">Safe Monthly Payments</a>
+            </div>
+            <div class="pub-footer-col">
+              <h4>Portals</h4>
+              <button type="button" class="link-btn" data-demo="business_owner">Business Applicant Demo</button>
+              <button type="button" class="link-btn" data-demo="bank_manager">Bank Manager Demo</button>
+              <button type="button" class="link-btn" data-demo="super_admin">Admin Oversight Demo</button>
+              <button type="button" class="link-btn" data-nav="login">${esc(t('btn_signin'))}</button>
+            </div>
+            <div class="pub-footer-col">
+              <h4>Resources</h4>
+              <a href="#faq">Frequently Asked Questions</a>
+              <a href="#faq">Privacy &amp; ID Masking</a>
+              <a href="#how-it-works">SIDBI &amp; Crisil Report</a>
+              <a href="#faq">Fair Terms Guide</a>
+            </div>
           </div>
-        </footer>
-      </div>`;
+        </div>
+        <div class="pub-footer-wordmark-wrap" aria-label="EasyLoan AI">
+          <div class="pub-footer-wordmark" aria-hidden="true">
+            <span class="wf-main">EasyLoan</span><span class="wf-space">&nbsp;</span><span class="wf-lift-a">A</span><span class="wf-lift-i">I</span>
+          </div>
+        </div>
+        <div class="pub-footer-meta">
+          <span>${esc(t('source_line'))}</span>
+          <span>EasyLoan AI · Fair Loans · Clear Terms · 13 Indian Languages</span>
+        </div>
+      </footer>`;
   }
 
   /* Rich Maroon-Ink Login Left Panel (Floating pastel cards + realistic avatar cluster + 1-2-3 story) */

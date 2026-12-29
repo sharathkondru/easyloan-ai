@@ -281,6 +281,23 @@ class TestPhase12DateFiltering(unittest.TestCase):
         self.assertIn(".faq-item[open] summary svg", css)
         self.assertIn("'eye-off'", icons)
 
+    def test_monumental_landing_footer(self) -> None:
+        hp = self.client.get("/static/phase8_home.js").text
+        css = self.client.get("/static/styles.css").text
+        self.assertIn("pub-footer-monument", hp)
+        self.assertIn("pub-footer-wordmark", hp)
+        self.assertIn("wf-lift-a", hp)
+        self.assertIn("wf-lift-i", hp)
+        self.assertIn("EasyLoan", hp)
+        footer_start = hp.index('<footer class="pub-footer pub-footer-monument"')
+        footer_end = hp.index("</footer>", footer_start)
+        footer_block = hp[footer_start:footer_end]
+        self.assertNotIn("ELMoneyBagLogo", footer_block)
+        self.assertIn(".pub-footer-monument", css)
+        self.assertIn(".pub-footer-wordmark", css)
+        self.assertIn("@media (max-width: 900px)", css)
+        self.assertIn("@media (max-width: 640px)", css)
+
 
 if __name__ == "__main__":
     unittest.main()
