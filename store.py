@@ -271,12 +271,14 @@ def _resolve_owner_name(app_rec: Dict[str, Any]) -> str:
 
 
 def _dedup_live_apps_for_display(apps: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    """Keep one canonical row per synthetic business name for clean feeds & tables."""
+    """Keep one canonical row per synthetic or @demo.easyloan.ai business name for clean feeds & tables."""
     picked: Dict[str, Dict[str, Any]] = {}
     real_rows: List[Dict[str, Any]] = []
     order: List[str] = []
     for a in apps:
-        if not a.get("is_synthetic", False):
+        em = str(a.get("owner_email") or "").strip().lower()
+        is_demo_row = bool(a.get("is_synthetic", False)) or em.endswith("@demo.easyloan.ai")
+        if not is_demo_row:
             real_rows.append(a)
             continue
         key = str(a.get("business_name") or a.get("id") or "").strip().lower()
