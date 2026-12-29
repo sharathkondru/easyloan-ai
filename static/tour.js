@@ -32,7 +32,7 @@
         bullets: [
           'Part 1 — Business Applicant (14 steps): upload, score, ? hints, charts, EMI simulator, docs & samples.',
           'Part 2 — Bank Manager (11 steps): analytics, queue filters, inspection drawer, A4 PDF & audit log.',
-          'Part 3 — Admin (12 steps): 1,00,000+ applications, directories, governance audit & 13 heritage languages.',
+          'Part 3 — Admin (12 steps): full MSME portfolio, directories, governance audit & 13 heritage languages.',
           'Jump to any user role anytime using the 3-role chapter bar above.',
         ],
         tip: 'Your original account is safely remembered and automatically restored whenever you finish, skip, or close the tour.',
@@ -237,7 +237,7 @@
         desc: 'This complete walkthrough covers every screen in your Bank Manager workspace — from portfolio analytics and held alerts to multi-filter queue review, inspection drawers, and audit-ready decisions.',
         bullets: [
           'Spot pending files and GST–bank verification holds (>25% gap) in seconds.',
-          'Filter 1,00,000+ indexed applications smoothly by date preset, status, language, or score band.',
+          'Filter the full MSME portfolio smoothly by date preset, status, language, or score band.',
           'Inspect document page citations, masked IDs, and A4 PDF credit memos before deciding.',
           'Every Approve, Hold, or Reject action writes a permanent timestamped audit entry.',
         ],
@@ -323,7 +323,7 @@
         title: 'Approval Queue, Date Presets & Multi-Filters',
         icon: 'calendar',
         targets: ['#shellMain .date-filter-bar', '#shellMain .table-toolbar'],
-        desc: 'Slice smoothly across 1,00,000+ indexed and live applications with instant preset pills, calendar dates, search, and risk filters — no extra Apply button required.',
+        desc: 'Slice smoothly across the complete MSME portfolio with instant preset pills, calendar dates, search, and risk filters — no extra Apply button required.',
         bullets: [
           'Preset pills: All, Today (IST), 7d, 30d, 90d, and YTD glide smoothly as you click.',
           'Combine custom From → To calendar dates with instant live search by business or city.',
@@ -386,7 +386,7 @@
           'Click Notifications in the top bar for live GST–bank verification alert summaries.',
           'Click Start Product Tour here (or Tour in the top bar) to replay this full guide.',
         ],
-        tip: 'Next up: click Continue to Admin → to tour Part 3 (Platform Oversight across 1,00,000+ applications)!',
+        tip: 'Next up: click Continue to Admin → to tour Part 3 (Platform Oversight across the full MSME portfolio)!',
       },
     ],
 
@@ -397,7 +397,7 @@
         title: 'Welcome to Platform Oversight',
         icon: 'shield-check',
         target: null,
-        desc: 'This complete guided walkthrough tours every single Admin screen — across 10,000+ registered users, 25 partner banks, 1,00,000+ indexed applications, audit trails, and 13 Indian heritage language previews.',
+        desc: 'This complete guided walkthrough tours every single Admin screen — across 10,000+ registered users, 25 partner banks, the complete MSME portfolio, audit trails, and 13 Indian heritage language previews.',
         bullets: [
           'Monitor platform KPIs, regional volumes, and status distributions with read-only integrity.',
           'Inspect any application, manager, or owner record — every view is logged for governance.',
@@ -452,7 +452,7 @@
       {
         subTab: 'applications',
         section: 'All Applications · Filters & Dates',
-        title: '1,00,000+ Applications & Instant Date Filtering',
+        title: 'All Applications & Instant Date Filtering',
         icon: 'calendar',
         targets: ['#shellMain .date-filter-bar', '#shellMain .table-toolbar'],
         desc: 'Filter smoothly across the full indexed portfolio and live submissions with zero flickering or manual Apply button.',

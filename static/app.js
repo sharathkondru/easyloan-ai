@@ -2,11 +2,13 @@
 (function () {
   const TOKEN_KEY = 'easyloan_token';
   const USER_KEY = 'easyloan_user';
+  const ACTIVE_DEMO_KEY = 'easyloan_active_demo';
 
   const state = {
     route: 'landing',        // landing | login | owner | manager | admin
     subTab: 'overview',
     lang: (() => { try { return localStorage.getItem('easyloan_lang') || 'en'; } catch (_) { return 'en'; } })(),
+    langMenuOpen: false,
     search: '',
     health: null,
     publicStats: null,
@@ -32,7 +34,7 @@
     authNotice: '',
     demos: [],
     samples: [],
-    activeDemoId: 'sri-lakshmi-kirana',
+    activeDemoId: (() => { try { return localStorage.getItem(ACTIVE_DEMO_KEY) || 'sri-lakshmi-kirana'; } catch (_) { return 'sri-lakshmi-kirana'; } })(),
     activeBusinessData: null,
     currentResult: null,
     memo: null,
@@ -434,15 +436,29 @@
   }
 
   function saveSession(token, user) {
+    const prevUser = state.user;
     state.sessionSeq += 1;
     abortInFlightSwitch();
     clearToasts();
     state.lastToastMsg = '';
+    state.authNotice = '';
+    state.authError = '';
+    state.langMenuOpen = false;
     state.search = '';
     state.cmdkOpen = false;
     state.cmdkQuery = '';
     state.cmdkResults = null;
-    state.activeDemoId = (user && !isDemoUser(user)) ? null : 'sri-lakshmi-kirana';
+    if (!user) {
+      state.activeDemoId = 'sri-lakshmi-kirana';
+      try { localStorage.removeItem(ACTIVE_DEMO_KEY); } catch (_) {}
+    } else if (!isDemoUser(user)) {
+      state.activeDemoId = null;
+    } else if (prevUser && prevUser.role === user.role) {
+      try { state.activeDemoId = localStorage.getItem(ACTIVE_DEMO_KEY) || 'sri-lakshmi-kirana'; } catch (_) { state.activeDemoId = 'sri-lakshmi-kirana'; }
+    } else {
+      state.activeDemoId = 'sri-lakshmi-kirana';
+      try { localStorage.setItem(ACTIVE_DEMO_KEY, 'sri-lakshmi-kirana'); } catch (_) {}
+    }
     state.activeBusinessData = null;
     state.currentResult = null;
     state.ownerAnalytics = null;
@@ -450,6 +466,13 @@
     state.selectedFiles = [];
     state.whatIfAmt = null;
     state.whatIfTenure = null;
+    state.adminAppsData = null;
+    state.adminOwnersData = null;
+    state.adminMgrsData = null;
+    state.mgrQueueData = null;
+    state.decisions = [];
+    state.notifications = [];
+    state.unreadNotifs = 0;
     state.adminAppsSearch = '';
     state.adminAppsStatus = '';
     state.adminAppsLang = '';
@@ -494,14 +517,53 @@
   }
 
   function langPickerHTML() {
-    const opts = (window.EASYLOAN_LANGUAGES || [])
+    const langs = window.EASYLOAN_LANGUAGES || [];
+    const opts = langs
       .map((l) => `<option value="${l.code}" ${l.code === state.lang ? 'selected' : ''}>${esc(l.native)}</option>`)
       .join('');
+    const popItems = langs
+      .map((l) => `<button type="button" role="menuitem" class="lang-pop-item ${l.code === state.lang ? 'active' : ''}" data-quick-lang="${l.code}">${esc(l.native)}</button>`)
+      .join('');
     return `
-      <label class="lang-select-wrap" aria-label="Select Indian language">
-        ${ELIcon('languages', 15, state.langSpin ? 'anim-lang-spin' : '')}
-        <select id="globalLangSelect">${opts}</select>
-      </label>`;
+      <div class="lang-select-wrap" role="group" aria-label="Language switcher">
+        <button type="button" class="lang-globe-btn" id="langMenuTrigger" aria-label="Open language menu" aria-haspopup="menu" aria-expanded="${state.langMenuOpen ? 'true' : 'false'}">
+          ${ELIcon('languages', 15, state.langSpin ? 'anim-lang-spin' : '')}
+        </button>
+        <select id="globalLangSelect" aria-label="Select Indian language">${opts}</select>
+        <div class="lang-popover ${state.langMenuOpen ? '' : 'hidden'}" id="langMenuPopover" role="menu">${popItems}</div>
+      </div>`;
+  }
+
+  async function applyGlobalLanguage(nextLang, opts = {}) {
+    const langs = window.EASYLOAN_LANGUAGES || [];
+    const meta = langs.find((l) => l.code === nextLang);
+    if (!meta) return;
+    if (state.lang === nextLang && !opts.fromLangsTab) {
+      state.langMenuOpen = false;
+      const pEl = document.getElementById('langMenuPopover');
+      const tEl = document.getElementById('langMenuTrigger');
+      if (pEl) pEl.classList.add('hidden');
+      if (tEl) tEl.setAttribute('aria-expanded', 'false');
+      return;
+    }
+    state.lang = nextLang;
+    state.langMenuOpen = false;
+    try { localStorage.setItem('easyloan_lang', nextLang); } catch (_) {}
+    applyDirAndLang();
+    if (state.memo && state.memo.selected_language !== nextLang) state.memo = null;
+    state.langSpin = true;
+    render();
+    const afterSel = document.getElementById('globalLangSelect');
+    if (afterSel) {
+      afterSel.value = nextLang;
+      Array.from(afterSel.options).forEach((o) => { o.selected = o.value === nextLang; });
+    }
+    setTimeout(() => { state.langSpin = false; }, 450);
+    if (opts.fromLangsTab) {
+      toast(`${meta.native} · ${t('adm_langs_active')}`);
+      return;
+    }
+    if (state.currentResult) await loadMemo(state.currentResult);
   }
 
   function modeChipHTML() {
@@ -913,15 +975,17 @@
         <div id="notifDropdownBody">${notifRows || `<div class="card-sub" style="padding:10px;">GST vs Bank mismatch &gt;25% flags require verification.</div>`}</div>
       </div>`;
 
+    const showRoleSwitchers = isDemoUser(baseUser) && role !== 'owner';
     const menuHTML = `
       <div class="avatar-menu ${state.avatarMenuOpen ? '' : 'hidden'}" id="avatarDropdown" role="menu">
         <div class="avatar-menu-head">
           <strong>${esc(user.display_name || user.email)}</strong>
           <small>${esc(user.email)}</small>
         </div>
+        ${showRoleSwitchers ? `
         <button type="button" class="menu-item" data-seeded-login="owner@demo.easyloan.ai">${ELIcon('store', 15)}Switch: Business Applicant</button>
         <button type="button" class="menu-item" data-seeded-login="manager@demo.easyloan.ai">${ELIcon('landmark', 15)}Switch: Bank Manager</button>
-        <button type="button" class="menu-item" data-seeded-login="admin@demo.easyloan.ai">${ELIcon('shield-check', 15)}Switch: Admin</button>
+        <button type="button" class="menu-item" data-seeded-login="admin@demo.easyloan.ai">${ELIcon('shield-check', 15)}Switch: Admin</button>` : ''}
         <button type="button" class="menu-item" id="menuTakeTour">${ELIcon('compass', 15)}Take Product Tour</button>
         <button type="button" class="menu-item" data-subtab="settings">${ELIcon('settings', 15)}${esc(t('nav_settings'))}</button>
         <button type="button" class="menu-item" id="menuSignOut">${ELIcon('log-out', 15)}${esc(t('btn_signout'))}</button>
@@ -1114,7 +1178,7 @@
       <li><span class="dot" style="border-color:#00A76F;background:#00A76F;"></span><strong>Sri Lakshmi Kirana · Score 88</strong><div class="card-sub">Low risk · Rs 14.9 lakh / 36m eligible</div></li>
       <li><span class="dot" style="border-color:#C7302B;background:#C7302B;"></span><strong>QuickDeals Wholesale · HELD</strong><div class="card-sub">GST Rs 55L vs Bank Rs 31L (44% gap)</div></li>
       <li><span class="dot" style="border-color:#FFAB00;background:#FFAB00;"></span><strong>Ananya Textiles · Score 68</strong><div class="card-sub">Conditional · 24m tenure</div></li>
-      <li><span class="dot" style="border-color:#006C9C;background:#006C9C;"></span><strong>1,00,000+ Apps Indexed</strong><div class="card-sub">Instant portfolio summary active</div></li>`;
+      <li><span class="dot" style="border-color:#006C9C;background:#006C9C;"></span><strong>${(k.total_applications || 0).toLocaleString('en-IN')} Apps Indexed</strong><div class="card-sub">Instant portfolio summary active</div></li>`;
 
     return `
       <div class="page-head">
@@ -1124,7 +1188,7 @@
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button type="button" class="btn btn-accent btn-sm" id="adminExportCsvBtn" data-export-csv="1">${ELIcon('download', 14)}${esc(t('btn_export_csv'))}</button>
-          <button type="button" class="btn btn-outline btn-sm" data-subtab="applications">${ELIcon('clipboard-check', 14)}Browse All Apps</button>
+          <button type="button" class="btn btn-outline btn-sm" data-subtab="applications">${ELIcon('clipboard-check', 14)}${esc(t('adm_browse_all'))}</button>
         </div>
       </div>
 
@@ -1188,8 +1252,8 @@
         <div class="col-8">
           <div class="card stagger-item" style="margin-bottom:0;--stagger-i:5;">
             <div class="card-head">
-              <h2 class="card-title">${ELIcon('activity', 17)}Recent Applications Feed</h2>
-              <button type="button" class="btn btn-outline btn-sm" data-subtab="applications">View all 1,00,000+ ${ELIcon('chevron-right', 13)}</button>
+              <h2 class="card-title">${ELIcon('activity', 17)}${esc(t('adm_recent_feed'))}</h2>
+              <button type="button" class="btn btn-outline btn-sm" data-subtab="applications">View all ${(k.total_applications || 0).toLocaleString('en-IN')} ${ELIcon('chevron-right', 13)}</button>
             </div>
             ${activityFeed}
           </div>
@@ -1197,7 +1261,7 @@
         <div class="col-4">
           <div class="card stagger-item" style="margin-bottom:0;--stagger-i:6;">
             <div class="card-head">
-              <h2 class="card-title">${ELIcon('clock', 17)}Audit &amp; Decision Timeline</h2>
+              <h2 class="card-title">${ELIcon('clock', 17)}${esc(t('adm_audit_timeline'))}</h2>
               <span class="chip">${(ov.decisions_count || 0).toLocaleString('en-IN')}</span>
             </div>
             <ul class="timeline">${decTimeline}</ul>
@@ -1236,7 +1300,7 @@
     if (!pg) return `<div class="card"><div class="skeleton" style="width:100%;height:260px;"></div></div>`;
     return `
       <div class="page-head">
-        <div><h1>${esc(t('nav_admin_apps'))}</h1><p><strong id="adminAppsTotalLbl">${(pg.total || 0).toLocaleString('en-IN')}</strong> applications (25 per page) · every inspection is recorded in the audit log</p></div>
+        <div><h1>${esc(t('nav_admin_apps'))}</h1><p><strong id="adminAppsTotalLbl">${(pg.total || 0).toLocaleString('en-IN')}</strong> · ${esc(t('adm_apps_sub'))}</p></div>
         <button type="button" class="btn btn-accent btn-sm" id="adminExportCsvBtn">${ELIcon('download', 14)}${esc(t('btn_export_csv'))}</button>
       </div>
       <div class="card">
@@ -1283,7 +1347,7 @@
     const pg = state.adminMgrsData;
     if (!pg) return `<div class="card"><div class="skeleton" style="width:100%;height:260px;"></div></div>`;
     return `
-      <div class="page-head"><div><h1>${esc(t('nav_admin_managers'))}</h1><p><strong id="adminMgrsTotalLbl">${(pg.total || 0).toLocaleString('en-IN')}</strong> bank officers across 25 partner banks (25 per page)</p></div></div>
+      <div class="page-head"><div><h1>${esc(t('nav_admin_managers'))}</h1><p><strong id="adminMgrsTotalLbl">${(pg.total || 0).toLocaleString('en-IN')}</strong> ${esc(t('adm_mgrs_sub'))}</p></div></div>
       <div class="card">
         <div class="table-toolbar">
           <input class="input" id="adminMgrsSearchInp" style="max-width:300px;" value="${esc(state.adminMgrsSearch)}" placeholder="Search manager, bank, branch..." />
@@ -1317,7 +1381,7 @@
     const pg = state.adminOwnersData;
     if (!pg) return `<div class="card"><div class="skeleton" style="width:100%;height:260px;"></div></div>`;
     return `
-      <div class="page-head"><div><h1>${esc(t('nav_admin_owners'))}</h1><p><strong id="adminOwnersTotalLbl">${(pg.total || 0).toLocaleString('en-IN')}</strong> business owners · GSTIN &amp; Udyam masked to last 4 digits (25/page)</p></div></div>
+      <div class="page-head"><div><h1>${esc(t('nav_admin_owners'))}</h1><p><strong id="adminOwnersTotalLbl">${(pg.total || 0).toLocaleString('en-IN')}</strong> ${esc(t('adm_owners_sub'))}</p></div></div>
       <div class="card">
         <div class="table-toolbar">
           <input class="input" id="adminOwnersSearchInp" style="max-width:300px;" value="${esc(state.adminOwnersSearch)}" placeholder="Search owner, business, city..." />
@@ -1359,10 +1423,11 @@
           </div>
           <div class="lang-monument-mid">
             <div class="lang-place">${esc(m.region)} · ${esc(m.monument)}</div>
-            <div class="lang-count">${esc(appCount)} application(s) · Latin digits 0-9</div>
+            <div class="lang-count">${esc(appCount)} ${esc(t('adm_langs_apps_suffix'))}</div>
           </div>
-          <div class="lang-monument-foot">
+          <div class="lang-monument-foot" style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
             <button type="button" class="btn btn-sm lang-preview-btn" data-quick-lang="${esc(l.code)}">${esc(t('adm_langs_preview_btn'))} ${esc(l.native)}</button>
+            ${l.code === state.lang ? `<span class="chip chip-green">${esc(t('adm_langs_active'))}</span>` : ''}
           </div>
         </article>`;
     }).join('');
@@ -1476,8 +1541,8 @@
         ${P6.pastelKpiCard('pastel-coral', 'shield-check', chk ? ((chk.uploaded_count || 0) + (chk.review_count || 0) > 0 ? `${chk.verified_count} ver · ${(chk.uploaded_count || 0) + (chk.review_count || 0)} up / ${chk.total_documents}` : `${chk.verified_count}/${chk.total_documents}`) : '7/7', true, t('kpi_docs'), `${docPct}%`, docPct, [50, 62, 70, 78, 86, docPct], '#B71D18', { suffix: '%', decimals: 0, counterId: 'own-docs', hintKey: 'doc readiness' })}
       </div>` : (activeIdent.is_real_user ? `
       <div class="card" style="text-align:center;padding:28px 20px;margin-bottom:18px;">
-        <div style="font-size:16px;font-weight:700;margin-bottom:6px;">Upload your statements to calculate your readiness score</div>
-        <p class="card-sub" style="max-width:520px;margin:0 auto;">Share your 6-month bank statement, GST return, and UPI export above — or click any sample business below to preview how your report will look.</p>
+        <div style="font-size:16px;font-weight:700;margin-bottom:6px;">${esc(t('owner_upload_empty_title'))}</div>
+        <p class="card-sub" style="max-width:520px;margin:0 auto;">${esc(t('owner_upload_empty_sub'))}</p>
       </div>` : `<div class="pastel-kpi-4">${Array(4).fill('<div class="pastel-kpi pastel-mint"><div class="skeleton" style="width:100%;height:78px;"></div></div>').join('')}</div>`);
 
     const ownerDonut = (oa && oa.factor_donut && P6)
@@ -1526,7 +1591,7 @@
           <h1>${esc(t('nav_overview'))}</h1>
           <p>${esc(activeIdent.business_name)} · ${esc(activeIdent.owner_name)}</p>
         </div>
-        <button type="button" class="btn btn-accent btn-sm" id="heroUploadCtaTop" data-subtab="samples">${ELIcon('folder-open', 14)}Sample Packs</button>
+        <button type="button" class="btn btn-accent btn-sm" id="heroUploadCtaTop" data-subtab="samples">${ELIcon('folder-open', 14)}${esc(t('nav_samples'))}</button>
       </div>
       <!-- Row 1: Dark Welcome Banner (8 cols) + Next Best Action Insight Card (4 cols) -->
       <div class="grid-12 owner-hero-row">
@@ -1536,8 +1601,8 @@
               <span class="chip" style="background:rgba(0,167,111,0.22);color:#9bf0c9;border-color:rgba(0,167,111,0.4);margin-bottom:10px;">
                 ${ELIcon('store', 13)}${esc(activeIdent.is_real_user && activeIdent.preview_business_name ? `Sample preview: ${activeIdent.preview_business_name}` : activeIdent.business_name)}
               </span>
-              <h2>Namaste, ${esc(activeIdent.owner_name)}</h2>
-              <p>${res ? (res.held ? `Score ${res.total_score}/100 — HELD for GST–bank verification (${Math.round(res.gst_bank_mismatch_pct)}% gap).` : `Score ${res.total_score}/100 (${res.risk_band} Risk) · Safe working capital offer: ${rec ? rec.recommended_amount_display : '—'} for ${rec ? rec.tenure_months : 0} months.`) : 'Upload your bank statement, GST return & UPI export for an instant 0–100 score.'}</p>
+              <h2>${esc(t('greet_namaste'))}, ${esc(activeIdent.owner_name)}</h2>
+              <p>${res ? (res.held ? `Score ${res.total_score}/100 — HELD for GST–bank verification (${Math.round(res.gst_bank_mismatch_pct)}% gap).` : `Score ${res.total_score}/100 (${friendlyRiskBand(res.risk_band)} Risk) · Safe working capital offer: ${rec ? rec.recommended_amount_display : '—'} for ${rec ? rec.tenure_months : 0} months.`) : 'Upload your bank statement, GST return & UPI export for an instant 0–100 score.'}</p>
               <div style="display:flex;gap:10px;flex-wrap:wrap;">
                 <button type="button" class="btn btn-accent btn-sm" id="heroUploadCta">${ELIcon('upload', 14)}${esc(t('owner_upload_cta'))}</button>
                 <button type="button" class="btn btn-outline btn-sm" style="background:transparent;color:#fff;border-color:#3f3f46;" data-subtab="application">${ELIcon('clipboard-check', 14)}${esc(t('owner_track_cta'))}</button>
@@ -1602,7 +1667,7 @@
         <div class="col-8">
           <div class="card stagger-item" data-hint-key="monthly inflow vs outflow" style="height:100%;margin-bottom:0;--stagger-i:2;">
             <div class="card-head">
-              <div><h2 class="card-title">${ELIcon('bar-chart-3', 17)}${esc(t('owner_cashflow_title'))}</h2><p class="card-sub">Verified cashflow trend anchored on extracted bank &amp; UPI totals</p></div>
+              <div><h2 class="card-title">${ELIcon('bar-chart-3', 17)}${esc(t('owner_cashflow_title'))}</h2><p class="card-sub">${esc(t('owner_cashflow_sub'))}</p></div>
               <span class="chip chip-green">6m Trend</span>
             </div>
             <div id="ownerCashflowChartSlot" class="chart-swap-slot">${ownerBars}</div>
@@ -1615,7 +1680,7 @@
         <div class="col-8">
           <div class="card stagger-item" data-hint-key="factor scores vs sector peer" style="height:100%;margin-bottom:0;--stagger-i:3;">
             <div class="card-head">
-              <div><h2 class="card-title">${ELIcon('building-2', 17)}${esc(t('owner_peer_title'))}</h2><p class="card-sub">Every factor cites the exact document page</p></div>
+              <div><h2 class="card-title">${ELIcon('building-2', 17)}${esc(t('owner_peer_title'))}</h2><p class="card-sub">${esc(t('owner_peer_sub'))}</p></div>
               <span class="chip ${res && res.held ? 'chip-red' : ''}">${esc(t('mismatch_lbl'))}: ${res ? Math.round(res.gst_bank_mismatch_pct) : 0}%</span>
             </div>
             ${ownerPeerBars}
@@ -1641,7 +1706,7 @@
             <span class="chip chip-red">Hold · No Offer Issued</span>
           </div>
           <p class="card-sub" style="margin:0 0 12px;font-size:13px;line-height:1.6;">${esc(t('owner_hold_no_offer_body'))}</p>
-          <button type="button" class="btn btn-outline btn-sm" data-subtab="documents">${ELIcon('upload', 14)}Review &amp; Upload Documents</button>
+          <button type="button" class="btn btn-outline btn-sm" data-subtab="documents">${ELIcon('upload', 14)}${esc(t('btn_review_docs'))}</button>
         </div>` : (P7 ? P7.whatIfCardHTML(oa.emi_gauge, state.whatIfAmt || oa.emi_gauge.default_amount, state.whatIfTenure || oa.emi_gauge.default_tenure) : '')}
       </div>
 
@@ -1649,13 +1714,13 @@
       <div class="grid-12">
         <div class="col-8">
           <div class="card stagger-item" style="height:100%;margin-bottom:0;--stagger-i:6;">
-            <div class="card-head"><h2 class="card-title">${ELIcon('activity', 17)}Document &amp; Extraction Activity Feed</h2><span class="chip">Cited</span></div>
+            <div class="card-head"><h2 class="card-title">${ELIcon('activity', 17)}${esc(t('owner_feed_title'))}</h2><span class="chip">Cited</span></div>
             ${ownerFeed}
           </div>
         </div>
         <div class="col-4">
           <div class="card stagger-item" style="height:100%;margin-bottom:0;--stagger-i:7;">
-            <div class="card-head"><h2 class="card-title">${ELIcon('clock', 17)}Application Journey</h2></div>
+            <div class="card-head"><h2 class="card-title">${ELIcon('clock', 17)}${esc(t('owner_journey_title'))}</h2></div>
             <ul class="timeline">${ownerJourney}</ul>
           </div>
         </div>
@@ -1665,7 +1730,7 @@
       ${chk ? `
       <div class="card" data-hint-key="document checklist">
         <div class="card-head">
-          <div><h2 class="card-title">${ELIcon('clipboard-check', 18)}Document Checklist Readiness</h2><p class="card-sub">All PAN / GSTIN / Udyam IDs masked to last 4 digits</p></div>
+          <div><h2 class="card-title">${ELIcon('clipboard-check', 18)}${esc(t('checklist_title'))}</h2><p class="card-sub">${((chk.uploaded_count || 0) + (chk.review_count || 0)) > 0 ? `Weighted readiness: ${chk.verified_count} Verified (100%) + ${chk.uploaded_count || 0} Uploaded (70%)${chk.review_count ? ` + ${chk.review_count} In Review (30%)` : ''} of ${chk.total_documents} docs = ${chk.readiness_pct}%` : esc(t('checklist_sub'))}</p></div>
           <span class="chip chip-green">${chk.readiness_pct}% Ready (${chk.verified_count} verified${((chk.uploaded_count || 0) + (chk.review_count || 0)) > 0 ? `, ${(chk.uploaded_count || 0) + (chk.review_count || 0)} uploaded` : ''} of ${chk.total_documents})</span>
         </div>
         <div class="bar-bg" style="height:9px;"><div class="bar-fg" style="width:${chk.readiness_pct}%;background:#00A76F;"></div></div>
@@ -1740,7 +1805,7 @@
           <div class="cell-person">${ELAvatar(ident.id, 44, ident.owner_name, 'applicant', ident.photo_url || '')}
             <div>
               <h2 class="card-title">${esc(res.business_name || ident.business_name)}</h2>
-              <p class="card-sub">${esc(ident.owner_name)} · Score <strong>${res.total_score}/100</strong> (${esc(res.risk_band)} Risk) · ${res.held ? 'Held for verification' : (rec ? `${esc(rec.recommended_amount_display)} / ${rec.tenure_months}m` : 'No offer')}${chk ? ` · Docs ${chk.readiness_pct}%` : ''}</p>
+              <p class="card-sub">${esc(ident.owner_name)} · Score <strong>${res.total_score}/100</strong> (${esc(friendlyRiskBand(res.risk_band))} Risk) · ${res.held ? 'Held for verification' : (rec ? `${esc(rec.recommended_amount_display)} / ${rec.tenure_months}m` : 'No offer')}${chk ? ` · Docs ${chk.readiness_pct}%` : ''}</p>
             </div>
           </div>
           ${statusChip(res.held ? 'HOLD' : res.status)}
@@ -1776,7 +1841,7 @@
       return `
         <div class="card">
           <div class="card-head">
-            <div class="cell-person">${ELAvatar(a.id, 42, a.business_name)}<div><h2 class="card-title">${esc(a.business_name)}</h2><p class="card-sub">${esc(a.id)} · ${esc(friendlyLabel(a.label))} · Score ${eo.total_score}/100 · ${eo.loan_recommendation ? esc(eo.loan_recommendation.recommended_amount_display) : 'Held'}</p></div></div>
+            <div class="cell-person">${ELAvatar(a.id, 42, (a.extracted_json && a.extracted_json.owner_name) || a.owner_name || a.business_name)}<div><h2 class="card-title">${esc(a.business_name)}</h2><p class="card-sub">${esc(a.id)} · ${esc(friendlyLabel(a.label))} · Score ${eo.total_score}/100 · ${eo.loan_recommendation ? esc(eo.loan_recommendation.recommended_amount_display) : 'Held'}</p></div></div>
             ${statusChip(a.queue_status)}
           </div>
           <ul class="timeline">${steps}</ul>
@@ -1802,7 +1867,7 @@
         <td>${esc(it.missing_hint ? `${it.missing_hint} (${it.score_impact})` : it.score_impact)}</td>
       </tr>`).join('') : '';
     return `
-      <div class="page-head"><div><h1>${esc(t('checklist_title'))}</h1><p>${esc(t('checklist_sub'))}</p></div>${chk ? `<span class="chip chip-green">${ELIcon('shield-check', 14)}Readiness: ${chk.readiness_pct}% (${chk.verified_count} verified${((chk.uploaded_count || 0) + (chk.review_count || 0)) > 0 ? `, ${(chk.uploaded_count || 0) + (chk.review_count || 0)} uploaded` : ''} of ${chk.total_documents})</span>` : ''}</div>
+      <div class="page-head"><div><h1>${esc(t('checklist_title'))}</h1><p>${chk && ((chk.uploaded_count || 0) + (chk.review_count || 0)) > 0 ? `Weighted readiness: ${chk.verified_count} Verified (100%) + ${chk.uploaded_count || 0} Uploaded (70%)${chk.review_count ? ` + ${chk.review_count} In Review (30%)` : ''} of ${chk.total_documents} docs = ${chk.readiness_pct}% · ${esc(t('checklist_sub'))}` : esc(t('checklist_sub'))}</p></div>${chk ? `<span class="chip chip-green">${ELIcon('shield-check', 14)}Readiness: ${chk.readiness_pct}% (${chk.verified_count} verified${((chk.uploaded_count || 0) + (chk.review_count || 0)) > 0 ? `, ${(chk.uploaded_count || 0) + (chk.review_count || 0)} uploaded` : ''} of ${chk.total_documents})</span>` : ''}</div>
       <div class="card"><div class="table-wrap"><table><thead><tr><th>#</th><th>Document</th><th>Status</th><th>Masked ID</th><th>Impact / Missing</th></tr></thead><tbody>${rows || '<tr><td colspan="5">Select a business in Overview first.</td></tr>'}</tbody></table></div></div>`;
   }
 
@@ -1826,9 +1891,10 @@
     const P7 = window.ELPhase7;
     return `
       <div class="page-head">
-        <div><h1>${esc(t('nav_portfolio'))}</h1><p>Sector risk mix, approval rates, and safe lending summary across <strong>${(k.total_applications || 0).toLocaleString('en-IN')}</strong> MSME applications</p></div>
-        <button type="button" class="btn btn-outline btn-sm" data-subtab="queue">${ELIcon('clipboard-check', 14)}Open Approval Queue</button>
+        <div><h1>${esc(t('nav_portfolio'))}</h1><p>${esc(t('mgr_portfolio_sub'))} · <strong>${(k.total_applications || 0).toLocaleString('en-IN')}</strong></p></div>
+        <button type="button" class="btn btn-outline btn-sm" data-subtab="queue">${ELIcon('clipboard-check', 14)}${esc(t('mgr_open_queue'))}</button>
       </div>
+      ${(state.user && state.user.role === 'bank_manager' && state.user.verification_status === 'PENDING_VERIFICATION') ? `<div class="oversight-banner" style="background:#FFF7E0;border-color:#FDE68A;color:#92400E;margin-bottom:14px;">${ELIcon('clock', 16)}<span>${esc(t('mgr_pending_verify_banner'))}</span></div>` : ''}
       <div class="pastel-kpi-4">
         <div class="pastel-kpi pastel-mint"><div class="pastel-top"><div class="pastel-icon">${ELIcon('wallet', 20)}</div><span class="pastel-trend">Eligible</span></div><div class="pastel-lbl">Portfolio Value</div><div class="pastel-num">${esc(k.total_recommended_display || '—')}</div></div>
         <div class="pastel-kpi pastel-lav"><div class="pastel-top"><div class="pastel-icon">${ELIcon('gauge', 20)}</div><span class="pastel-trend">Average</span></div><div class="pastel-lbl">Portfolio Score</div><div class="pastel-num">${k.avg_score}/100</div></div>
@@ -1866,13 +1932,13 @@
         <div class="col-4">
           <div class="card">
             <div class="card-head"><h2 class="card-title">${ELIcon('shield-check', 18)}${esc(t('help_assist_title'))}</h2></div>
-            <p class="card-sub">Keep your masked application ID handy when contacting your branch loan desk.</p>
+            <p class="card-sub">${esc(t('help_assist_note'))}</p>
             <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px;">
-              <div class="stat-tile" style="padding:12px;"><span>Desk Hours</span><strong style="font-size:15px;">Mon–Sat · 9:30 AM – 6:30 PM IST</strong></div>
-              <div class="stat-tile" style="padding:12px;"><span>Languages</span><strong style="font-size:15px;">13 Indian Languages</strong></div>
-              <div class="stat-tile" style="padding:12px;"><span>Data Privacy</span><strong style="font-size:15px;">Last-4 ID Masking Active</strong></div>
+              <div class="stat-tile" style="padding:12px;"><span>${esc(t('help_desk_hours_lbl'))}</span><strong style="font-size:15px;">${esc(t('help_desk_hours_val'))}</strong></div>
+              <div class="stat-tile" style="padding:12px;"><span>${esc(t('help_langs_lbl'))}</span><strong style="font-size:15px;">${esc(t('help_langs_val'))}</strong></div>
+              <div class="stat-tile" style="padding:12px;"><span>${esc(t('help_privacy_lbl'))}</span><strong style="font-size:15px;">${esc(t('help_privacy_val'))}</strong></div>
             </div>
-            <button type="button" class="btn btn-accent btn-sm" id="helpStartTourBtn" data-start-tour="1" style="margin-top:14px;width:100%;justify-content:center;">${ELIcon('compass', 15)}Start Product Tour</button>
+            <button type="button" class="btn btn-accent btn-sm" id="helpStartTourBtn" data-start-tour="1" style="margin-top:14px;width:100%;justify-content:center;">${ELIcon('compass', 15)}${esc(t('help_start_tour'))}</button>
           </div>
         </div>
       </div>`;
@@ -1928,7 +1994,7 @@
           <h1>${esc(t('nav_analytics'))}</h1>
           <p>${esc((state.user && state.user.bank_name) || 'Deccan MSME Bank')} · ${esc((state.user && state.user.branch) || 'Hyderabad')}</p>
         </div>
-        <button type="button" class="btn btn-accent btn-sm" data-subtab="queue">${ELIcon('clipboard-check', 14)}Open Approval Queue</button>
+        <button type="button" class="btn btn-accent btn-sm" data-subtab="queue">${ELIcon('clipboard-check', 14)}${esc(t('mgr_open_queue'))}</button>
       </div>
       <!-- Row 1: Dark Welcome Banner (8 cols) + Priority Application Insight Card (4 cols) -->
       <div class="grid-12">
@@ -1938,11 +2004,11 @@
               <span class="chip" style="background:rgba(199,48,43,0.22);color:#ffb4b0;border-color:rgba(199,48,43,0.4);margin-bottom:10px;">
                 ${ELIcon('landmark', 13)}${esc((state.user && state.user.bank_name) || 'Deccan MSME Bank')} · ${esc((state.user && state.user.branch) || 'Hyderabad')}
               </span>
-              <h2>Branch Credit Desk — ${esc((state.user && state.user.display_name) || 'Branch Manager')}</h2>
+              <h2>${esc(t('mgr_desk_title'))} — ${esc((state.user && state.user.display_name) || 'Branch Manager')}</h2>
               <p><strong>${(k.pending_review || 0).toLocaleString('en-IN')}</strong> pending review · <strong>${(k.held_count || 0).toLocaleString('en-IN')}</strong> held for GST–bank verification across ${(k.total_applications || 0).toLocaleString('en-IN')} indexed MSMEs.</p>
               <div style="display:flex;gap:10px;flex-wrap:wrap;">
-                <button type="button" class="btn btn-accent btn-sm" data-subtab="queue">${ELIcon('alert-triangle', 14)}Review Held Alerts (${k.live_held_count})</button>
-                <button type="button" class="btn btn-outline btn-sm" style="background:transparent;color:#fff;border-color:#3f3f46;" id="refreshMgrBtn">${ELIcon('refresh-cw', 14)}Refresh Queue</button>
+                <button type="button" class="btn btn-accent btn-sm" data-subtab="queue">${ELIcon('alert-triangle', 14)}${esc(t('mgr_review_held'))} (${k.live_held_count})</button>
+                <button type="button" class="btn btn-outline btn-sm" style="background:transparent;color:#fff;border-color:#3f3f46;" id="refreshMgrBtn">${ELIcon('refresh-cw', 14)}${esc(t('mgr_refresh_queue'))}</button>
               </div>
             </div>
           </div>
@@ -1950,7 +2016,7 @@
         <div class="col-4">
           <div class="insight-card">
             <div>
-              <div class="insight-eyebrow">${ELIcon('alert-triangle', 14)}Today's Priority File</div>
+              <div class="insight-eyebrow">${ELIcon('alert-triangle', 14)}${esc(t('mgr_priority_title'))}</div>
               <h3 style="margin:8px 0 6px;font-size:17px;">${pr ? esc(pr.business_name) : 'Queue Clear'}</h3>
               <p class="card-sub">${pr ? esc(pr.reason) : 'No pending priority alerts.'}</p>
             </div>
@@ -1979,7 +2045,7 @@
         <div class="col-8">
           <div class="card stagger-item" data-hint-key="received vs approved" style="height:100%;margin-bottom:0;--stagger-i:2;">
             <div class="card-head">
-              <div><h2 class="card-title">${ELIcon('bar-chart-3', 17)}${esc(t('mgr_vol_title'))}</h2><p class="card-sub">Live branch queue + 1,00,000+ portfolio flow</p></div>
+              <div><h2 class="card-title">${ELIcon('bar-chart-3', 17)}${esc(t('mgr_vol_title'))}</h2><p class="card-sub">Live branch queue + ${(k.total_applications || 0).toLocaleString('en-IN')} portfolio flow</p></div>
               <div class="segmented">
                 <button type="button" class="${state.mgrPeriod === '6m' ? 'active' : ''}" data-mgr-period="6m">6 Months</button>
                 <button type="button" class="${state.mgrPeriod === 'ytd' ? 'active' : ''}" data-mgr-period="ytd">YTD (12m)</button>
@@ -2066,6 +2132,7 @@
 
     return `
       ${queueHead}
+      ${(state.user && state.user.role === 'bank_manager' && state.user.verification_status === 'PENDING_VERIFICATION') ? `<div class="oversight-banner" style="background:#FFF7E0;border-color:#FDE68A;color:#92400E;margin-bottom:14px;">${ELIcon('clock', 16)}<span>${esc(t('mgr_pending_verify_banner'))}</span></div>` : ''}
       <div class="card">
         ${dateFilterBarHTML('mq', state.mgrQueueDateFrom, state.mgrQueueDateTo, state.mgrQueuePreset)}
         <div class="table-toolbar">
@@ -2138,7 +2205,7 @@
       <div class="page-head"><div><h1>${esc(t('settings_title'))}</h1><p>${esc(t('settings_sub'))}</p></div></div>
       <div class="grid-2">
         <div class="card">
-          <div class="card-head"><h2 class="card-title">${ELIcon('settings', 18)}Account &amp; Role Verification</h2></div>
+          <div class="card-head"><h2 class="card-title">${ELIcon('settings', 18)}${esc(t('settings_acct_title'))}</h2></div>
           <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;">
             ${ELAvatar(avatarKey, 52, displayName, role === 'admin' ? 'admin' : (role === 'manager' ? 'manager' : 'applicant'), (role === 'owner' && appIdent && appIdent.photo_url) || (state.user && state.user.photo_url) || '')}
             <div>
@@ -2148,14 +2215,15 @@
             </div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            ${(isDemoUser(state.user) && role !== 'owner') ? `
             <button type="button" class="btn btn-outline btn-sm" data-seeded-login="owner@demo.easyloan.ai">Business Applicant</button>
             <button type="button" class="btn btn-outline btn-sm" data-seeded-login="manager@demo.easyloan.ai">Bank Manager</button>
-            <button type="button" class="btn btn-outline btn-sm" data-seeded-login="admin@demo.easyloan.ai">Admin</button>
+            <button type="button" class="btn btn-outline btn-sm" data-seeded-login="admin@demo.easyloan.ai">Admin</button>` : ''}
             <button type="button" class="btn btn-sm" id="settingsSignOut">${ELIcon('log-out', 14)}${esc(t('btn_signout'))}</button>
           </div>
         </div>
         <div class="card">
-          <div class="card-head"><h2 class="card-title">${ELIcon('shield-check', 18)}Live Platform Telemetry</h2></div>
+          <div class="card-head"><h2 class="card-title">${ELIcon('shield-check', 18)}${esc(t('settings_status_title'))}</h2></div>
           <div class="card-sub" style="line-height:1.9;">
             <div>Service Status: <strong style="color:#007867;">Healthy &amp; Ready</strong></div>
             <div>Privacy Protection: <strong>ID numbers masked (last 4 only)</strong></div>
@@ -2233,7 +2301,7 @@
       <div class="drawer-backdrop" id="drawerBackdrop" role="dialog" aria-modal="true" aria-label="Application details">
         <div class="drawer">
           <div class="drawer-head">
-            <div class="cell-person">${ELAvatar(rec.id, 42, rec.business_name)}<div><strong style="font-size:16px;">${esc(rec.business_name)}</strong><div class="card-sub">${esc(rec.sector)} · Score ${eo.total_score}/100 · ${esc(rec.label)}</div></div></div>
+            <div class="cell-person">${ELAvatar(rec.id, 42, (rec.extracted_json && rec.extracted_json.owner_name) || rec.owner_name || rec.business_name)}<div><strong style="font-size:16px;">${esc(rec.business_name)}</strong><div class="card-sub">${esc(rec.sector)} · Score ${eo.total_score}/100 · ${esc(friendlyLabel(rec.label))}</div></div></div>
             <div style="display:flex;align-items:center;gap:6px;">
               <button type="button" class="btn btn-outline btn-sm" id="printDrawerBtn" aria-label="Print credit memo">${ELIcon('printer', 14)}PDF</button>
               <button type="button" class="btn btn-ghost btn-sm" id="closeDrawerBtn" aria-label="Close drawer">${ELIcon('x', 18)}</button>
@@ -2544,23 +2612,33 @@
     });
     document.querySelectorAll('[data-quick-lang]').forEach((el) => {
       el.onclick = async () => {
-        const nextLang = el.dataset.quickLang;
-        const fromLangsTab = state.subTab === 'languages';
-        if (state.lang === nextLang && !fromLangsTab) return;
-        state.lang = nextLang;
-        try { localStorage.setItem('easyloan_lang', state.lang); } catch (_) {}
-        applyDirAndLang();
-        if (state.memo && state.memo.selected_language !== state.lang) state.memo = null;
-        render();
-        const afterSel = document.getElementById('globalLangSelect');
-        if (afterSel) afterSel.value = state.lang;
-        const meta = (window.EASYLOAN_LANGUAGES || []).find((l) => l.code === state.lang) || { native: state.lang };
-        if (fromLangsTab) {
-          toast(`UI language set to ${meta.native}`);
-          return;
-        }
-        if (state.currentResult) await loadMemo(state.currentResult);
+        await applyGlobalLanguage(el.dataset.quickLang, { fromLangsTab: state.subTab === 'languages' });
       };
+    });
+    const langSelDirect = document.getElementById('globalLangSelect');
+    if (langSelDirect) {
+      langSelDirect.onchange = (e) => applyGlobalLanguage(e.target.value);
+      langSelDirect.oninput = (e) => applyGlobalLanguage(e.target.value);
+    }
+    const langTrigger = document.getElementById('langMenuTrigger');
+    if (langTrigger) {
+      langTrigger.onclick = (e) => {
+        e.stopPropagation();
+        state.langMenuOpen = !state.langMenuOpen;
+        state.avatarMenuOpen = false;
+        state.notifOpen = false;
+        const pEl = document.getElementById('langMenuPopover');
+        const mEl = document.getElementById('avatarDropdown');
+        const nEl = document.getElementById('notifDropdown');
+        if (pEl) pEl.classList.toggle('hidden', !state.langMenuOpen);
+        if (mEl) mEl.classList.add('hidden');
+        if (nEl) nEl.classList.add('hidden');
+        langTrigger.setAttribute('aria-expanded', state.langMenuOpen ? 'true' : 'false');
+      };
+    }
+    ['adminAppsStatusSel', 'adminAppsLangSel', 'mqStatusSel', 'mqLangSel', 'mqBandSel', 'mqMismatchChk'].forEach((sid) => {
+      const selEl = document.getElementById(sid);
+      if (selEl) selEl.onchange = _handleSelectEvent;
     });
     document.querySelectorAll('[data-pick-role]').forEach((el) => {
       el.onclick = () => {
@@ -2688,7 +2766,7 @@
           sector: state.currentResult.sector,
           location: state.currentResult.location,
           queueStatus: state.currentResult.held ? 'HOLD' : state.currentResult.status,
-          label: state.currentResult.is_synthetic ? 'SYNTHETIC DEMO' : 'VERIFIED REPORT',
+          label: state.currentResult.is_synthetic ? 'Sample Business' : 'Verified Report',
           engineOutput: state.currentResult,
           checklist: state.currentResult.checklist,
           memo: state.memo,
@@ -2801,7 +2879,7 @@
         saveSession(null, null);
         state.avatarMenuOpen = false;
         state.authNotice = '';
-        navigate('landing');
+        navigate('landing', '', { instant: true });
         clearToasts();
       };
     });
@@ -3024,6 +3102,11 @@
     if (isMajorRoute && !opts.fromTour && window.ELTour && window.ELTour.isOpen()) {
       window.ELTour.close(false, false);
     }
+    if (isMajorRoute) {
+      state.authNotice = '';
+      state.authError = '';
+      state.langMenuOpen = false;
+    }
     if (!anchor && (isMajorRoute || true)) window.scrollTo(0, 0);
     const useInstant = !!opts.instant || !pushHistory
       || ((prevRoute === 'landing' || prevRoute === 'info') && (route === 'landing' || route === 'info'));
@@ -3058,7 +3141,10 @@
     if (route === 'owner') {
       if (isDemoUser(state.user)) {
         if (!state.currentResult && state.demos.length) {
-          await selectDemo(state.demos[0].id);
+          const targetDemoId = (state.activeDemoId && state.demos.some((d) => d.id === state.activeDemoId))
+            ? state.activeDemoId
+            : state.demos[0].id;
+          await selectDemo(targetDemoId);
           prefetchRemainingDemos();
         }
       } else {
@@ -3283,8 +3369,13 @@
         }
       }
       authSucceeded = true;
-    } catch (_) {
-      state.authNotice = t('google_auth_failed');
+    } catch (err) {
+      const code = String((err && err.code) || '');
+      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+        state.authNotice = '';
+      } else {
+        state.authNotice = t('google_auth_failed');
+      }
       render();
       return;
     }
@@ -3365,6 +3456,9 @@
   function commitBusinessState({ seq, demoId, result, analytics, businessData, memo, extractStage, selectedFiles, silent = false }) {
     if (seq !== state.switchSeq) return false;
     state.activeDemoId = demoId;
+    if (demoId && state.user && isDemoUser(state.user)) {
+      try { localStorage.setItem(ACTIVE_DEMO_KEY, demoId); } catch (_) {}
+    }
     state.activeBusinessData = businessData !== undefined ? businessData : null;
     if (selectedFiles !== undefined) state.selectedFiles = selectedFiles;
     if (result !== undefined) state.currentResult = result;
@@ -3488,6 +3582,14 @@
         hi: `नमस्ते ${name},\n\nआपका EasyLoan AI स्कोर ${score}/100 है और आपका आवेदन सत्यापन हेतु HOLD (रोका गया) है। GST बिक्री और बैंक जमा में ${gap}% अंतर है (25% सीमा से अधिक)। यह केवल सत्यापन संकेत है, धोखाधड़ी का प्रमाण नहीं है।\n\nHOLD के दौरान कोई ऋण राशि या EMI प्रस्ताव जारी नहीं किया जाता।\n\nअगला कदम: कृपया छूटे हुए बिल या अन्य बैंक स्टेटमेंट साझा करें ताकि बैंक मैनेजर अंतिम समीक्षा कर सकें।`,
         te: `నమస్కారం ${name},\n\nమీ EasyLoan AI స్కోర్ ${score}/100 మరియు మీ దరఖాస్తు పరిశీలన కోసం HOLD (నిలిపివేత) లో ఉంది. GST అమ్మకాలు మరియు బ్యాంక్ డిపాజిట్ల మధ్య ${gap}% తేడా ఉంది (25% పరిమితి కంటే ఎక్కువ). ఇది కేవలం పరిశీలన గుర్తు మాత్రమే, మోసానికి ఆధారం కాదు.\n\nHOLD లో ఉన్నప్పుడు రుణ మొత్తం లేదా EMI ఆఫర్ సూచించబడదు.\n\nతదుపరి దశ: దయచేసి మిస్ అయిన ఇన్‌వాయిస్‌లు లేదా ఇతర బ్యాంక్ స్టేట్‌మెంట్లు పంచండి. బ్రాంచ్ మేనేజర్ తుది నిర్ణయం తీసుకుంటారు.`,
         ta: `வணக்கம் ${name},\n\nஉங்கள் EasyLoan AI மதிப்பெண் ${score}/100. உங்கள் விண்ணப்பம் சரிபார்ப்பிற்காக HOLD நிலையில் உள்ளது. GST விற்பனைக்கும் வங்கி வைப்புக்கும் இடையே ${gap}% வேறுபாடு உள்ளது. இது சரிபார்ப்புக் குறிப்பு மட்டுமே; மோசடிக்கான ஆதாரம் அல்ல.\n\nHOLD நிலையில் கடன் தொகை பரிந்துரைக்கப்படாது. மற்ற வங்கி அறிக்கைகளைப் பகிரவும்.`,
+        kn: `ನಮಸ್ಕಾರ ${name},\n\nನಿಮ್ಮ EasyLoan AI ಸ್ಕೋರ್ ${score}/100. GST ಮಾರಾಟ ಮತ್ತು ಬ್ಯಾಂಕ್ ಠೇವಣಿಗಳ ನಡುವೆ ${gap}% ಅಂತರ ಇರುವುದರಿಂದ ಅರ್ಜಿ ಪರಿಶೀಲನೆಗೆ HOLD ನಲ್ಲಿದೆ. ಇದು ಮೋಸದ ಪುರಾವೆಯಲ್ಲ.`,
+        ml: `നമസ്കാരം ${name},\n\nനിങ്ങളുടെ EasyLoan AI സ്കോർ ${score}/100. GST വിൽപ്പനയും ബാങ്ക് നിക്ഷേപവും തമ്മിൽ ${gap}% വ്യത്യാസമുള്ളതിനാൽ അപേക്ഷ HOLD-ൽ ആണ്. ഇത് പരിശോധനയ്ക്ക് മാത്രമാണ്.`,
+        mr: `नमस्कार ${name},\n\nतुमचा EasyLoan AI स्कोअर ${score}/100 आहे. GST विक्री व बँक ठेवींत ${gap}% तफावत असल्याने अर्ज तपासणीसाठी HOLD वर आहे. हा फसवणुकीचा पुरावा नाही.`,
+        bn: `নমস্কার ${name},\n\nআপনার EasyLoan AI স্কোর ${score}/100। GST বিক্রয় ও ব্যাংক জমার মধ্যে ${gap}% পার্থক্য থাকায় আবেদনটি যাচাইয়ের জন্য HOLD রয়েছে।`,
+        gu: `નમસ્તે ${name},\n\nતમારો EasyLoan AI સ્કોર ${score}/100 છે. GST વેચાણ અને બેંક ડિપોઝિટ વચ્ચે ${gap}% તફાવત હોવાથી અરજી ચકાસણી માટે HOLD પર છે.`,
+        pa: `ਸਤ ਸ੍ਰੀ ਅਕਾਲ ${name},\n\nਤੁਹਾਡਾ EasyLoan AI ਸਕੋਰ ${score}/100 ਹੈ। GST ਵਿਕਰੀ ਅਤੇ ਬੈਂਕ ਜਮ੍ਹਾਂ ਵਿੱਚ ${gap}% ਅੰਤਰ ਕਾਰਨ ਅਰਜ਼ੀ ਜਾਂਚ ਲਈ HOLD 'ਤੇ ਹੈ।`,
+        or: `ନମସ୍କାର ${name},\n\nଆପଣଙ୍କ EasyLoan AI ସ୍କୋର ${score}/100। GST ବିକ୍ରୟ ଓ ବ୍ୟାଙ୍କ ଜମା ମଧ୍ୟରେ ${gap}% ପାର୍ଥକ୍ୟ ଥିବାରୁ ଆବେଦନ HOLD ଅଛି।`,
+        as: `নমস্কাৰ ${name},\n\nআপোনাৰ EasyLoan AI স্কোৰ ${score}/100। GST বিক্ৰী আৰু বেংক জমাৰ মাজত ${gap}% পাৰ্থক্য থকাত আবেদন HOLD ত আছে।`,
         ur: `السلام علیکم ${name}،\n\nآپ کا EasyLoan AI اسکور ${score}/100 ہے اور آپ کی درخواست تصدیق کے لیے HOLD پر ہے۔ GST فروخت اور بینک ڈپازٹ میں ${gap}% فرق ہے (25% حد سے زیادہ)۔ یہ صرف تصدیق کا اشارہ ہے، دھوکہ دہی کا ثبوت نہیں۔\n\nHOLD کے دوران کوئی قرض کی پیشکش نہیں دی جاتی۔ براہ کرم دیگر بینک اسٹیٹمنٹس فراہم کریں۔`,
       };
       return h[lang] || h.en;
@@ -3500,6 +3602,14 @@
         hi: `नमस्ते ${name},\n\nआपका EasyLoan AI स्कोर ${score}/100 (${stLbl}) है। सत्यापित मासिक अधिशेष ${surp} के आधार पर आप ${rec.tenure_months} महीनों के लिए ${rec.recommended_amount_display} तक के योग्य हो सकते हैं (उदाहरण दर ${rec.annual_interest_rate_pct}% प्रति वर्ष)।\n\nआपकी अनुमानित EMI ${emi}/माह है, जो आपकी सुरक्षित सीमा के अंदर रखी गई है।\n\nअगला कदम: अपनी दस्तावेज़ सूची जांचें और बैंक मैनेजर को आवेदन भेजें।`,
         te: `నమస్కారం ${name},\n\nమీ EasyLoan AI స్కోర్ ${score}/100 (${stLbl}). ధృవీకరించిన నెలవారీ మిగులు ${surp} ఆధారంగా మీరు ${rec.tenure_months} నెలలకు ${rec.recommended_amount_display} వరకు అర్హత పొందవచ్చు (ఉదాహరణ వడ్డీ ${rec.annual_interest_rate_pct}%).\n\nమీ అంచనా EMI ${emi}/నెల మాత్రమే — ఇది మీ నెలవారీ మిగులులో సురక్షిత పరిమితిలోనే ఉంటుంది.\n\nతదుపరి దశ: మీ పత్రాలను పరిశీలించి బ్రాంచ్ మేనేజర్‌కు దరఖాస్తు సమర్పించండి.`,
         ta: `வணக்கம் ${name},\n\nஉங்கள் EasyLoan AI மதிப்பெண் ${score}/100 (${stLbl}). மாதாந்திர உபரி ${surp} அடிப்படையில் ${rec.tenure_months} மாதங்களுக்கு ${rec.recommended_amount_display} வரை தகுதி பெறலாம் (மதிப்பிடப்பட்ட EMI ${emi}/மாதம்).\n\nஅடுத்த படி: KYC ஆவணங்களைச் சமர்ப்பித்து கிளை மேலாளர் சரிபார்ப்பை முடிக்கவும்.`,
+        kn: `ನಮಸ್ಕಾರ ${name},\n\nನಿಮ್ಮ EasyLoan AI ಸ್ಕೋರ್ ${score}/100 (${stLbl}). ${rec.tenure_months} ತಿಂಗಳಿಗೆ ${rec.recommended_amount_display} ವರೆಗೆ ಅರ್ಹತೆ ಪಡೆಯಬಹುದು (ಅಂದಾಜು EMI ${emi}/ತಿಂಗಳು).`,
+        ml: `നമസ്കാരം ${name},\n\nനിങ്ങളുടെ EasyLoan AI സ്കോർ ${score}/100 (${stLbl}). ${rec.tenure_months} മാസത്തേക്ക് ${rec.recommended_amount_display} വരെ അർഹത നേടാം (EMI ${emi}/മാസം).`,
+        mr: `नमस्कार ${name},\n\nतुमचा EasyLoan AI स्कोअर ${score}/100 (${stLbl}). ${rec.tenure_months} महिन्यांसाठी ${rec.recommended_amount_display} पर्यंत पात्रता मिळू शकते (अंदाजे EMI ${emi}/महिना).`,
+        bn: `নমস্কার ${name},\n\nআপনার EasyLoan AI স্কোর ${score}/100 (${stLbl})। ${rec.tenure_months} মাসের জন্য ${rec.recommended_amount_display} পর্যন্ত যোগ্য হতে পারেন (আনুমানিক EMI ${emi}/মাস)।`,
+        gu: `નમસ્તે ${name},\n\nતમારો EasyLoan AI સ્કોર ${score}/100 (${stLbl}) છે. ${rec.tenure_months} મહિના માટે ${rec.recommended_amount_display} સુધી પાત્ર થઈ શકો છો (અંદાજિત EMI ${emi}/મહિનો).`,
+        pa: `ਸਤ ਸ੍ਰੀ ਅਕਾਲ ${name},\n\nਤੁਹਾਡਾ EasyLoan AI ਸਕੋਰ ${score}/100 (${stLbl}) ਹੈ। ${rec.tenure_months} ਮਹੀਨਿਆਂ ਲਈ ${rec.recommended_amount_display} ਤੱਕ ਯੋਗ ਹੋ ਸਕਦੇ ਹੋ (EMI ${emi}/ਮਹੀਨਾ)।`,
+        or: `ନମସ୍କାର ${name},\n\nଆପଣଙ୍କ EasyLoan AI ସ୍କୋର ${score}/100 (${stLbl})। ${rec.tenure_months} ମାସ ପାଇଁ ${rec.recommended_amount_display} ପର୍ଯ୍ୟନ୍ତ ଯୋଗ୍ୟ ହୋଇପାରନ୍ତି (EMI ${emi}/ମାସ)।`,
+        as: `নমস্কাৰ ${name},\n\nআপোনাৰ EasyLoan AI স্কোৰ ${score}/100 (${stLbl})। ${rec.tenure_months} মাহৰ বাবে ${rec.recommended_amount_display} লৈকে যোগ্য হ'ব পাৰে (EMI ${emi}/মাহ)।`,
         ur: `السلام علیکم ${name}،\n\nآپ کا EasyLoan AI اسکور ${score}/100 (${stLbl}) ہے۔ ماہانہ بچت ${surp} کی بنیاد پر آپ ${rec.tenure_months} ماہ کے لیے ${rec.recommended_amount_display} تک اہل ہو سکتے ہیں (متوقع EMI ${emi}/ماہ)۔\n\nاگلا قدم: دستاویزات کی جانچ کر کے برانچ مینیجر کو درخواست بھیجیں۔`,
       };
       return a[lang] || a.en;
@@ -4333,51 +4443,55 @@
     } finally { state.inFlight.decision = false; }
   }
 
-  // Single persistent delegated change listener — unbreakable across re-renders & DOM swaps
-  document.addEventListener('change', async (e) => {
+  // Capture-phase delegated change & input listeners — unbreakable across re-renders & DOM swaps
+  const _handleSelectEvent = (e) => {
     const el = e.target;
     if (!el || !el.id) return;
     if (el.id === 'globalLangSelect') {
-      const next = el.value;
-      if (!next || next === state.lang) return;
-      state.lang = next;
-      try { localStorage.setItem('easyloan_lang', next); } catch (_) {}
-      applyDirAndLang();
-      if (state.memo && state.memo.selected_language !== next) state.memo = null;
-      state.langSpin = true;
-      render();
-      const afterSel = document.getElementById('globalLangSelect');
-      if (afterSel) afterSel.value = next;
-      setTimeout(() => { state.langSpin = false; }, 450);
-      if (state.currentResult) await loadMemo(state.currentResult);
-    } else if (el.id === 'adminAppsStatusSel') {
+      applyGlobalLanguage(el.value);
+    } else if (el.id === 'adminAppsStatusSel' && e.type === 'change') {
+      if ((el.value || '') === state.adminAppsStatus) return;
       state.adminAppsStatus = el.value || ''; state.adminAppsCursor = null; loadAdminApplications();
-    } else if (el.id === 'adminAppsLangSel') {
+    } else if (el.id === 'adminAppsLangSel' && e.type === 'change') {
+      if ((el.value || '') === state.adminAppsLang) return;
       state.adminAppsLang = el.value || ''; state.adminAppsCursor = null; loadAdminApplications();
-    } else if (el.id === 'mqStatusSel') {
+    } else if (el.id === 'mqStatusSel' && e.type === 'change') {
+      if ((el.value || '') === state.mgrQueueStatus) return;
       state.mgrQueueStatus = el.value || ''; state.mgrQueueCursor = null; loadManagerQueue();
-    } else if (el.id === 'mqLangSel') {
+    } else if (el.id === 'mqLangSel' && e.type === 'change') {
+      if ((el.value || '') === state.mgrQueueLang) return;
       state.mgrQueueLang = el.value || ''; state.mgrQueueCursor = null; loadManagerQueue();
-    } else if (el.id === 'mqBandSel') {
+    } else if (el.id === 'mqBandSel' && e.type === 'change') {
+      if ((el.value || '') === state.mgrQueueBand) return;
       state.mgrQueueBand = el.value || ''; state.mgrQueueCursor = null; loadManagerQueue();
-    } else if (el.id === 'mqMismatchChk') {
+    } else if (el.id === 'mqMismatchChk' && e.type === 'change') {
+      if (!!el.checked === !!state.mgrQueueMismatchOnly) return;
       state.mgrQueueMismatchOnly = !!el.checked; state.mgrQueueCursor = null; loadManagerQueue();
     }
-  });
+  };
+  document.addEventListener('change', _handleSelectEvent, true);
+  document.addEventListener('input', (e) => {
+    if (e.target && e.target.id === 'globalLangSelect') _handleSelectEvent(e);
+  }, true);
 
-  // Close avatar & notification dropdowns smoothly on any outside click (zero re-render!)
+  // Close avatar, notification & language dropdowns smoothly on any outside click (zero re-render!)
   document.addEventListener('click', (e) => {
-    if (!state.avatarMenuOpen && !state.notifOpen) return;
+    if (!state.avatarMenuOpen && !state.notifOpen && !state.langMenuOpen) return;
     const tgt = e.target && e.target.closest ? e.target : null;
-    if (tgt && (tgt.closest('#notifDropdown') || tgt.closest('#avatarDropdown') || tgt.closest('#notifBtn') || tgt.closest('#avatarMenuBtn'))) return;
+    if (tgt && (tgt.closest('#notifDropdown') || tgt.closest('#avatarDropdown') || tgt.closest('#notifBtn') || tgt.closest('#avatarMenuBtn') || tgt.closest('#langMenuPopover') || tgt.closest('#langMenuTrigger'))) return;
     state.avatarMenuOpen = false;
     state.notifOpen = false;
+    state.langMenuOpen = false;
     const mEl = document.getElementById('avatarDropdown');
     const nEl = document.getElementById('notifDropdown');
+    const pEl = document.getElementById('langMenuPopover');
     const aBtn = document.getElementById('avatarMenuBtn');
+    const lBtn = document.getElementById('langMenuTrigger');
     if (mEl) mEl.classList.add('hidden');
     if (nEl) nEl.classList.add('hidden');
+    if (pEl) pEl.classList.add('hidden');
     if (aBtn) aBtn.setAttribute('aria-expanded', 'false');
+    if (lBtn) lBtn.setAttribute('aria-expanded', 'false');
   });
 
   // Cmd/Ctrl + K opens global Command Palette; Escape closes popovers/dropdowns
@@ -4392,15 +4506,20 @@
         state.cmdkOpen = false;
         renderCmdK();
       }
-      if (state.avatarMenuOpen || state.notifOpen) {
+      if (state.avatarMenuOpen || state.notifOpen || state.langMenuOpen) {
         state.avatarMenuOpen = false;
         state.notifOpen = false;
+        state.langMenuOpen = false;
         const mEl = document.getElementById('avatarDropdown');
         const nEl = document.getElementById('notifDropdown');
+        const pEl = document.getElementById('langMenuPopover');
         const aBtn = document.getElementById('avatarMenuBtn');
+        const lBtn = document.getElementById('langMenuTrigger');
         if (mEl) mEl.classList.add('hidden');
         if (nEl) nEl.classList.add('hidden');
+        if (pEl) pEl.classList.add('hidden');
         if (aBtn) aBtn.setAttribute('aria-expanded', 'false');
+        if (lBtn) lBtn.setAttribute('aria-expanded', 'false');
       }
     }
   });

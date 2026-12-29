@@ -210,7 +210,7 @@ class TestPhase12DateFiltering(unittest.TestCase):
         self.assertIn("DECLINED: 'Rejected'", js)
         self.assertIn("gap: '6.7%'", hp)
         self.assertIn("aria-label", hp)
-        self.assertIn("Search 1,00,000+", tr)
+        self.assertIn("Search applications, owners", tr)
         self.assertNotIn("Search 12,000+", tr)
 
     def test_phase11_28_qa_run3_fixes(self) -> None:
@@ -372,7 +372,7 @@ class TestPhase12DateFiltering(unittest.TestCase):
         gs_start = js.index("async function handleGoogleSignIn()")
         gs_end = js.index("async function handleForgot(", gs_start)
         gs_body = js[gs_start:gs_end]
-        catch_idx = gs_body.index("catch (_)")
+        catch_idx = gs_body.index("catch (")
         nav_idx = gs_body.index("await navigate(routeForRole(state.user.role));")
         self.assertGreater(nav_idx, catch_idx)
 
@@ -895,6 +895,75 @@ if (missing.length) process.exit(1);
             res = score_business(get_demo_by_id(did))
             self.assertEqual(res["total_score"], sc)
             self.assertEqual(res["held"], held)
+
+    def test_phase11_45_qa_run6_final_release_readiness(self) -> None:
+        """QA Run 6 release checks: totals parity, status merge, audit cap, cache-control, i18n & switcher."""
+        from demo_data import get_demo_by_id
+        from risk_engine import score_business
+        from store import _dedup_live_apps_for_display
+
+        # 1. Status merge & deduplication: APPROVED submission wins over PENDING_REVIEW canonical seed
+        sample_dup = [
+            {
+                "id": "sri-lakshmi-kirana",
+                "business_name": "Sri Lakshmi Kirana",
+                "owner_email": "demo.owner@easyloan.ai",
+                "is_synthetic": True,
+                "queue_status": "PENDING_REVIEW",
+                "label": "SAMPLE DEMO",
+                "manager_decision": None,
+                "audit_trail": [{"action": "APPLICATION_SCORED", "actor": "EasyLoan AI", "note": "Scored", "timestamp": "2026-12-28T00:00:00Z"}],
+                "engine_output": score_business(get_demo_by_id("sri-lakshmi-kirana")),
+            },
+            {
+                "id": "app-5dfbefc9",
+                "business_name": "Sri Lakshmi Kirana",
+                "owner_email": "demo.owner@easyloan.ai",
+                "is_synthetic": False,
+                "queue_status": "APPROVED",
+                "label": "OWNER SUBMITTED",
+                "manager_decision": {"decision": "APPROVED", "reason": "Phase 3 live E2E verification — clean 6m cash", "decided_at": "2026-12-28T08:53:24Z"},
+                "audit_trail": [{"action": "MANAGER_APPROVED", "actor": "Anitha Reddy", "note": "Phase 3 live E2E verification — clean 6m cash", "timestamp": "2026-12-28T08:53:24Z"}],
+                "engine_output": score_business(get_demo_by_id("sri-lakshmi-kirana")),
+            },
+        ]
+        merged = _dedup_live_apps_for_display(sample_dup)
+        self.assertEqual(len(merged), 1)
+        self.assertEqual(merged[0]["id"], "sri-lakshmi-kirana")
+        self.assertEqual(merged[0]["queue_status"], "APPROVED")
+        self.assertEqual(merged[0]["label"], "Sample Business")
+        self.assertNotIn("Phase 3", merged[0]["manager_decision"]["reason"])
+
+        # 2. Totals parity across public stats, admin overview, admin apps, manager analytics, manager queue
+        ahdr = {"Authorization": f"Bearer {self.client.post('/api/auth/login', json={'identifier': 'admin@demo.easyloan.ai', 'password': 'demo1234'}).json()['token']}"}
+        mhdr = {"Authorization": f"Bearer {self.client.post('/api/auth/login', json={'identifier': 'manager@demo.easyloan.ai', 'password': 'demo1234'}).json()['token']}"}
+        ps = self.client.get("/api/public/stats").json()
+        ao = self.client.get("/api/admin/overview", headers=ahdr).json()
+        aa = self.client.get("/api/admin/applications?limit=25", headers=ahdr).json()
+        ma = self.client.get("/api/manager/analytics", headers=mhdr).json()
+        mq = self.client.get("/api/manager/queue?limit=25", headers=mhdr).json()
+        self.assertEqual(ps["total_applications"], ao["kpis"]["total_applications"])
+        self.assertEqual(ps["total_applications"], aa["total"])
+        self.assertEqual(ps["total_applications"], ma["kpis"]["total_applications"])
+        self.assertEqual(ps["total_applications"], mq["total"])
+
+        # 3. Cache-Control: no-cache on / and /static/*
+        self.assertEqual(self.client.get("/").headers.get("cache-control"), "no-cache")
+        self.assertEqual(self.client.get("/static/app.js").headers.get("cache-control"), "no-cache")
+
+        # 4. Global language switcher, persistence, role-switch isolation & zero counter lag
+        js = self.client.get("/static/app.js").text
+        p6 = self.client.get("/static/phase6_ui.js").text
+        html = self.client.get("/").text
+        self.assertIn("?v=1145", html)
+        self.assertIn("applyGlobalLanguage", js)
+        self.assertIn("langMenuPopover", js)
+        self.assertIn("langSelDirect.onchange", js)
+        self.assertIn("langSelDirect.oninput", js)
+        self.assertIn("easyloan_active_demo", js)
+        self.assertIn("if (inDashboard || _seenCounters.has(key) || noReplay)", p6)
+        self.assertIn("(isDemoUser(state.user) && role !== 'owner')", js)
+        self.assertIn("isDemoUser(baseUser) && role !== 'owner'", js)
 
 
 if __name__ == "__main__":

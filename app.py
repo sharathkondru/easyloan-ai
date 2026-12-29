@@ -27,7 +27,7 @@ from gemini_client import (
 from generate_samples import SAMPLE_DIR, SAMPLE_PACK_CATALOG
 from risk_engine import WEIGHTS, score_business
 from scale_dataset import build_scale_dataset
-from store import SUPPORTED_LANGUAGES, store
+from store import SUPPORTED_LANGUAGES, _dedup_live_apps_for_display, store
 
 BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
@@ -98,6 +98,8 @@ async def security_and_rate_limit_middleware(request: Request, call_next: Any) -
             )
 
     response = await call_next(request)
+    if path == "/" or path.startswith("/static/"):
+        response.headers["Cache-Control"] = "no-cache"
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
@@ -514,8 +516,10 @@ def list_apps(
             owner_uid=user["uid"],
             include_synthetic=bool(user.get("is_demo")),
         )
+        if user.get("is_demo"):
+            rows = _dedup_live_apps_for_display(rows)
     else:
-        rows = store.list_applications(status=status, language=language)
+        rows = _dedup_live_apps_for_display(store.list_applications(status=status, language=language))
 
     return {
         "count": len(rows),
@@ -529,7 +533,7 @@ def get_app(
     app_id: str,
     authorization: Optional[str] = Header(default=None),
 ) -> Dict[str, Any]:
-    rec = store.get_application(app_id)
+    rec = store.get_canonical_application(app_id)
     if rec is None:
         scale_detail = store.get_scale_application_detail(app_id)
         if scale_detail is None:
@@ -983,7 +987,7 @@ def api_admin_inspect_application(
     authorization: Optional[str] = Header(default=None),
 ) -> Dict[str, Any]:
     admin = _require_super_admin(authorization)
-    rec = store.get_application(app_id)
+    rec = store.get_canonical_application(app_id)
     if rec is None:
         scale_detail = store.get_scale_application_detail(app_id)
         if scale_detail is None:

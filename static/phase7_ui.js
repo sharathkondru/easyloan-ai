@@ -18,7 +18,7 @@
     return `Rs ${v.toLocaleString('en-IN')}`;
   }
 
-  /* Standard reducing-balance EMI formula (illustrative 14% p.a. — pure deterministic math) */
+  /* Standard reducing-balance EMI formula (illustrative 14% p.a. — transparent fixed math) */
   function calcEMI(principal, tenureMonths, annualRatePct = 14.0) {
     const P = Math.max(0, Number(principal || 0));
     const n = Math.max(1, Number(tenureMonths || 12));

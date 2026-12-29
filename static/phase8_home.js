@@ -243,6 +243,14 @@
         </div>
       </div>`).join('');
 
+    const FAQS = [
+      { q: t('home_faq_q1'), a: t('home_faq_a1') },
+      { q: t('home_faq_q2'), a: t('home_faq_a2') },
+      { q: t('home_faq_q3'), a: t('home_faq_a3') },
+      { q: t('home_faq_q4'), a: t('home_faq_a4') },
+      { q: t('home_faq_q5'), a: t('home_faq_a5') },
+      { q: t('home_faq_q6'), a: t('home_faq_a6') },
+    ];
     const faqHTML = FAQS.map((item, i) => `
       <details class="faq-item" ${i === 0 ? 'open' : ''}>
         <summary><span>${esc(item.q)}</span>${ELIcon('chevron-down', 16)}</summary>
@@ -299,17 +307,17 @@
           </div>
           <div class="story-3">
             <article class="story-card spotlight-card stagger-item" style="--stagger-i:0;">
-              <div class="story-step">01 / THE PROBLEM</div>
+              <div class="story-step">${esc(t('story_step_1'))}</div>
               <h3>${esc(t('beat1_title'))}</h3>
               <p>${esc(t('beat1_desc'))}</p>
             </article>
             <article class="story-card spotlight-card stagger-item" style="--stagger-i:1;">
-              <div class="story-step">02 / HOW IT WORKS</div>
+              <div class="story-step">${esc(t('story_step_2'))}</div>
               <h3>${esc(t('beat2_title'))}</h3>
               <p>${esc(t('beat2_desc'))}</p>
             </article>
             <article class="story-card spotlight-card stagger-item" style="--stagger-i:2;">
-              <div class="story-step">03 / REAL RELIEF</div>
+              <div class="story-step">${esc(t('story_step_3'))}</div>
               <h3>${esc(t('beat3_title'))}</h3>
               <p>${esc(t('beat3_desc'))}</p>
             </article>
@@ -400,9 +408,9 @@
           <div class="apple-bento">
             <div class="ab-card ab-dark ab-wide spotlight-card">
               <div>
-                <span class="chip" style="background:rgba(255,255,255,0.12);color:#e7d9dc;border-color:rgba(255,255,255,0.18);">13 Languages · RTL Ready</span>
-                <h3>Every answer, in your own language.</h3>
-                <p>No confusing English forms or bank jargon. Your loan eligibility, reasons, and next steps are explained plainly in the language you speak at home.</p>
+                <span class="chip" style="background:rgba(255,255,255,0.12);color:#e7d9dc;border-color:rgba(255,255,255,0.18);">${esc(t('bento_lang_badge'))}</span>
+                <h3>${esc(t('bento_lang_title'))}</h3>
+                <p>${esc(t('bento_lang_desc'))}</p>
               </div>
               <div class="bento-script-grid">${scriptPills}</div>
             </div>
@@ -410,8 +418,8 @@
             <div class="ab-card ab-mint ab-narrow spotlight-card">
               <div>
                 <div style="color:#007867;margin-bottom:8px;">${ELIcon('lock', 24)}</div>
-                <h3>IDs always masked.</h3>
-                <p>Only the last 4 characters are ever visible on screen — keeping your shop identity safe.</p>
+                <h3>${esc(t('bento_mask_title'))}</h3>
+                <p>${esc(t('bento_mask_desc'))}</p>
               </div>
               <div class="ab-mini-mask">
                 <div><span>PAN Card</span><strong>•••• 829K</strong></div>
@@ -423,15 +431,15 @@
             <div class="ab-card ab-white ab-narrow spotlight-card">
               <div>
                 <div style="color:#C7302B;margin-bottom:8px;">${ELIcon('gauge', 24)}</div>
-                <h3>Safe payments only.</h3>
-                <p>Your monthly instalment stays balanced inside your real shop surplus — never stressful.</p>
+                <h3>${esc(t('bento_emi_title'))}</h3>
+                <p>${esc(t('bento_emi_desc'))}</p>
               </div>
               <div class="ab-mini-gauge">
                 <svg width="160" height="84" viewBox="0 0 160 84" aria-hidden="true">
                   <path d="M 18 74 A 62 62 0 0 1 142 74" fill="none" stroke="#ECE9E2" stroke-width="12" stroke-linecap="round"/>
                   <path d="M 18 74 A 62 62 0 0 1 92 14" fill="none" stroke="#00A76F" stroke-width="12" stroke-linecap="round"/>
                   <text x="80" y="64" text-anchor="middle" font-size="20" font-weight="800" fill="#141414">42%</text>
-                  <text x="80" y="79" text-anchor="middle" font-size="9.5" font-weight="600" fill="#5C5954">Comfortable zone</text>
+                  <text x="80" y="79" text-anchor="middle" font-size="9.5" font-weight="600" fill="#5C5954">${esc(t('bento_emi_zone'))}</text>
                 </svg>
               </div>
             </div>
@@ -439,8 +447,8 @@
             <div class="ab-card ab-amber ab-wide spotlight-card">
               <div>
                 <div style="color:#92400E;margin-bottom:8px;">${ELIcon('landmark', 24)}</div>
-                <h3>A real Bank Manager always decides.</h3>
-                <p>Every approval, hold, or question is reviewed and signed by a qualified branch manager — never an automated black box.</p>
+                <h3>${esc(t('bento_mgr_title'))}</h3>
+                <p>${esc(t('bento_mgr_desc'))}</p>
               </div>
               <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:8px;">
                 <div class="avatar-cluster">
@@ -448,7 +456,7 @@
                   ${ELAvatar('mgr-chennai', 38, 'Arjun Murugan', 'manager')}
                   ${ELAvatar('sri-lakshmi-kirana', 38, 'Lakshmi Rao', 'applicant')}
                 </div>
-                <span class="chip chip-green" style="background:#FFFFFF;font-size:12px;padding:6px 12px;">${ELIcon('check-circle', 14)}Human-Signed Decisions</span>
+                <span class="chip chip-green" style="background:#FFFFFF;font-size:12px;padding:6px 12px;">${ELIcon('check-circle', 14)}${esc(t('bento_mgr_badge'))}</span>
               </div>
             </div>
           </div>
@@ -488,7 +496,7 @@
         <!-- Bold Closing Call-to-Action Band -->
         <section class="section-pad" style="padding-top:4px;padding-bottom:18px;">
           <div class="closing-cta">
-            <span class="chip" style="background:rgba(255,255,255,0.12);color:#ffe2dc;border-color:rgba(255,255,255,0.2);">Takes under 2 minutes</span>
+            <span class="chip" style="background:rgba(255,255,255,0.12);color:#ffe2dc;border-color:rgba(255,255,255,0.2);">${esc(t('closing_badge'))}</span>
             <h2>${esc(t('closing_title'))}</h2>
             <p>${esc(t('closing_sub'))}</p>
             <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
@@ -506,26 +514,26 @@
           <div class="pub-footer-links">
             <div class="pub-footer-spacer" aria-hidden="true"></div>
             <div class="pub-footer-col">
-              <h4>Product</h4>
-              <a href="#how-it-works" data-anchor="how-it-works">How It Works</a>
-              <a href="#homePlayground" data-anchor="homePlayground">Live Preview</a>
-              <a href="#samples" data-anchor="samples">Sample Packs</a>
-              <a href="#how-to-use" data-info="how-to-use">How to Use EasyLoan AI</a>
-              <a href="#homePlayground" data-anchor="homePlayground">13 Indian Languages</a>
+              <h4>${esc(t('footer_col_product'))}</h4>
+              <a href="#how-it-works" data-anchor="how-it-works">${esc(t('nav_how_it_works'))}</a>
+              <a href="#homePlayground" data-anchor="homePlayground">${esc(t('nav_live_preview'))}</a>
+              <a href="#samples" data-anchor="samples">${esc(t('nav_samples'))}</a>
+              <a href="#how-to-use" data-info="how-to-use">${esc(t('footer_how_to_use'))}</a>
+              <a href="#homePlayground" data-anchor="homePlayground">${esc(t('footer_13_langs'))}</a>
             </div>
             <div class="pub-footer-col">
-              <h4>Portals</h4>
-              <button type="button" class="link-btn" data-demo="business_owner">Business Applicant Demo</button>
-              <button type="button" class="link-btn" data-demo="bank_manager">Bank Manager Demo</button>
-              <button type="button" class="link-btn" data-demo="super_admin">Admin Oversight Demo</button>
+              <h4>${esc(t('footer_col_portals'))}</h4>
+              <button type="button" class="link-btn" data-demo="business_owner">${esc(t('footer_demo_applicant'))}</button>
+              <button type="button" class="link-btn" data-demo="bank_manager">${esc(t('footer_demo_manager'))}</button>
+              <button type="button" class="link-btn" data-demo="super_admin">${esc(t('footer_demo_admin'))}</button>
               <button type="button" class="link-btn" data-nav="login">${esc(t('btn_signin'))}</button>
             </div>
             <div class="pub-footer-col">
-              <h4>Legal &amp; Resources</h4>
-              <a href="#faq" data-anchor="faq">Frequently Asked Questions</a>
-              <a href="#terms" data-info="terms">Terms &amp; Conditions</a>
-              <a href="#privacy" data-info="privacy">Privacy &amp; ID Masking Policy</a>
-              <a href="#fair-terms" data-info="fair-terms">Fair Lending &amp; 14% p.a. Guide</a>
+              <h4>${esc(t('footer_col_legal'))}</h4>
+              <a href="#faq" data-anchor="faq">${esc(t('faq_title'))}</a>
+              <a href="#terms" data-info="terms">${esc(t('footer_terms'))}</a>
+              <a href="#privacy" data-info="privacy">${esc(t('footer_privacy'))}</a>
+              <a href="#fair-terms" data-info="fair-terms">${esc(t('footer_fair'))}</a>
             </div>
           </div>
         </div>
@@ -536,7 +544,7 @@
         </div>
         <div class="pub-footer-meta">
           <span>${esc(t('source_line'))}</span>
-          <span>EasyLoanAI · Fair Loans · Clear Terms · 13 Indian Languages</span>
+          <span>${esc(t('footer_tagline'))}</span>
         </div>
       </footer>`;
   }
@@ -549,26 +557,26 @@
           <div class="pub-footer-links">
             <div class="pub-footer-spacer" aria-hidden="true"></div>
             <div class="pub-footer-col">
-              <h4>Product</h4>
-              <a href="#how-it-works" data-anchor="how-it-works">How It Works</a>
-              <a href="#homePlayground" data-anchor="homePlayground">Live Preview</a>
-              <a href="#samples" data-anchor="samples">Sample Packs</a>
-              <a href="#how-to-use" data-info="how-to-use">How to Use EasyLoan AI</a>
-              <a href="#homePlayground" data-anchor="homePlayground">13 Indian Languages</a>
+              <h4>${esc(t('footer_col_product'))}</h4>
+              <a href="#how-it-works" data-anchor="how-it-works">${esc(t('nav_how_it_works'))}</a>
+              <a href="#homePlayground" data-anchor="homePlayground">${esc(t('nav_live_preview'))}</a>
+              <a href="#samples" data-anchor="samples">${esc(t('nav_samples'))}</a>
+              <a href="#how-to-use" data-info="how-to-use">${esc(t('footer_how_to_use'))}</a>
+              <a href="#homePlayground" data-anchor="homePlayground">${esc(t('footer_13_langs'))}</a>
             </div>
             <div class="pub-footer-col">
-              <h4>Portals</h4>
-              <button type="button" class="link-btn" data-demo="business_owner">Business Applicant Demo</button>
-              <button type="button" class="link-btn" data-demo="bank_manager">Bank Manager Demo</button>
-              <button type="button" class="link-btn" data-demo="super_admin">Admin Oversight Demo</button>
+              <h4>${esc(t('footer_col_portals'))}</h4>
+              <button type="button" class="link-btn" data-demo="business_owner">${esc(t('footer_demo_applicant'))}</button>
+              <button type="button" class="link-btn" data-demo="bank_manager">${esc(t('footer_demo_manager'))}</button>
+              <button type="button" class="link-btn" data-demo="super_admin">${esc(t('footer_demo_admin'))}</button>
               <button type="button" class="link-btn" data-nav="login">${esc(t('btn_signin'))}</button>
             </div>
             <div class="pub-footer-col">
-              <h4>Legal &amp; Resources</h4>
-              <a href="#faq" data-anchor="faq">Frequently Asked Questions</a>
-              <a href="#terms" data-info="terms">Terms &amp; Conditions</a>
-              <a href="#privacy" data-info="privacy">Privacy &amp; ID Masking Policy</a>
-              <a href="#fair-terms" data-info="fair-terms">Fair Lending &amp; 14% p.a. Guide</a>
+              <h4>${esc(t('footer_col_legal'))}</h4>
+              <a href="#faq" data-anchor="faq">${esc(t('faq_title'))}</a>
+              <a href="#terms" data-info="terms">${esc(t('footer_terms'))}</a>
+              <a href="#privacy" data-info="privacy">${esc(t('footer_privacy'))}</a>
+              <a href="#fair-terms" data-info="fair-terms">${esc(t('footer_fair'))}</a>
             </div>
           </div>
         </div>
@@ -579,7 +587,7 @@
         </div>
         <div class="pub-footer-meta">
           <span>${esc(t('source_line'))}</span>
-          <span>EasyLoanAI · Fair Loans · Clear Terms · 13 Indian Languages</span>
+          <span>${esc(t('footer_tagline'))}</span>
         </div>
       </footer>`;
   }

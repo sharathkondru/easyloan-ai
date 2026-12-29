@@ -14,6 +14,14 @@
     'ravi-traders':       'https://randomuser.me/api/portraits/men/61.jpg',
     'quickdeals-wholesale': 'https://randomuser.me/api/portraits/men/46.jpg',
     'kaveri-agro':        'https://randomuser.me/api/portraits/women/63.jpg',
+    // Extra seeded regional portfolio businesses (gender-matched)
+    'kavitha-pharma-chennai':     'https://randomuser.me/api/portraits/women/33.jpg',
+    'nandi-dairy-mysuru':         'https://randomuser.me/api/portraits/women/52.jpg',
+    'malabar-spices-kochi':       'https://randomuser.me/api/portraits/men/41.jpg',
+    'sahyadri-packaging-pune':    'https://randomuser.me/api/portraits/men/36.jpg',
+    'bengal-looms-kolkata':       'https://randomuser.me/api/portraits/men/58.jpg',
+    'saurashtra-ceramics-rajkot': 'https://randomuser.me/api/portraits/men/64.jpg',
+    'deccan-auto-hyderabad':      'https://randomuser.me/api/portraits/men/29.jpg',
     // Bank managers (lavender ring)
     'seeded-manager':     'https://randomuser.me/api/portraits/women/68.jpg',
     'demo-manager':       'https://randomuser.me/api/portraits/women/68.jpg',
@@ -69,6 +77,13 @@
     'ravi traders': 'https://randomuser.me/api/portraits/men/61.jpg',
     'quickdeals wholesale': 'https://randomuser.me/api/portraits/men/46.jpg',
     'kaveri agro supplies': 'https://randomuser.me/api/portraits/women/63.jpg',
+    'kavitha medicals': 'https://randomuser.me/api/portraits/women/33.jpg',
+    'nandi dairy point': 'https://randomuser.me/api/portraits/women/52.jpg',
+    'malabar spice exports': 'https://randomuser.me/api/portraits/men/41.jpg',
+    'sahyadri packaging': 'https://randomuser.me/api/portraits/men/36.jpg',
+    'bengal heritage looms': 'https://randomuser.me/api/portraits/men/58.jpg',
+    'saurashtra tile hub': 'https://randomuser.me/api/portraits/men/64.jpg',
+    'deccan auto spares': 'https://randomuser.me/api/portraits/men/29.jpg',
   };
 
   const FEMALE_FIRST_NAMES = new Set([

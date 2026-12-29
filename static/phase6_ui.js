@@ -272,7 +272,7 @@
           <div class="bento-card spotlight-card bento-span-4 stagger-item" style="--stagger-i:3;">
             <div style="margin-bottom:10px;color:#007867;">${ELIcon('gauge', 24, 'anim-gauge')}</div>
             <h3 style="margin:0 0 6px;font-size:16px;">Instant Portfolio Insights</h3>
-            <p class="card-sub">Fast portfolio search &amp; summary across 10,000 users &amp; 1,00,000+ applications (25 per page).</p>
+            <p class="card-sub">Fast portfolio search &amp; summary across 10,000 users &amp; all applications (25 per page).</p>
           </div>
           <div class="bento-card spotlight-card bento-span-4 stagger-item" style="--stagger-i:4;">
             <div style="margin-bottom:10px;color:var(--accent);">${ELIcon('scan-line', 24)}</div>
@@ -375,24 +375,27 @@
         return;
       }
 
-      // Animate count-up once per session per metric; snap immediately on no-replay swaps
+      // Dashboards (Owner / Manager / Admin) snap immediately to exact final value — zero 0-to-N flash!
       const shellMain = document.getElementById('shellMain');
+      const inDashboard = !!shellMain;
       const noReplay = !!(shellMain && shellMain.classList.contains('no-replay'));
-      if (_seenCounters.has(key) || noReplay) {
+      if (inDashboard || _seenCounters.has(key) || noReplay) {
         _seenCounters.add(key);
         el.textContent = finalStr;
         el.dataset.counted = String(target);
         return;
       }
 
+      // Homepage public counters animate smoothly once from 85% -> 100% (never flashing 0)
       _seenCounters.add(key);
       el.dataset.counted = String(target);
+      const startVal = target * 0.85;
       const start = performance.now();
-      const dur = 520;
+      const dur = 480;
       const step = (now) => {
         const p = Math.min(1, (now - start) / dur);
         const eased = 1 - Math.pow(1 - p, 3);
-        const val = Math.min(target, target * eased);
+        const val = Math.min(target, startVal + (target - startVal) * eased);
         el.textContent = p >= 1 ? finalStr : formatCountVal(val, dec, prefix, suffix);
         if (p < 1) _activeRafs.push(requestAnimationFrame(step));
       };

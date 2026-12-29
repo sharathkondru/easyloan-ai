@@ -69,7 +69,7 @@
       match: /total applications/i,
       title: 'Total Applications',
       what: 'Total MSME loan applications indexed across live submissions and the 1 lakh illustrative portfolio.',
-      values: ['Live submitted & sample applications', '1,00,000 indexed portfolio applications'],
+      values: ['Live submitted & sample applications', 'Full MSME portfolio applications'],
       formula: 'Live application count plus the instant portfolio summary.',
     },
     {
