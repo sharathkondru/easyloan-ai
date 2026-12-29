@@ -348,6 +348,10 @@ def login_demo(role: str, app_store: ApplicationStore) -> Dict[str, Any]:
         "created_at": now,
     }
     user["role"] = norm_role
+    if user.get("display_name") in {"Demo Business Owner", "Demo Bank Manager", ""}:
+        user["display_name"] = display_name
+    if user.get("email") in {"demo.owner@easyloan.ai", "demo.manager@easyloan.ai", ""}:
+        user["email"] = email
     user["last_login_at"] = now
     app_store.upsert_user(user)
     return {
