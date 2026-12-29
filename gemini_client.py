@@ -743,7 +743,7 @@ def generate_credit_memo(
         from google import genai
         from google.genai import types
 
-        http_opts = types.HttpOptions(timeout=6000) if hasattr(types, "HttpOptions") else None
+        http_opts = types.HttpOptions(timeout=15000) if hasattr(types, "HttpOptions") else None
         client = genai.Client(api_key=api_key, http_options=http_opts) if http_opts else genai.Client(api_key=api_key)
         dynamic_schema = {
             "type": "object",
@@ -767,19 +767,12 @@ def generate_credit_memo(
             "VERIFIED SCORE OUTPUT (SINGLE SOURCE OF TRUTH):\n"
             f"{json.dumps(engine_output, ensure_ascii=False, indent=2)}"
         )
-        cfg_kwargs: Dict[str, Any] = {
-            "response_mime_type": "application/json",
-            "response_schema": dynamic_schema,
-            "temperature": 0.2,
-            "max_output_tokens": 1100,
-        }
-        if hasattr(types, "ThinkingConfig"):
-            cfg_kwargs["thinking_config"] = types.ThinkingConfig(thinking_budget=0)
-        try:
-            gen_cfg = types.GenerateContentConfig(**cfg_kwargs)
-        except TypeError:
-            cfg_kwargs.pop("thinking_config", None)
-            gen_cfg = types.GenerateContentConfig(**cfg_kwargs)
+        gen_cfg = types.GenerateContentConfig(
+            response_mime_type="application/json",
+            response_schema=dynamic_schema,
+            temperature=0.2,
+            max_output_tokens=1600,
+        )
 
         response = client.models.generate_content(
             model=model,
@@ -813,8 +806,10 @@ def generate_credit_memo(
     except Exception:  # pragma: no cover - live API timeout/error fallback
         result = dict(fallback)
 
-    with _MEMO_CACHE_LOCK:
-        if len(_MEMO_CACHE) >= _MEMO_CACHE_MAX:
-            _MEMO_CACHE.clear()
-        _MEMO_CACHE[ckey] = dict(result)
+    # Cache only live successes (or fallback when no API key is set) so transient errors never poison cache
+    if not api_key or result.get("mode") == "live":
+        with _MEMO_CACHE_LOCK:
+            if len(_MEMO_CACHE) >= _MEMO_CACHE_MAX:
+                _MEMO_CACHE.clear()
+            _MEMO_CACHE[ckey] = dict(result)
     return result
