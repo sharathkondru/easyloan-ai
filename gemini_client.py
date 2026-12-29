@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 import threading
 from pathlib import Path
@@ -743,7 +744,7 @@ def generate_credit_memo(
         from google import genai
         from google.genai import types
 
-        http_opts = types.HttpOptions(timeout=15000) if hasattr(types, "HttpOptions") else None
+        http_opts = types.HttpOptions(timeout=30000) if hasattr(types, "HttpOptions") else None
         client = genai.Client(api_key=api_key, http_options=http_opts) if http_opts else genai.Client(api_key=api_key)
         dynamic_schema = {
             "type": "object",
@@ -760,10 +761,13 @@ def generate_credit_memo(
             else "Write `owner_explanation` as a warm, complete 2-3 paragraph explanation in plain English with Indian rupee grouping (e.g. Rs 50,925, Rs 1,02,000, Rs 14.9 lakh)."
         )
         prompt = (
-            f"{MEMO_SYSTEM_PROMPT}\n\n"
-            f"PRIMARY SELECTED OWNER LANGUAGE: {lang_label} (code: {lang}).\n"
-            f"{lang_rule}\n"
-            "Never mention internal code files (like risk_engine.py) or the words Python/deterministic in `officer_memo` or `owner_explanation`.\n\n"
+            "You are writing underwriting communications for EasyLoan AI (India MSME lending).\n"
+            "STRICT RULES:\n"
+            "1. Use ONLY numbers, scores, statuses, source_page citations, and loan terms present in the JSON. NEVER invent, recalculate, or alter any score, mismatch percentage, EMI, tenure, or loan amount.\n"
+            "2. If `held` is true (or `loan_recommendation` is null), state clearly that the file is on HOLD for verification (a reconciliation flag, NOT proof of fraud) and DO NOT recommend any loan amount or tenure.\n"
+            "3. `officer_memo`: A concise one-page structured credit memo for a loan officer covering Executive Summary, Factor-by-Factor Assessment (citing every `source_page`), Key Flags / Conditions, and Next Steps, using Indian rupee grouping (e.g. Rs 50,925, Rs 1,02,000, Rs 14.9 lakh). Never mention internal code files (like risk_engine.py) or the words Python/deterministic.\n"
+            f"4. {lang_rule}\n"
+            "5. Return strictly valid JSON matching the schema with keys `officer_memo` and `owner_explanation`.\n\n"
             "VERIFIED SCORE OUTPUT (SINGLE SOURCE OF TRUTH):\n"
             f"{json.dumps(engine_output, ensure_ascii=False, indent=2)}"
         )
@@ -771,7 +775,6 @@ def generate_credit_memo(
             response_mime_type="application/json",
             response_schema=dynamic_schema,
             temperature=0.2,
-            max_output_tokens=1600,
         )
 
         response = client.models.generate_content(
@@ -788,6 +791,11 @@ def generate_credit_memo(
         valid_officer = len(officer_memo) >= 200
         valid_owner = len(owner_exp) >= 120 and (lang == "en" or non_ascii_count >= 15)
 
+        if not valid_officer or not valid_owner:
+            logging.warning(
+                "Live Gemini memo validation fallback (lang=%s, officer_len=%d, owner_len=%d, non_ascii=%d)",
+                lang, len(officer_memo), len(owner_exp), non_ascii_count,
+            )
         if not valid_officer:
             officer_memo = fallback["officer_memo"]
         if not valid_owner:
@@ -803,7 +811,8 @@ def generate_credit_memo(
             "owner_explanation": owner_exp,
             "owner_explanations": exps,
         }
-    except Exception:  # pragma: no cover - live API timeout/error fallback
+    except Exception as exc:  # pragma: no cover - live API timeout/error fallback
+        logging.warning("Live Gemini memo fallback (%s): %s", type(exc).__name__, str(exc)[:180])
         result = dict(fallback)
 
     # Cache only live successes (or fallback when no API key is set) so transient errors never poison cache

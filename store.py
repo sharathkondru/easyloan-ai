@@ -277,7 +277,7 @@ def _dedup_live_apps_for_display(apps: List[Dict[str, Any]]) -> List[Dict[str, A
     order: List[str] = []
     for a in apps:
         em = str(a.get("owner_email") or "").strip().lower()
-        is_demo_row = bool(a.get("is_synthetic", False)) or em.endswith("@demo.easyloan.ai")
+        is_demo_row = bool(a.get("is_synthetic", False)) or em.endswith("@demo.easyloan.ai") or em.startswith("demo.")
         if not is_demo_row:
             real_rows.append(a)
             continue
