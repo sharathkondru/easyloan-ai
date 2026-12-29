@@ -739,6 +739,39 @@ if (missing.length) process.exit(1);
         self.assertEqual(parsed["checked"], 18)
         self.assertEqual(parsed["missing"], [])
 
+    def test_phase11_43_smooth_bar_chart_transitions_and_tooltips(self) -> None:
+        js = self.client.get("/static/app.js").text
+        for token in (
+            "adminVolumeChartSlot",
+            "mgrVolumeChartSlot",
+            "switchAdminPeriod",
+            "switchManagerPeriod",
+            "adminPeriodCache",
+            "mgrPeriodCache",
+            "periodSeq",
+            "bars-animate",
+        ):
+            self.assertIn(token, js)
+        p6 = self.client.get("/static/phase6_ui.js").text
+        p7 = self.client.get("/static/phase7_ui.js").text
+        self.assertIn("gb-tooltip", p6)
+        self.assertIn("gb-tooltip", p7)
+        css = self.client.get("/static/styles.css").text
+        for token in (
+            ".chart-swap-slot.is-updating",
+            ".no-replay .chart-swap-slot.bars-animate .gb-bar",
+            "@keyframes gbBarRise",
+            ".gb-col:hover .gb-tooltip",
+        ):
+            self.assertIn(token, css)
+
+        atok = self._login("admin@demo.easyloan.ai")
+        self.assertEqual(len(self.client.get("/api/admin/overview?period=6m", headers=atok).json()["monthly_stacked"]), 6)
+        self.assertEqual(len(self.client.get("/api/admin/overview?period=ytd", headers=atok).json()["monthly_stacked"]), 12)
+        mtok = self._login("manager@demo.easyloan.ai")
+        self.assertEqual(len(self.client.get("/api/manager/analytics?period=6m", headers=mtok).json()["monthly_series"]), 6)
+        self.assertEqual(len(self.client.get("/api/manager/analytics?period=ytd", headers=mtok).json()["monthly_series"]), 12)
+
 
 if __name__ == "__main__":
     unittest.main()

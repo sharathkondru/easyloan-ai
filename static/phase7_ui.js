@@ -38,13 +38,14 @@
     const cols = series.map((m, idx) => {
       const hA = Math.max(6, Math.round((Number(m[keyA] || 0) / maxV) * 100));
       const hB = Math.max(6, Math.round((Number(m[keyB] || 0) / maxV) * 100));
-      const d = idx * 35;
+      const d = idx * 26;
       const tip = `${m.month}: ${lblA} ${fmtVal ? fmtVal(m[keyA]) : m[keyA]} · ${lblB} ${fmtVal ? fmtVal(m[keyB]) : m[keyB]}`;
       return `
         <div class="gb-col" title="${esc(tip)}">
+          <div class="gb-tooltip" role="tooltip"><strong>${esc(m.month)}</strong><span>${esc(lblA)} ${esc(fmtVal ? fmtVal(m[keyA]) : Number(m[keyA] || 0).toLocaleString('en-IN'))} · ${esc(lblB)} ${esc(fmtVal ? fmtVal(m[keyB]) : Number(m[keyB] || 0).toLocaleString('en-IN'))}</span></div>
           <div class="gb-pair" style="gap:5px;">
             <div class="gb-bar" style="width:12px;height:${hA}%;background:${colorA};border-radius:6px 6px 2px 2px;animation-delay:${d}ms;"></div>
-            <div class="gb-bar" style="width:12px;height:${hB}%;background:${colorB};border-radius:6px 6px 2px 2px;animation-delay:${d + 25}ms;"></div>
+            <div class="gb-bar" style="width:12px;height:${hB}%;background:${colorB};border-radius:6px 6px 2px 2px;animation-delay:${d + 22}ms;"></div>
           </div>
           <span class="stacked-lbl">${esc(m.month)}</span>
         </div>`;

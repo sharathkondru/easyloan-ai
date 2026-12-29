@@ -132,13 +132,14 @@
       const hA = Math.max(6, Math.round(((m.approved || 0) / maxVal) * 100));
       const hC = Math.max(6, Math.round(((m.conditional || 0) / maxVal) * 100));
       const hH = Math.max(4, Math.round(((m.held || 0) / maxVal) * 100));
-      const d = idx * 35;
+      const d = idx * 26;
       return `
         <div class="gb-col" title="${esc(m.month)}: ${m.approved || 0} Approved · ${m.conditional || 0} Conditional · ${m.held || 0} Held">
+          <div class="gb-tooltip" role="tooltip"><strong>${esc(m.month)}</strong><span>App ${(m.approved || 0).toLocaleString('en-IN')} · Cond ${(m.conditional || 0).toLocaleString('en-IN')} · Held ${(m.held || 0).toLocaleString('en-IN')}</span></div>
           <div class="gb-pair">
             <div class="gb-bar emerald" style="height:${hA}%;animation-delay:${d}ms;"></div>
-            <div class="gb-bar amber" style="height:${hC}%;animation-delay:${d + 20}ms;"></div>
-            <div class="gb-bar coral" style="height:${hH}%;animation-delay:${d + 40}ms;"></div>
+            <div class="gb-bar amber" style="height:${hC}%;animation-delay:${d + 18}ms;"></div>
+            <div class="gb-bar coral" style="height:${hH}%;animation-delay:${d + 36}ms;"></div>
           </div>
           <span class="stacked-lbl">${esc(m.month)}</span>
         </div>`;

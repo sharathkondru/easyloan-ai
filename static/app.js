@@ -13,6 +13,9 @@
     analytics: null,
     adminOverview: null,
     adminPeriod: '6m',
+    adminPeriodCache: {},
+    mgrPeriodCache: {},
+    periodSeq: 0,
     adminOwners: [],
     adminPeopleSearch: '',
     adminPeopleFilter: 'ALL',
@@ -428,6 +431,8 @@
     state.mgrQueueCursor = null;
     state.adminOverview = null;
     state.mgrAnalyticsV7 = null;
+    state.adminPeriodCache = {};
+    state.mgrPeriodCache = {};
     state.token = token;
     state.user = user;
     state.ownerApps = [];
@@ -1090,7 +1095,7 @@
                 <button type="button" class="${state.adminPeriod === 'ytd' ? 'active' : ''}" data-admin-period="ytd">YTD (12m)</button>
               </div>
             </div>
-            ${P6.groupedMonthlyBarsHTML(ov.monthly_stacked || [])}
+            <div id="adminVolumeChartSlot" class="chart-swap-slot">${P6.groupedMonthlyBarsHTML(ov.monthly_stacked || [])}</div>
           </div>
         </div>
       </div>
@@ -1535,7 +1540,7 @@
               <div><h2 class="card-title">${ELIcon('bar-chart-3', 17)}Monthly Inflow vs Outflow (6 Months)</h2><p class="card-sub">Verified cashflow trend anchored on extracted bank &amp; UPI totals</p></div>
               <span class="chip chip-green">6m Trend</span>
             </div>
-            ${ownerBars}
+            <div id="ownerCashflowChartSlot" class="chart-swap-slot">${ownerBars}</div>
           </div>
         </div>
       </div>
@@ -1903,7 +1908,7 @@
                 <button type="button" class="${state.mgrPeriod === 'ytd' ? 'active' : ''}" data-mgr-period="ytd">YTD (12m)</button>
               </div>
             </div>
-            ${P7.dualGroupedBarsHTML(m.monthly_series || [], 'received', 'Received', '#006C9C', 'approved', 'Approved', '#00A76F')}
+            <div id="mgrVolumeChartSlot" class="chart-swap-slot">${P7.dualGroupedBarsHTML(m.monthly_series || [], 'received', 'Received', '#006C9C', 'approved', 'Approved', '#00A76F')}</div>
           </div>
         </div>
       </div>
@@ -2421,14 +2426,15 @@
     document.querySelectorAll('[data-qpage]').forEach((el) => { el.onclick = () => { state.queuePage = Number(el.dataset.qpage); render(); }; });
     document.querySelectorAll('[data-admin-period]').forEach((el) => {
       el.onclick = () => {
-        if (state.adminPeriod === el.dataset.adminPeriod) return;
-        state.adminPeriod = el.dataset.adminPeriod;
+        const period = el.dataset.adminPeriod;
+        if (state.adminPeriod === period) return;
+        state.adminPeriod = period;
         const grp = el.closest('.segmented');
         if (grp) {
           grp.querySelectorAll('button').forEach((x) => x.classList.toggle('active', x === el));
           syncSegmentedThumb(grp, true);
         }
-        setTimeout(() => loadAdminData(), 210);
+        switchAdminPeriod(period);
       };
     });
     document.querySelectorAll('[data-ap-filter]').forEach((el) => { el.onclick = () => { state.adminPeopleFilter = el.dataset.apFilter; state.adminPeoplePage = 1; render(); }; });
@@ -2846,15 +2852,16 @@
 
     // Phase 7 Manager Analytics period toggle + instant auto-filtered 1L queue handlers (no Filter button!)
     document.querySelectorAll('[data-mgr-period]').forEach((b) => {
-      b.onclick = async () => {
-        if (state.mgrPeriod === b.dataset.mgrPeriod) return;
-        state.mgrPeriod = b.dataset.mgrPeriod;
+      b.onclick = () => {
+        const period = b.dataset.mgrPeriod;
+        if (state.mgrPeriod === period) return;
+        state.mgrPeriod = period;
         const grp = b.closest('.segmented');
         if (grp) {
           grp.querySelectorAll('button').forEach((x) => x.classList.toggle('active', x === b));
           syncSegmentedThumb(grp, true);
         }
-        setTimeout(() => loadManagerData(), 210);
+        switchManagerPeriod(period);
       };
     });
     const mqSearch = document.getElementById('mqSearchInp');
@@ -3897,7 +3904,10 @@
     ]);
     state.lastLatencyMs = Math.round(performance.now() - t0);
     if (anR.ok) state.analytics = await anR.json();
-    if (v7R.ok) state.mgrAnalyticsV7 = await v7R.json();
+    if (v7R.ok) {
+      state.mgrAnalyticsV7 = await v7R.json();
+      state.mgrPeriodCache[state.mgrPeriod || '6m'] = state.mgrAnalyticsV7;
+    }
     if (decR.ok) state.decisions = (await decR.json()).decisions || [];
     await loadManagerQueue();
   }
@@ -4046,13 +4056,72 @@
       fetch('/api/analytics', { headers: authHeaders() }),
     ]);
     state.lastLatencyMs = Math.round(performance.now() - t0);
-    if (ovR.ok) state.adminOverview = await ovR.json();
+    if (ovR.ok) {
+      state.adminOverview = await ovR.json();
+      state.adminPeriodCache[state.adminPeriod || '6m'] = state.adminOverview;
+    }
     if (decR.ok) state.decisions = (await decR.json()).decisions || [];
     if (anR.ok) state.analytics = await anR.json();
     if (state.subTab === 'applications' && !state.adminAppsData) await loadAdminApplications();
     if (state.subTab === 'owners' && !state.adminOwnersData) await loadAdminOwners();
     if (state.subTab === 'managers' && !state.adminMgrsData) await loadAdminManagers();
     renderMountedOrFull();
+  }
+
+  async function switchAdminPeriod(period) {
+    const seq = ++state.periodSeq;
+    const slot = document.getElementById('adminVolumeChartSlot');
+    if (!slot) { await loadAdminData(); return; }
+    slot.classList.remove('bars-animate');
+    slot.classList.add('is-updating');
+    const cached = state.adminPeriodCache[period];
+    const waitBeat = new Promise((res) => setTimeout(res, 140));
+    const fetchData = cached
+      ? Promise.resolve(cached)
+      : fetch(`/api/admin/overview?period=${encodeURIComponent(period)}`, { headers: authHeaders() })
+          .then((r) => (r.ok ? r.json() : null))
+          .catch(() => null);
+    const [ov] = await Promise.all([fetchData, waitBeat]);
+    if (seq !== state.periodSeq) return;
+    if (ov) {
+      state.adminOverview = ov;
+      state.adminPeriodCache[period] = ov;
+      const P6 = window.ELPhase6;
+      if (P6 && P6.groupedMonthlyBarsHTML) {
+        slot.innerHTML = P6.groupedMonthlyBarsHTML(ov.monthly_stacked || []);
+      }
+    }
+    slot.classList.remove('is-updating');
+    void slot.offsetWidth;
+    slot.classList.add('bars-animate');
+  }
+
+  async function switchManagerPeriod(period) {
+    const seq = ++state.periodSeq;
+    const slot = document.getElementById('mgrVolumeChartSlot');
+    if (!slot) { await loadManagerData(); return; }
+    slot.classList.remove('bars-animate');
+    slot.classList.add('is-updating');
+    const cached = state.mgrPeriodCache[period];
+    const waitBeat = new Promise((res) => setTimeout(res, 140));
+    const fetchData = cached
+      ? Promise.resolve(cached)
+      : fetch(`/api/manager/analytics?period=${encodeURIComponent(period)}`, { headers: authHeaders() })
+          .then((r) => (r.ok ? r.json() : null))
+          .catch(() => null);
+    const [m] = await Promise.all([fetchData, waitBeat]);
+    if (seq !== state.periodSeq) return;
+    if (m) {
+      state.mgrAnalyticsV7 = m;
+      state.mgrPeriodCache[period] = m;
+      const P7 = window.ELPhase7;
+      if (P7 && P7.dualGroupedBarsHTML) {
+        slot.innerHTML = P7.dualGroupedBarsHTML(m.monthly_series || [], 'received', 'Received', '#006C9C', 'approved', 'Approved', '#00A76F');
+      }
+    }
+    slot.classList.remove('is-updating');
+    void slot.offsetWidth;
+    slot.classList.add('bars-animate');
   }
 
   async function loadDecisions() {
