@@ -330,9 +330,9 @@ def login_demo(role: str, app_store: ApplicationStore) -> Dict[str, Any]:
 
     seed_verification_accounts(app_store)
     if norm_role == "business_owner":
-        uid, email, display_name = "demo-owner", "owner@demo.easyloan.ai", "Lakshmi Narayana Rao"
+        uid, email, display_name = "demo-owner", "demo.owner@easyloan.ai", "Lakshmi Narayana Rao"
     elif norm_role == "bank_manager":
-        uid, email, display_name = "demo-manager", "manager@demo.easyloan.ai", "Anitha Reddy"
+        uid, email, display_name = "demo-manager", "demo.manager@easyloan.ai", "Anitha Reddy"
     else:
         uid, email, display_name = "seeded-admin", "admin@demo.easyloan.ai", "Vikramaditya Sharma"
 
@@ -350,7 +350,7 @@ def login_demo(role: str, app_store: ApplicationStore) -> Dict[str, Any]:
     user["role"] = norm_role
     if user.get("display_name") in {"Demo Business Owner", "Demo Bank Manager", ""}:
         user["display_name"] = display_name
-    if user.get("email") in {"demo.owner@easyloan.ai", "demo.manager@easyloan.ai", ""}:
+    if uid in {"demo-owner", "demo-manager"}:
         user["email"] = email
     user["last_login_at"] = now
     app_store.upsert_user(user)
@@ -369,7 +369,15 @@ def login_with_identifier(identifier: str, password: str, app_store: Application
     if not password:
         raise ValueError("Enter your password.")
 
-    user = app_store.get_user_by_email(clean) or app_store.get_user_by_mobile(clean)
+    # Prefer canonical seeded/passworded accounts so demo-* docs can never shadow email logins
+    seeded_map = {
+        "owner@demo.easyloan.ai": "seeded-owner",
+        "manager@demo.easyloan.ai": "seeded-manager",
+        "admin@demo.easyloan.ai": "seeded-admin",
+    }
+    user = app_store.get_user(seeded_map[clean]) if clean in seeded_map else None
+    if not user:
+        user = app_store.get_user_by_email(clean) or app_store.get_user_by_mobile(clean)
     if not user:
         raise ValueError("No account found for that email or mobile number.")
     if not _verify_password(password, user.get("password_hash", "")):
