@@ -4,12 +4,20 @@
  * Plain language only — zero technical jargon, smooth window.scrollTo, prefers-reduced-motion safe.
  */
 (function () {
-  const STORAGE_PREFIX = 'easyloan_tour_v2_done::';
+  const STORAGE_PREFIX = 'easyloan_tour_v3_done::';
+
+  const ROLE_ORDER = ['owner', 'manager', 'admin'];
+
+  const CHAPTER_META = {
+    owner: { num: 1, short: 'Business', label: 'Business Applicant' },
+    manager: { num: 2, short: 'Bank Manager', label: 'Bank Manager' },
+    admin: { num: 3, short: 'Admin', label: 'Admin' },
+  };
 
   const ROLE_BADGE = {
-    owner: 'Business Applicant Guide',
-    manager: 'Bank Manager Guide',
-    admin: 'Admin Guide',
+    owner: 'Part 1/3 · Business Applicant',
+    manager: 'Part 2/3 · Bank Manager',
+    admin: 'Part 3/3 · Admin',
   };
 
   const ROLE_STEPS = {
@@ -17,17 +25,17 @@
       {
         subTab: 'overview',
         section: 'Overview · Welcome',
-        title: 'Welcome to EasyLoan AI',
+        title: 'Welcome to the Complete 3-User Product Tour',
         icon: 'sparkles',
         target: null,
-        desc: 'This complete guided walkthrough takes you through every tab of your Business Applicant workspace so you know exactly how to upload records, read your score, verify documents, and submit a fair loan request.',
+        desc: 'This full walkthrough takes you seamlessly through ALL 3 portals — 1. Business Applicant → 2. Bank Manager → 3. Admin — and automatically restores your own signed-in account when finished.',
         bullets: [
-          'Upload your 6-month bank statement, GST summary, and UPI export in one step.',
-          'Preview 5 realistic sample businesses (including a GST–bank HOLD example) anytime.',
-          'Understand every number with ? calculation hints and 13 Indian language summaries.',
-          'Track submitted bank files, check your 7-document checklist, and replay this guide anytime.',
+          'Part 1 — Business Applicant (14 steps): upload, score, ? hints, charts, EMI simulator, docs & samples.',
+          'Part 2 — Bank Manager (11 steps): analytics, queue filters, inspection drawer, A4 PDF & audit log.',
+          'Part 3 — Admin (12 steps): 1L applications, directories, governance audit & 13 heritage languages.',
+          'Jump to any user role anytime using the 3-role chapter bar above.',
         ],
-        tip: 'Use Next / Back, click any progress dot, or use your keyboard Arrow keys. Press Escape anytime to pause and explore on your own.',
+        tip: 'Your original account is safely remembered and automatically restored whenever you finish, skip, or close the tour.',
       },
       {
         subTab: 'overview',
@@ -215,7 +223,7 @@
           'Check desk hours and last-4 privacy protections in the assistance panel.',
           'Click Start Product Tour here (or Tour in the top bar) to replay this full guide.',
         ],
-        tip: 'Click Finish Tour below to return neatly to your Overview screen and start exploring.',
+        tip: 'Next up: click Continue to Bank Manager → to tour Part 2 (the full Bank Manager credit desk)!',
       },
     ],
 
@@ -378,7 +386,7 @@
           'Click Notifications in the top bar for live GST–bank verification alert summaries.',
           'Click Start Product Tour here (or Tour in the top bar) to replay this full guide.',
         ],
-        tip: 'Click Finish Tour below to return neatly to your Branch Analytics dashboard.',
+        tip: 'Next up: click Continue to Admin → to tour Part 3 (Platform Oversight across 1L applications)!',
       },
     ],
 
@@ -551,7 +559,7 @@
           'Global ⌘K search finds applications, owners, and banks from any tab.',
           'Click the Tour pill in the top bar anytime to replay this complete 12-step guide.',
         ],
-        tip: 'Click Finish Tour below to return smoothly to Platform Analytics.',
+        tip: 'Click Finish Full Tour below to complete all 3 portals and return cleanly to your own signed-in account.',
       },
     ],
   };
@@ -565,7 +573,7 @@
     steps: [],
     index: 0,
     stepSeq: 0,
-    initialSubTab: null,
+    sessionSnapshot: null,
     pendingTimer: null,
     rafId: null,
     layerEl: null,
@@ -593,30 +601,30 @@
     }
   }
 
-  function storageKey(roleKey, user) {
+  function storageKey(user) {
     const id = (user && (user.uid || user.email)) || 'guest';
-    return `${STORAGE_PREFIX}${roleKey || 'owner'}::${String(id).toLowerCase()}`;
+    return `${STORAGE_PREFIX}all::${String(id).toLowerCase()}`;
   }
 
-  function hasCompleted(roleKey, user) {
+  function hasCompleted(_roleKey, user) {
     try {
-      return window.localStorage.getItem(storageKey(roleKey, user)) === '1';
+      return window.localStorage.getItem(storageKey(user)) === '1';
     } catch (_) {
       return false;
     }
   }
 
-  function markCompleted(roleKey, user) {
+  function markCompleted(_roleKey, user) {
     try {
-      window.localStorage.setItem(storageKey(roleKey, user), '1');
+      window.localStorage.setItem(storageKey(user), '1');
     } catch (_) {
       /* ignore private mode errors */
     }
   }
 
-  function reset(roleKey, user) {
+  function reset(_roleKey, user) {
     try {
-      if (roleKey) window.localStorage.removeItem(storageKey(roleKey, user));
+      if (user) window.localStorage.removeItem(storageKey(user));
       else {
         const keys = [];
         for (let i = 0; i < window.localStorage.length; i++) {
@@ -652,10 +660,19 @@
     return null;
   }
 
-  function resolveSteps(roleKey) {
-    const raw = ROLE_STEPS[roleKey] || ROLE_STEPS.owner;
-    // Keep all multi-tab steps; skipIfMissing is checked after the step's tab mounts
-    return raw.slice();
+  function buildUnifiedPlaylist() {
+    return ROLE_ORDER.flatMap((role) =>
+      (ROLE_STEPS[role] || []).map((s, idx, arr) => ({
+        ...s,
+        role,
+        roleIndex: idx,
+        roleTotal: arr.length,
+      }))
+    );
+  }
+
+  function firstIndexForRole(role) {
+    return state.steps.findIndex((s) => s.role === role);
   }
 
   function ensureLayer() {
@@ -677,7 +694,7 @@
     state.cardEl = layer.querySelector('#tourCard');
 
     layer.addEventListener('click', (ev) => {
-      if (ev.target === layer || ev.target === state.dimFullEl) close(true, false);
+      if (ev.target === layer || ev.target === state.dimFullEl) close(true, true);
     });
     return layer;
   }
@@ -767,14 +784,25 @@
     });
   }
 
-  function paintCard(step) {
+  function paintCard(step, switchingLabel) {
     const total = state.steps.length;
     const isFirst = state.index === 0;
     const isLast = state.index === total - 1;
+    const nextStep = !isLast ? state.steps[state.index + 1] : null;
     const pct = Math.round(((state.index + 1) / total) * 100);
+    const activeRole = step.role || state.roleKey || 'owner';
+    const curOrderIdx = ROLE_ORDER.indexOf(activeRole);
+    const chMeta = CHAPTER_META[activeRole] || CHAPTER_META.owner;
     const iconHTML = window.ELIcon ? window.ELIcon(step.icon || 'compass', 18) : '';
     const closeHTML = window.ELIcon ? window.ELIcon('x', 16) : '&times;';
-    const badge = ROLE_BADGE[state.roleKey] || 'Guided Tour';
+    const badge = ROLE_BADGE[activeRole] || 'Guided Tour';
+
+    const chaptersHTML = ROLE_ORDER.map((r, rIdx) => {
+      const m = CHAPTER_META[r];
+      const cls = r === activeRole ? 'active' : (rIdx < curOrderIdx ? 'done' : '');
+      const prefix = rIdx < curOrderIdx ? '✓ ' : `${m.num}. `;
+      return `<button type="button" class="tour-ch-btn ${cls}" data-tour-chapter="${r}" aria-label="Jump to ${esc(m.label)} tour">${prefix}${esc(m.short)}</button>`;
+    }).join('');
 
     const bulletsHTML = (step.bullets && step.bullets.length)
       ? `<ul class="tour-bullets">${step.bullets.map((b) => `<li>${esc(b)}</li>`).join('')}</ul>`
@@ -790,22 +818,37 @@
         <span>${esc(tipText)}</span>
       </div>` : '';
 
-    const dotsHTML = state.steps.map((_, i) => `
-      <button type="button" class="tour-dot ${i === state.index ? 'active' : ''}" data-tour-dot="${i}" aria-label="Go to step ${i + 1} of ${total}"></button>`
-    ).join('');
+    const chapterStart = firstIndexForRole(activeRole);
+    const chapterCount = step.roleTotal || 1;
+    const dotsHTML = Array.from({ length: chapterCount }, (_, i) => {
+      const gIdx = chapterStart + i;
+      return `<button type="button" class="tour-dot ${gIdx === state.index ? 'active' : ''}" data-tour-dot="${gIdx}" aria-label="Go to ${esc(chMeta.label)} step ${i + 1} of ${chapterCount}"></button>`;
+    }).join('');
+
+    const nextLabel = isLast
+      ? 'Finish Full Tour'
+      : (nextStep && nextStep.role !== activeRole
+          ? `Continue to ${CHAPTER_META[nextStep.role].label} →`
+          : 'Next');
+
+    const switchHTML = switchingLabel
+      ? `<div class="tour-switching-pill">${esc(switchingLabel)}</div>`
+      : '';
 
     state.cardEl.innerHTML = `
       <div class="tour-progress-track" aria-hidden="true">
         <div class="tour-progress-fill" style="width:${pct}%"></div>
       </div>
       <div class="tour-card-inner">
+        <div class="tour-chapters" role="tablist" aria-label="User portal tour chapters">${chaptersHTML}</div>
         <div class="tour-card-top">
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <span class="tour-step-pill">Step ${state.index + 1} of ${total}</span>
-            <span class="tour-role-chip">${esc(badge)}</span>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <span class="tour-step-pill">${badge} · ${(step.roleIndex || 0) + 1}/${chapterCount}</span>
+            <span class="tour-role-chip">${state.index + 1} / ${total} total</span>
           </div>
           <button type="button" class="tour-close-btn" id="tourCloseBtn" aria-label="Close product tour">${closeHTML}</button>
         </div>
+        ${switchHTML}
         ${step.section ? `<div class="tour-section-lbl">${esc(step.section)}</div>` : ''}
         <div class="tour-body">
           <div class="tour-head">
@@ -816,18 +859,18 @@
           ${bulletsHTML}
           ${hintTipHTML}
         </div>
-        <div class="tour-dots" role="tablist" aria-label="Tour progress">${dotsHTML}</div>
+        <div class="tour-dots" role="tablist" aria-label="Chapter progress">${dotsHTML}</div>
         <div class="tour-foot">
           <button type="button" class="btn btn-ghost btn-sm" id="tourSkipBtn">Skip tour</button>
           <div style="display:flex;gap:8px;">
             ${isFirst ? '' : '<button type="button" class="btn btn-outline btn-sm" id="tourPrevBtn">Back</button>'}
-            <button type="button" class="btn btn-accent btn-sm" id="tourNextBtn">${isLast ? 'Finish Tour' : 'Next'}</button>
+            <button type="button" class="btn btn-accent btn-sm" id="tourNextBtn">${esc(nextLabel)}</button>
           </div>
         </div>
       </div>`;
 
-    state.cardEl.querySelector('#tourCloseBtn').onclick = () => close(true, false);
-    state.cardEl.querySelector('#tourSkipBtn').onclick = () => close(true, false);
+    state.cardEl.querySelector('#tourCloseBtn').onclick = () => close(true, true);
+    state.cardEl.querySelector('#tourSkipBtn').onclick = () => close(true, true);
     const prevBtn = state.cardEl.querySelector('#tourPrevBtn');
     if (prevBtn) prevBtn.onclick = () => goTo(state.index - 1);
     const nextBtn = state.cardEl.querySelector('#tourNextBtn');
@@ -840,22 +883,38 @@
     state.cardEl.querySelectorAll('[data-tour-dot]').forEach((dot) => {
       dot.onclick = () => goTo(Number(dot.dataset.tourDot || 0));
     });
+    state.cardEl.querySelectorAll('[data-tour-chapter]').forEach((btn) => {
+      btn.onclick = () => {
+        const targetIdx = firstIndexForRole(btn.dataset.tourChapter);
+        if (targetIdx >= 0) goTo(targetIdx);
+      };
+    });
   }
 
   async function renderStep(seq, direction) {
     const step = state.steps[state.index];
     if (!step || !state.cardEl) return;
 
-    // Auto-navigate to the step's tab via the registered app bridge if needed
-    if (step.subTab && bridge && bridge.getSubTab && bridge.goSubTab && bridge.getSubTab() !== step.subTab) {
-      paintCard(step);
+    const targetRole = step.role || state.roleKey || 'owner';
+    state.roleKey = targetRole;
+    const currentRoute = bridge && bridge.getRoute ? bridge.getRoute() : targetRole;
+    const currentTab = bridge && bridge.getSubTab ? bridge.getSubTab() : step.subTab;
+    const needsRoleSwitch = currentRoute !== targetRole;
+    const needsTabSwitch = !needsRoleSwitch && step.subTab && currentTab !== step.subTab;
+    const needsOwnerDemoSample = targetRole === 'owner' && step.subTab === 'overview' && !document.querySelector('.pastel-kpi-4') && step.title.includes('KPI');
+
+    if (bridge && bridge.ensureRoleAndTab && (needsRoleSwitch || needsTabSwitch || needsOwnerDemoSample)) {
+      const label = needsRoleSwitch
+        ? `Opening ${(CHAPTER_META[targetRole] || CHAPTER_META.owner).label} workspace…`
+        : '';
+      paintCard(step, label);
       state.cardEl.classList.add('is-switching');
       try {
-        await bridge.goSubTab(step.subTab);
+        await bridge.ensureRoleAndTab(targetRole, step.subTab);
       } catch (_) {
         /* keep tour resilient even if data load is slow */
       }
-      await new Promise((res) => setTimeout(res, reducedMotion() ? 20 : 120));
+      await new Promise((res) => setTimeout(res, reducedMotion() ? 20 : (needsRoleSwitch ? 160 : 110)));
       if (!state.open || seq !== state.stepSeq) return;
       await new Promise((res) => requestAnimationFrame(res));
       if (!state.open || seq !== state.stepSeq) return;
@@ -872,7 +931,7 @@
       }
     }
 
-    paintCard(step);
+    paintCard(step, '');
     state.lastTarget = target;
     if (target) {
       scrollTargetIntoComfortableView(target);
@@ -902,7 +961,7 @@
         if (!state.open) return;
         if (ev.key === 'Escape') {
           ev.preventDefault();
-          close(true, false);
+          close(true, true);
         } else if (ev.key === 'ArrowRight') {
           ev.preventDefault();
           if (state.index < state.steps.length - 1) goTo(state.index + 1);
@@ -942,19 +1001,18 @@
       clearTimeout(state.pendingTimer);
       state.pendingTimer = null;
     }
-    const normalizedRole = ROLE_STEPS[roleKey] ? roleKey : 'owner';
-    if (!options.force && hasCompleted(normalizedRole, user)) return false;
+    if (!options.force && hasCompleted(roleKey, user)) return false;
     if (!document.querySelector('.app-shell')) return false;
 
-    const steps = resolveSteps(normalizedRole);
+    const steps = buildUnifiedPlaylist();
     if (!steps.length) return false;
 
-    state.roleKey = normalizedRole;
+    state.sessionSnapshot = bridge && bridge.snapshotSession ? bridge.snapshotSession() : null;
+    state.roleKey = 'owner';
     state.user = user || null;
     state.steps = steps;
     state.index = 0;
     state.stepSeq += 1;
-    state.initialSubTab = (bridge && bridge.getSubTab && bridge.getSubTab()) || (normalizedRole === 'owner' ? 'overview' : 'analytics');
     state.open = true;
 
     const layer = ensureLayer();
@@ -964,7 +1022,7 @@
     return true;
   }
 
-  function close(markDone, returnHome) {
+  function close(markDone, restoreOriginal) {
     state.stepSeq += 1;
     if (state.pendingTimer) {
       clearTimeout(state.pendingTimer);
@@ -974,10 +1032,12 @@
       cancelAnimationFrame(state.rafId);
       state.rafId = null;
     }
-    const homeTab = state.initialSubTab || (state.roleKey === 'owner' ? 'overview' : 'analytics');
+    const snap = state.sessionSnapshot;
+    const shouldRestore = restoreOriginal !== false;
     if (markDone) markCompleted(state.roleKey, state.user);
     state.open = false;
     state.lastTarget = null;
+    state.sessionSnapshot = null;
     unbindGlobalListeners();
     if (state.layerEl) {
       state.layerEl.classList.remove('open');
@@ -990,8 +1050,8 @@
         if (ref && ref.parentNode) ref.parentNode.removeChild(ref);
       }, reducedMotion() ? 0 : 220);
     }
-    if (returnHome && bridge && bridge.goSubTab && bridge.getSubTab && bridge.getSubTab() !== homeTab) {
-      bridge.goSubTab(homeTab);
+    if (shouldRestore && snap && bridge && bridge.restoreSession) {
+      bridge.restoreSession(snap);
     }
   }
 

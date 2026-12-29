@@ -450,7 +450,7 @@ class TestPhase12DateFiltering(unittest.TestCase):
         for token in (
             "window.ELTour",
             "maybeStartFirstLogin",
-            "easyloan_tour_v2_done::",
+            "easyloan_tour_v3_done::",
             "owner: [",
             "manager: [",
             "admin: [",
@@ -522,6 +522,37 @@ class TestPhase12DateFiltering(unittest.TestCase):
         self.assertIn("bypassDebounce", app_js)
         css = self.client.get("/static/styles.css").text
         for token in (".tour-progress-fill", ".tour-section-lbl", ".tour-bullets", ".tour-body"):
+            self.assertIn(token, css)
+
+    def test_phase11_39_unified_all_users_product_tour(self) -> None:
+        import re
+        tour_js = self.client.get("/static/tour.js").text
+        for token in (
+            "const ROLE_ORDER = ['owner', 'manager', 'admin'];",
+            "buildUnifiedPlaylist",
+            "tour-chapters",
+            "data-tour-chapter",
+            "Continue to ",
+            "Finish Full Tour",
+            "snapshotSession",
+            "ensureRoleAndTab",
+            "restoreSession",
+        ):
+            self.assertIn(token, tour_js)
+        self.assertIn("CHAPTER_META[nextStep.role].label", tour_js)
+        self.assertIn("Continue to Bank Manager →", tour_js)
+        self.assertIn("Continue to Admin →", tour_js)
+        self.assertNotIn("scrollIntoView", tour_js)
+        clean = re.sub(r"/\*[\s\S]*?\*/", "", tour_js)
+        clean = re.sub(r"//[^\n]*", "", clean)
+        jargon = re.findall(r"\b(python|gemini|llm|firestore|deterministic)\b", clean, re.IGNORECASE)
+        self.assertEqual(jargon, [], f"Found tech jargon in tour.js: {jargon}")
+
+        app_js = self.client.get("/static/app.js").text
+        for token in ("snapshotSession", "ensureRoleAndTab", "restoreSession", "opts.fromTour"):
+            self.assertIn(token, app_js)
+        css = self.client.get("/static/styles.css").text
+        for token in (".tour-chapters", ".tour-ch-btn.active", ".tour-ch-btn.done", ".tour-switching-pill"):
             self.assertIn(token, css)
 
 

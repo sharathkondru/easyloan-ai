@@ -2936,8 +2936,8 @@
     const prevRoute = state.route;
     const isMajorRoute = prevRoute !== route;
     clearToasts();
-    if (isMajorRoute && window.ELTour && window.ELTour.isOpen()) {
-      window.ELTour.close(false);
+    if (isMajorRoute && !opts.fromTour && window.ELTour && window.ELTour.isOpen()) {
+      window.ELTour.close(false, false);
     }
     if (!anchor && (isMajorRoute || true)) window.scrollTo(0, 0);
     const useInstant = !!opts.instant || !pushHistory
@@ -2989,7 +2989,7 @@
     } else if (route === 'admin') {
       await loadAdminData();
     }
-    if ((route === 'owner' || route === 'manager' || route === 'admin') && window.ELTour && state.user) {
+    if (!opts.fromTour && (route === 'owner' || route === 'manager' || route === 'admin') && window.ELTour && state.user) {
       window.ELTour.maybeStartFirstLogin(route, state.user);
     }
   }
@@ -4207,12 +4207,78 @@
       window.history.replaceState(null, '', targetHash);
     }
     if (window.ELTour && window.ELTour.registerBridge) {
+      const TOUR_ROLE_EMAIL = {
+        owner: 'owner@demo.easyloan.ai',
+        manager: 'manager@demo.easyloan.ai',
+        admin: 'admin@demo.easyloan.ai',
+      };
       window.ELTour.registerBridge({
         getRoute: () => state.route,
         getSubTab: () => state.subTab,
+        snapshotSession: () => ({
+          token: state.token,
+          user: state.user ? { ...state.user } : null,
+          route: state.route,
+          subTab: state.subTab,
+          activeDemoId: state.activeDemoId,
+        }),
         goSubTab: async (tab) => {
           if (!tab || state.subTab === tab) return;
           await switchSubTab(tab, { bypassDebounce: true });
+        },
+        ensureRoleAndTab: async (targetRole, targetSubTab) => {
+          const sub = targetSubTab || (targetRole === 'owner' ? 'overview' : 'analytics');
+          if (state.route !== targetRole) {
+            const email = TOUR_ROLE_EMAIL[targetRole];
+            if (email) {
+              try {
+                const r = await fetch('/api/auth/login', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ identifier: email, password: 'demo1234' }),
+                });
+                const data = await r.json();
+                if (r.ok && data.token && data.user) {
+                  saveSession(data.token, data.user);
+                  await navigate(targetRole, sub, { fromTour: true, instant: true, pushHistory: false });
+                }
+              } catch (_) {
+                /* keep tour resilient */
+              }
+            }
+          } else if (state.subTab !== sub) {
+            await switchSubTab(sub, { bypassDebounce: true });
+          }
+          if (targetRole === 'owner') {
+            if (!state.currentResult && state.demos.length) {
+              await selectDemo('sri-lakshmi-kirana');
+            }
+            if (sub === 'application' && !state.ownerAppsLoaded) await loadOwnerApps();
+          } else if (targetRole === 'manager') {
+            if (sub === 'queue' && !state.mgrQueueData) await loadManagerQueue();
+            else if (sub === 'decisions' && !state.decisions.length) await loadDecisions();
+            else if ((sub === 'analytics' || sub === 'portfolio') && !state.mgrAnalyticsV7) await loadManagerData();
+          } else if (targetRole === 'admin') {
+            if (sub === 'applications' && !state.adminAppsData) await loadAdminApplications();
+            else if (sub === 'managers' && !state.adminMgrsData) await loadAdminManagers();
+            else if (sub === 'owners' && !state.adminOwnersData) await loadAdminOwners();
+            else if (sub === 'decisions' && !state.decisions.length) await loadDecisions();
+          }
+        },
+        restoreSession: async (snap) => {
+          if (!snap || !snap.token || !snap.user) return;
+          const changedUser = state.token !== snap.token || !state.user || state.user.email !== snap.user.email;
+          const changedRealPreview = !isDemoUser(snap.user) && state.activeDemoId !== snap.activeDemoId;
+          if (changedUser || changedRealPreview) {
+            saveSession(snap.token, snap.user);
+            await navigate(snap.route || routeForRole(snap.user.role), snap.subTab, {
+              fromTour: true,
+              instant: true,
+              pushHistory: false,
+            });
+          } else if (snap.subTab && state.subTab !== snap.subTab) {
+            await switchSubTab(snap.subTab, { bypassDebounce: true });
+          }
         },
       });
     }
