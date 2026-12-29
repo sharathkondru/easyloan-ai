@@ -5131,6 +5131,9 @@ button, a, select, input, summary {
   .auth3-right {
     overflow: hidden;
   }
+  .auth3-fluted-glow {
+    inset: 0 !important;
+  }
 }
 
 @media (max-width: 768px) {
@@ -5220,6 +5223,8 @@ button, a, select, input, summary {
     min-height: 0;
   }
   .topbar-right {
+    width: auto !important;
+    flex: 0 1 auto !important;
     margin-inline-start: auto;
     gap: 6px;
     flex-wrap: nowrap;
