@@ -32,7 +32,7 @@
         bullets: [
           'Part 1 — Business Applicant (14 steps): upload, score, ? hints, charts, EMI simulator, docs & samples.',
           'Part 2 — Bank Manager (11 steps): analytics, queue filters, inspection drawer, A4 PDF & audit log.',
-          'Part 3 — Admin (12 steps): 1L applications, directories, governance audit & 13 heritage languages.',
+          'Part 3 — Admin (12 steps): 1,00,000+ applications, directories, governance audit & 13 heritage languages.',
           'Jump to any user role anytime using the 3-role chapter bar above.',
         ],
         tip: 'Your original account is safely remembered and automatically restored whenever you finish, skip, or close the tour.',
@@ -386,7 +386,7 @@
           'Click Notifications in the top bar for live GST–bank verification alert summaries.',
           'Click Start Product Tour here (or Tour in the top bar) to replay this full guide.',
         ],
-        tip: 'Next up: click Continue to Admin → to tour Part 3 (Platform Oversight across 1L applications)!',
+        tip: 'Next up: click Continue to Admin → to tour Part 3 (Platform Oversight across 1,00,000+ applications)!',
       },
     ],
 
@@ -447,7 +447,7 @@
           'Monthly bars let you switch smoothly between 6m and YTD views.',
           'Click Export CSV to download a live spreadsheet snapshot of applications.',
         ],
-        tip: 'Use Browse 1L Apps next to Export CSV to jump straight into searchable records.',
+        tip: 'Use Browse All Apps next to Export CSV to jump straight into searchable records.',
       },
       {
         subTab: 'applications',
@@ -606,9 +606,12 @@
     return `${STORAGE_PREFIX}all::${String(id).toLowerCase()}`;
   }
 
+  const GLOBAL_DONE_KEY = 'easyloan_tour_v2_done';
+
   function hasCompleted(_roleKey, user) {
     try {
-      return window.localStorage.getItem(storageKey(user)) === '1';
+      return window.localStorage.getItem(GLOBAL_DONE_KEY) === '1'
+        || window.localStorage.getItem(storageKey(user)) === '1';
     } catch (_) {
       return false;
     }
@@ -616,6 +619,7 @@
 
   function markCompleted(_roleKey, user) {
     try {
+      window.localStorage.setItem(GLOBAL_DONE_KEY, '1');
       window.localStorage.setItem(storageKey(user), '1');
     } catch (_) {
       /* ignore private mode errors */
@@ -1107,11 +1111,13 @@
     const steps = buildUnifiedPlaylist();
     if (!steps.length) return false;
 
+    const normalizedRole = ROLE_STEPS[roleKey] ? roleKey : 'owner';
+    const startIdx = firstIndexForRole(normalizedRole);
     state.sessionSnapshot = bridge && bridge.snapshotSession ? bridge.snapshotSession() : null;
-    state.roleKey = 'owner';
+    state.roleKey = normalizedRole;
     state.user = user || null;
     state.steps = steps;
-    state.index = 0;
+    state.index = startIdx >= 0 ? startIdx : 0;
     state.stepSeq += 1;
     state.open = true;
 
@@ -1162,12 +1168,20 @@
     if (!normalizedRole || !user) return;
     if (state.open || hasCompleted(normalizedRole, user)) return;
     if (state.pendingTimer) clearTimeout(state.pendingTimer);
-    state.pendingTimer = setTimeout(() => {
+    let attempts = 0;
+    const tryOpen = () => {
       state.pendingTimer = null;
       if (state.open || hasCompleted(normalizedRole, user)) return;
+      const shellMain = document.getElementById('shellMain');
       if (!document.querySelector('.app-shell')) return;
+      if (shellMain && shellMain.querySelector('.skeleton') && attempts < 4) {
+        attempts += 1;
+        state.pendingTimer = setTimeout(tryOpen, 450);
+        return;
+      }
       start(normalizedRole, user, { force: false });
-    }, 450);
+    };
+    state.pendingTimer = setTimeout(tryOpen, 900);
   }
 
   window.ELTour = {

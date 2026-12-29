@@ -104,9 +104,12 @@ class TestPhase3EndToEndHTTP(unittest.TestCase):
         self.assertEqual(c.get("/static/styles.css").status_code, 200)
         self.assertEqual(c.get("/static/app.js").status_code, 200)
         h = c.get("/health").json()
-        self.assertEqual(h["version"], "3.0.0")
-        self.assertIn("auth", h)
-        self.assertEqual(h["sample_packs_count"], 6)
+        self.assertEqual(h, {"status": "ok"})
+        adm_tok = c.post("/api/auth/login", json={"identifier": "admin@demo.easyloan.ai", "password": "demo1234"}).json()["token"]
+        adm_h = c.get("/api/admin/health", headers={"Authorization": f"Bearer {adm_tok}"}).json()
+        self.assertEqual(adm_h["version"], "3.0.0")
+        self.assertIn("auth", adm_h)
+        self.assertEqual(adm_h["sample_packs_count"], 6)
 
         # Samples list + download
         samples = c.get("/api/samples").json()

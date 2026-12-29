@@ -62,8 +62,17 @@
     return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
   }
 
+  const BIZ_PHOTO_MAP = {
+    'sri lakshmi kirana': 'https://randomuser.me/api/portraits/men/32.jpg',
+    'ananya textiles': 'https://randomuser.me/api/portraits/women/44.jpg',
+    'city mobile accessories': 'https://randomuser.me/api/portraits/men/52.jpg',
+    'ravi traders': 'https://randomuser.me/api/portraits/men/61.jpg',
+    'quickdeals wholesale': 'https://randomuser.me/api/portraits/men/46.jpg',
+    'kaveri agro supplies': 'https://randomuser.me/api/portraits/women/63.jpg',
+  };
+
   const FEMALE_FIRST_NAMES = new Set([
-    'ananya', 'anitha', 'anita', 'sunita', 'kavitha', 'kavita', 'padma', 'priya', 'meena', 'rekha',
+    'lakshmi', 'ananya', 'anitha', 'anita', 'sunita', 'kavitha', 'kavita', 'padma', 'priya', 'meena', 'rekha',
     'geetha', 'geeta', 'sita', 'seeta', 'deepa', 'divya', 'neha', 'pooja', 'puja', 'swathi', 'swati',
     'jyothi', 'jyoti', 'sneha', 'radha', 'usha', 'asha', 'shanti', 'kalyani', 'bhavani', 'madhavi',
     'sarita', 'nirmala', 'sushma', 'vani', 'mala', 'uma', 'rani', 'latha', 'lata', 'shobha', 'archana',
@@ -73,20 +82,23 @@
     'sonal', 'tejaswini', 'harika', 'keerthi', 'sravani', 'yamini', 'varsha', 'sruthi', 'ramya', 'pavani',
     'aruna', 'sudha', 'pushpa', 'kalpana', 'sharda', 'leela', 'tara', 'maya', 'zoya', 'fatima', 'ayesha',
     'sana', 'farha', 'naziya', 'rubina', 'shabana', 'parveen', 'farida', 'nasreen', 'salma', 'meera',
-    'devika', 'nisha', 'reshma', 'bindiya', 'sonali', 'bhavna', 'kajal', 'preeti', 'priti', 'rhea',
+    'devika', 'nisha', 'reshma', 'bindiya', 'sonali', 'bhavna', 'kajal', 'preeti', 'priti', 'rhea', 'nandini',
   ]);
   const MALE_FIRST_NAMES = new Set([
-    'lakshmi', 'ravi', 'imran', 'srinivas', 'vikramaditya', 'vikram', 'arjun', 'rajesh', 'suresh', 'ramesh',
+    'ravi', 'imran', 'srinivas', 'vikramaditya', 'vikram', 'arjun', 'rajesh', 'suresh', 'ramesh',
     'mahesh', 'dinesh', 'ganesh', 'naresh', 'mukesh', 'hitesh', 'ritesh', 'nitin', 'sachin', 'rahul',
     'rohit', 'mohit', 'amit', 'sumit', 'ankit', 'deepak', 'alok', 'ashok', 'vinod', 'manoj', 'anil',
     'sunil', 'sanjay', 'vijay', 'ajay', 'kiran', 'arun', 'varun', 'tarun', 'karthik', 'kartik', 'pranav',
     'venkat', 'prakash', 'mohan', 'gopal', 'krishna', 'rama', 'shiva', 'aditya', 'surya', 'hari', 'raghu',
     'salman', 'irfan', 'farhan', 'rizwan', 'tariq', 'yusuf', 'adil', 'faisal', 'harpreet', 'gurpreet',
     'manpreet', 'jaspreet', 'amardeep', 'balwinder', 'satish', 'girish', 'harish', 'manish', 'kishore',
+    'nikhil', 'harsha', 'santosh', 'gaurav', 'prashant', 'subrata', 'harshad', 'imtiyaz', 'mathew',
   ]);
 
   function guessGender(seed, label) {
-    const first = String(label || '').trim().toLowerCase().split(/\s+/)[0] || '';
+    const full = String(label || '').trim().toLowerCase();
+    if (full.includes('lakshmi narayana') || full.includes('lakshmi rao')) return 'men';
+    const first = full.split(/\s+/)[0] || '';
     if (MALE_FIRST_NAMES.has(first)) return 'men';
     if (FEMALE_FIRST_NAMES.has(first)) return 'women';
     if (first && (first.endsWith('devi') || first.endsWith('wati') || first.endsWith('bai') || first.endsWith('kumari') || first.endsWith('lakshmi'))) return 'women';
@@ -96,6 +108,11 @@
   function resolvePhotoUrl(seed, label = '') {
     const key = String(seed || '').toLowerCase();
     if (PHOTO_MAP[key]) return PHOTO_MAP[key];
+    const lblKey = String(label || '').trim().toLowerCase();
+    if (BIZ_PHOTO_MAP[lblKey]) return BIZ_PHOTO_MAP[lblKey];
+    for (const [bName, url] of Object.entries(BIZ_PHOTO_MAP)) {
+      if (lblKey && lblKey.includes(bName)) return url;
+    }
     const h = hashSeed(key || 'user');
     const gender = guessGender(key, label);
     const idx = (h % 72) + 10;

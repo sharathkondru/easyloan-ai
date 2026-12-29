@@ -214,7 +214,13 @@
 
   /* Consumer-focused Homepage (Zero tech terms!) */
   function renderHomepage(ctx) {
-    const { t, brandMark, langPickerHTML, samples } = ctx;
+    const { t, brandMark, langPickerHTML, samples, publicStats } = ctx;
+    const totalAppsNum = Number((publicStats && publicStats.total_applications) || 100000);
+    const eligAppsNum = Number((publicStats && publicStats.eligible_and_approved) || 66869);
+    const totalAppsTxt = `${totalAppsNum.toLocaleString('en-IN')}${publicStats ? '' : '+'}`;
+    const eligAppsTxt = `${eligAppsNum.toLocaleString('en-IN')}${publicStats ? '' : '+'}`;
+    const banksNum = Number((publicStats && publicStats.partner_banks_count) || 25);
+    const langsNum = Number((publicStats && publicStats.languages_count) || 13);
 
     const banksDup = PARTNER_BANKS.concat(PARTNER_BANKS).map((b) =>
       `<span class="marquee-pill">${ELIcon('landmark', 13)}${esc(b)}</span>`
@@ -252,15 +258,15 @@
         <div class="pub-header-inner">
           ${brandMark()}
           <nav class="pub-nav-links" aria-label="Page sections">
-            <a href="#how-it-works" data-anchor="how-it-works">How It Works</a>
-            <a href="#homePlayground" data-anchor="homePlayground">Live Preview</a>
-            <a href="#samples" data-anchor="samples">Sample Packs</a>
-            <a href="#faq" data-anchor="faq">FAQ</a>
+            <a href="#how-it-works" data-anchor="how-it-works">${esc(t('nav_how_it_works'))}</a>
+            <a href="#homePlayground" data-anchor="homePlayground">${esc(t('nav_live_preview'))}</a>
+            <a href="#samples" data-anchor="samples">${esc(t('nav_samples'))}</a>
+            <a href="#faq" data-anchor="faq">${esc(t('nav_faq'))}</a>
           </nav>
           <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
             ${langPickerHTML()}
             <button type="button" class="btn btn-outline btn-sm" data-nav="login">${ELIcon('users', 15)}${esc(t('btn_signin'))}</button>
-            <button type="button" class="btn btn-accent btn-sm" data-demo="business_owner">${ELIcon('store', 15)}${esc(t('btn_try_now'))}</button>
+            <button type="button" class="btn btn-accent btn-sm" data-nav="login">${ELIcon('store', 15)}${esc(t('btn_try_now'))}</button>
           </div>
         </div>
       </header>
@@ -273,8 +279,8 @@
               <h1 class="hero-title">${esc(t('hero_headline'))}</h1>
               <p class="hero-desc">${esc(t('hero_sub'))}</p>
               <div class="hero-ctas">
-                <span class="cta-glow-wrap"><button type="button" class="btn btn-accent" data-demo="business_owner">${ELIcon('store', 17)}Try Demo as Applicant</button></span>
-                <button type="button" class="btn btn-maroon" data-demo="bank_manager">${ELIcon('landmark', 17)}Try Demo as Bank Manager</button>
+                <span class="cta-glow-wrap"><button type="button" class="btn btn-accent" data-demo="business_owner">${ELIcon('store', 17)}${esc(t('btn_try_demo_applicant'))}</button></span>
+                <button type="button" class="btn btn-maroon" data-demo="bank_manager">${ELIcon('landmark', 17)}${esc(t('btn_try_demo_manager'))}</button>
                 <button type="button" class="btn btn-outline" data-nav="login">${ELIcon('users', 15)}${esc(t('btn_signin'))}${ELIcon('arrow-right', 15)}</button>
               </div>
               <p class="hero-note">${ELIcon('lock', 13)} ${esc(t('hero_note'))}</p>
@@ -288,8 +294,8 @@
         <!-- Problem -> Moneylender Trap -> Family Pressure Story -->
         <section class="section-pad" id="how-it-works">
           <div class="section-head">
-            <span class="eyebrow">Why We Built EasyLoan AI</span>
-            <h2>When a good shop cannot prove its income, the whole family feels the pressure.</h2>
+            <span class="eyebrow">${esc(t('story_eyebrow'))}</span>
+            <h2>${esc(t('story_heading'))}</h2>
           </div>
           <div class="story-3">
             <article class="story-card spotlight-card stagger-item" style="--stagger-i:0;">
@@ -316,9 +322,9 @@
           <div class="pg-shell">
             <div class="pg-head">
               <div>
-                <span class="eyebrow" style="margin-bottom:4px;">Interactive Preview · No Sign-Up Needed</span>
-                <h2 style="margin:0;font-size:26px;letter-spacing:-0.025em;">Try it with a real shop right here.</h2>
-                <p class="card-sub" style="margin:4px 0 0;">Pick a shop below and switch languages to hear how clearly your loan offer is explained.</p>
+                <span class="eyebrow" style="margin-bottom:4px;">${esc(t('pg_eyebrow'))}</span>
+                <h2 style="margin:0;font-size:26px;letter-spacing:-0.025em;">${esc(t('pg_title'))}</h2>
+                <p class="card-sub" style="margin:4px 0 0;">${esc(t('pg_sub'))}</p>
               </div>
               <div class="segmented" style="max-width:100%;overflow-x:auto;">
                 ${PLAYGROUND_SHOPS.map((s, i) => `<button type="button" class="${i === 0 ? 'active' : ''}" data-pg-shop="${s.id}">${esc(s.short)}</button>`).join('')}
@@ -337,49 +343,49 @@
                 <div class="pg-score-row">
                   ${playgroundRingSVG(s0.score, s0.held)}
                   <div style="flex:1;min-width:0;">
-                    <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.08em;color:rgba(255,255,255,0.58);font-weight:700;">Safe Loan Offer</div>
+                    <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.08em;color:rgba(255,255,255,0.58);font-weight:700;">${esc(t('pg_offer_lbl'))}</div>
                     <div id="pgOffer" style="font-size:30px;font-weight:800;color:#fff;letter-spacing:-0.03em;line-height:1.1;margin:3px 0;">${esc(s0.offer)}</div>
                     <div id="pgTenure" style="font-size:12.5px;color:rgba(255,255,255,0.72);">${esc(s0.tenure)}</div>
                   </div>
                 </div>
                 <div class="pg-mini-stats">
-                  <div><span>Monthly Payment</span><strong id="pgEmi">${esc(s0.emi)}</strong></div>
-                  <div><span>GST–Bank Gap</span><strong id="pgGap" style="color:#30D158;">${esc(s0.gap)}</strong></div>
-                  <div><span>Documents</span><strong id="pgDocs">${esc(s0.docs)}</strong></div>
+                  <div><span>${esc(t('pg_emi_lbl'))}</span><strong id="pgEmi">${esc(s0.emi)}</strong></div>
+                  <div><span>${esc(t('pg_gap_lbl'))}</span><strong id="pgGap" style="color:#30D158;">${esc(s0.gap)}</strong></div>
+                  <div><span>${esc(t('pg_docs_lbl'))}</span><strong id="pgDocs">${esc(s0.docs)}</strong></div>
                 </div>
               </div>
 
               <div class="pg-note-card">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
-                  <strong style="font-size:14px;display:inline-flex;align-items:center;gap:6px;">${ELIcon('languages', 16)}Owner Explanation</strong>
+                  <strong style="font-size:14px;display:inline-flex;align-items:center;gap:6px;">${ELIcon('languages', 16)}${esc(t('pg_note_title'))}</strong>
                   <div class="segmented" style="max-width:100%;overflow-x:auto;">
                     ${PLAYGROUND_LANGS.map((l, i) => `<button type="button" class="${i === 0 ? 'active' : ''}" data-pg-lang="${l.code}">${esc(l.label)}</button>`).join('')}
                   </div>
                 </div>
                 <div id="pgNoteText" class="memo-box pg-note-box">${esc(s0.notes.en)}</div>
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:auto;padding-top:14px;flex-wrap:wrap;">
-                  <span class="card-sub">Every number comes from your verified documents. A branch manager always signs the final decision.</span>
-                  <button type="button" class="btn btn-accent btn-sm" id="pgOpenDemoBtn" data-demo="business_owner">${ELIcon('arrow-right', 14)}Open Full Dashboard</button>
+                  <span class="card-sub">${esc(t('pg_disclaimer'))}</span>
+                  <button type="button" class="btn btn-accent btn-sm" id="pgOpenDemoBtn" data-nav="login">${ELIcon('arrow-right', 14)}${esc(t('btn_signin_apply'))}</button>
                 </div>
               </div>
             </div>
           </div>
         </section>
 
-        <!-- Outcomes with Number Tickers (Updated to Live 1L Scale!) -->
+        <!-- Outcomes with Number Tickers (Reconciled Live Totals) -->
         <section class="section-pad" style="padding-top:10px;">
           <div class="maroon-banner" style="padding:28px 30px;margin-bottom:18px;">
             <div style="margin-bottom:16px;">
-              <span class="chip" style="background:rgba(255,255,255,0.12);color:#ffe2dc;border-color:rgba(255,255,255,0.2);">Real Results Across India</span>
-              <h2 style="margin:10px 0 4px;font-size:24px;color:#fff;">Helping everyday shop owners grow with dignity</h2>
+              <span class="chip" style="background:rgba(255,255,255,0.12);color:#ffe2dc;border-color:rgba(255,255,255,0.2);">${esc(t('outcomes_badge'))}</span>
+              <h2 style="margin:10px 0 4px;font-size:24px;color:#fff;">${esc(t('outcomes_title'))}</h2>
             </div>
             <div class="live-stats-6">
-              <div class="outcome-tile spotlight-card"><strong class="countup" data-counter-id="hm-apps" data-target="100000">1,00,000+</strong><span>Applications Indexed</span></div>
-              <div class="outcome-tile spotlight-card"><strong class="countup" data-counter-id="hm-elig" data-target="66869">66,869+</strong><span>Eligible &amp; Approved Offers</span></div>
-              <div class="outcome-tile spotlight-card"><strong>4.2 hrs</strong><span>Average Decision Time</span></div>
-              <div class="outcome-tile spotlight-card"><strong>94%</strong><span>Document Verification Rate</span></div>
-              <div class="outcome-tile spotlight-card"><strong class="countup" data-counter-id="hm-lang" data-target="13">13</strong><span>Indian Languages</span></div>
-              <div class="outcome-tile spotlight-card"><strong class="countup" data-counter-id="hm-bank" data-target="25">25</strong><span>Partner Banks</span></div>
+              <div class="outcome-tile spotlight-card"><strong class="countup" data-counter-id="hm-apps" data-target="${totalAppsNum}">${esc(totalAppsTxt)}</strong><span>${esc(t('stat_indexed'))}</span></div>
+              <div class="outcome-tile spotlight-card"><strong class="countup" data-counter-id="hm-elig" data-target="${eligAppsNum}">${esc(eligAppsTxt)}</strong><span>${esc(t('stat_approved_offers'))}</span></div>
+              <div class="outcome-tile spotlight-card"><strong>4.2 hrs</strong><span>${esc(t('stat_avg_time'))}</span></div>
+              <div class="outcome-tile spotlight-card"><strong>94%</strong><span>${esc(t('stat_doc_verify'))}</span></div>
+              <div class="outcome-tile spotlight-card"><strong class="countup" data-counter-id="hm-lang" data-target="${langsNum}">${langsNum}</strong><span>${esc(t('stat_langs'))}</span></div>
+              <div class="outcome-tile spotlight-card"><strong class="countup" data-counter-id="hm-bank" data-target="${banksNum}">${banksNum}</strong><span>${esc(t('stat_partner_banks'))}</span></div>
             </div>
           </div>
           <div class="marquee-box"><div class="marquee-track">${banksDup}</div></div>
@@ -389,7 +395,7 @@
         <!-- Apple Small Business Asymmetric Bento Showcase -->
         <section class="section-pad" style="padding-top:12px;">
           <div class="card-head">
-            <div><h2 class="card-title">${ELIcon('shield-check', 20)}Built on Trust, Privacy &amp; Respect</h2><p class="card-sub">Simple promises every shop owner deserves from a lending partner.</p></div>
+            <div><h2 class="card-title">${ELIcon('shield-check', 20)}${esc(t('trust_title'))}</h2><p class="card-sub">${esc(t('trust_sub'))}</p></div>
           </div>
           <div class="apple-bento">
             <div class="ab-card ab-dark ab-wide spotlight-card">
@@ -450,7 +456,7 @@
 
         <!-- Realistic Portrait Photo Testimonials -->
         <section class="section-pad" style="padding-top:8px;">
-          <div class="card-head"><div><h2 class="card-title">${ELIcon('users', 19)}Stories From Small Businesses Like Yours</h2><p class="card-sub">Illustrative stories from our partner network.</p></div></div>
+          <div class="card-head"><div><h2 class="card-title">${ELIcon('users', 19)}${esc(t('stories_title'))}</h2><p class="card-sub">${esc(t('stories_sub'))}</p></div></div>
           <div class="testimonial-3">
             <div class="testimonial-card spotlight-card stagger-item" style="--stagger-i:0;">
               <p style="margin:0;font-size:13.5px;">&ldquo;Before EasyLoan AI, a moneylender asked me for 3% every month. Now I got a clear Rs 14.9 lakh offer in Telugu with a comfortable monthly payment.&rdquo;</p>
@@ -475,7 +481,7 @@
 
         <!-- Simple-Language FAQ -->
         <section class="section-pad" style="padding-top:8px;" id="faq">
-          <div class="card-head"><div><h2 class="card-title">${ELIcon('help-circle', 19)}Frequently Asked Questions</h2><p class="card-sub">Straight answers in simple everyday words.</p></div></div>
+          <div class="card-head"><div><h2 class="card-title">${ELIcon('help-circle', 19)}${esc(t('faq_title'))}</h2><p class="card-sub">${esc(t('faq_sub'))}</p></div></div>
           <div class="faq-list">${faqHTML}</div>
         </section>
 
@@ -483,11 +489,11 @@
         <section class="section-pad" style="padding-top:4px;padding-bottom:18px;">
           <div class="closing-cta">
             <span class="chip" style="background:rgba(255,255,255,0.12);color:#ffe2dc;border-color:rgba(255,255,255,0.2);">Takes under 2 minutes</span>
-            <h2>Ready to see what your shop qualifies for?</h2>
-            <p>Upload your statements, check your safe monthly payment, and read your full credit summary in your own language.</p>
+            <h2>${esc(t('closing_title'))}</h2>
+            <p>${esc(t('closing_sub'))}</p>
             <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
-              <span class="cta-glow-wrap"><button type="button" class="btn btn-accent" data-demo="business_owner">${ELIcon('store', 16)}Try Demo as Applicant</button></span>
-              <button type="button" class="btn btn-outline" style="background:rgba(255,255,255,0.08);color:#fff;border-color:rgba(255,255,255,0.24);" data-demo="bank_manager">${ELIcon('landmark', 16)}Try Demo as Bank Manager</button>
+              <span class="cta-glow-wrap"><button type="button" class="btn btn-accent" data-demo="business_owner">${ELIcon('store', 16)}${esc(t('btn_try_demo_applicant'))}</button></span>
+              <button type="button" class="btn btn-outline" style="background:rgba(255,255,255,0.08);color:#fff;border-color:rgba(255,255,255,0.24);" data-demo="bank_manager">${ELIcon('landmark', 16)}${esc(t('btn_try_demo_manager'))}</button>
               <button type="button" class="btn btn-outline" style="background:transparent;color:#fff;border-color:rgba(255,255,255,0.2);" data-nav="login">${ELIcon('users', 16)}${esc(t('btn_signin'))}</button>
             </div>
           </div>
@@ -715,15 +721,15 @@
         <div class="pub-header-inner">
           ${brandMark()}
           <nav class="pub-nav-links" aria-label="Page sections">
-            <a href="#how-it-works" data-anchor="how-it-works">How It Works</a>
-            <a href="#homePlayground" data-anchor="homePlayground">Live Preview</a>
-            <a href="#samples" data-anchor="samples">Sample Packs</a>
-            <a href="#faq" data-anchor="faq">FAQ</a>
+            <a href="#how-it-works" data-anchor="how-it-works">${esc(t('nav_how_it_works'))}</a>
+            <a href="#homePlayground" data-anchor="homePlayground">${esc(t('nav_live_preview'))}</a>
+            <a href="#samples" data-anchor="samples">${esc(t('nav_samples'))}</a>
+            <a href="#faq" data-anchor="faq">${esc(t('nav_faq'))}</a>
           </nav>
           <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
             ${langPickerHTML()}
             <button type="button" class="btn btn-outline btn-sm" data-nav="login">${ELIcon('users', 15)}${esc(t('btn_signin'))}</button>
-            <button type="button" class="btn btn-accent btn-sm" data-demo="business_owner">${ELIcon('store', 15)}${esc(t('btn_try_now'))}</button>
+            <button type="button" class="btn btn-accent btn-sm" data-nav="login">${ELIcon('store', 15)}${esc(t('btn_try_now'))}</button>
           </div>
         </div>
       </header>

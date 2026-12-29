@@ -213,8 +213,11 @@ class TestPhase6UIAndMotionSmoke(unittest.TestCase):
 
     def test_google_oauth_ux_clean_and_no_raw_setup_errors(self) -> None:
         h = self.client.get("/health").json()
-        self.assertIn("firebase_configured", h)
-        self.assertIsNone(h["auth"].get("firebase_setup_note"))
+        self.assertEqual(h, {"status": "ok"})
+        adm_tok = self.client.post("/api/auth/login", json={"identifier": "admin@demo.easyloan.ai", "password": "demo1234"}).json()["token"]
+        adm_h = self.client.get("/api/admin/health", headers={"Authorization": f"Bearer {adm_tok}"}).json()
+        self.assertIn("firebase_configured", adm_h["auth"])
+        self.assertIsNone(adm_h["auth"].get("firebase_setup_note"))
 
         js = self.client.get("/static/app.js").text
         self.assertNotIn("not yet registered", js.lower())

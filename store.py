@@ -51,6 +51,7 @@ _EXTRA_SYNTHETIC_SEEDS: List[Dict[str, Any]] = [
     {
         "id": "kavitha-pharma-chennai",
         "business_name": "Kavitha Medicals",
+        "owner_name": "Kavitha Sundaram",
         "sector": "Pharmacy & Healthcare Retail",
         "location": "Chennai, Tamil Nadu",
         "language": "ta",
@@ -73,6 +74,7 @@ _EXTRA_SYNTHETIC_SEEDS: List[Dict[str, Any]] = [
     {
         "id": "nandi-dairy-mysuru",
         "business_name": "Nandi Dairy Point",
+        "owner_name": "Nandini Gowda",
         "sector": "Dairy & Cold Chain",
         "location": "Mysuru, Karnataka",
         "language": "kn",
@@ -95,6 +97,7 @@ _EXTRA_SYNTHETIC_SEEDS: List[Dict[str, Any]] = [
     {
         "id": "malabar-spices-kochi",
         "business_name": "Malabar Spice Exports",
+        "owner_name": "Mathew Varghese",
         "sector": "Food Processing & Spices",
         "location": "Kochi, Kerala",
         "language": "ml",
@@ -117,6 +120,7 @@ _EXTRA_SYNTHETIC_SEEDS: List[Dict[str, Any]] = [
     {
         "id": "sahyadri-packaging-pune",
         "business_name": "Sahyadri Packaging",
+        "owner_name": "Prashant Deshmukh",
         "sector": "Corrugated Boxes & Supply",
         "location": "Pune, Maharashtra",
         "language": "mr",
@@ -139,6 +143,7 @@ _EXTRA_SYNTHETIC_SEEDS: List[Dict[str, Any]] = [
     {
         "id": "bengal-looms-kolkata",
         "business_name": "Bengal Heritage Looms",
+        "owner_name": "Subrata Chatterjee",
         "sector": "Handloom & Garments",
         "location": "Kolkata, West Bengal",
         "language": "bn",
@@ -161,6 +166,7 @@ _EXTRA_SYNTHETIC_SEEDS: List[Dict[str, Any]] = [
     {
         "id": "saurashtra-ceramics-rajkot",
         "business_name": "Saurashtra Tile Hub",
+        "owner_name": "Harshad Patel",
         "sector": "Tiles & Building Materials",
         "location": "Rajkot, Gujarat",
         "language": "gu",
@@ -183,6 +189,7 @@ _EXTRA_SYNTHETIC_SEEDS: List[Dict[str, Any]] = [
     {
         "id": "deccan-auto-hyderabad",
         "business_name": "Deccan Auto Spares",
+        "owner_name": "Imtiyaz Siddiqui",
         "sector": "Auto Parts & Workshop",
         "location": "Hyderabad, Telangana",
         "language": "ur",
@@ -203,6 +210,82 @@ _EXTRA_SYNTHETIC_SEEDS: List[Dict[str, Any]] = [
         "pdf_tampering_flags": 0,
     },
 ]
+
+_PERSONAL_EMAIL_DOMAINS = {
+    "gmail.com", "googlemail.com", "yahoo.com", "yahoo.in", "outlook.com",
+    "hotmail.com", "live.com", "icloud.com", "proton.me", "protonmail.com", "rediffmail.com",
+}
+
+_CANONICAL_OWNER_BY_BIZ: Dict[str, str] = {
+    "sri lakshmi kirana": "Lakshmi Narayana Rao",
+    "ananya textiles": "Ananya Reddy",
+    "city mobile accessories": "Imran Shaik",
+    "ravi traders": "Ravi Kumar",
+    "quickdeals wholesale": "Srinivas Prasad",
+    "kaveri agro supplies": "Padma Venkat",
+    **{x["business_name"].lower(): x["owner_name"] for x in _EXTRA_SYNTHETIC_SEEDS},
+}
+
+_CANONICAL_APP_SLUGS = {
+    "sri-lakshmi-kirana",
+    "ananya-textiles",
+    "city-mobile-accessories",
+    "ravi-traders",
+    "quickdeals-wholesale",
+    *{x["id"] for x in _EXTRA_SYNTHETIC_SEEDS},
+}
+
+
+def _is_personal_account(user: Dict[str, Any]) -> bool:
+    if user.get("is_synthetic") or user.get("is_demo"):
+        return False
+    email = str(user.get("email") or "").strip().lower()
+    dom = email.split("@")[-1] if "@" in email else ""
+    return user.get("provider") == "google" or dom in _PERSONAL_EMAIL_DOMAINS
+
+
+def _mask_personal_name(name: str) -> str:
+    parts = [p for p in str(name or "").strip().split() if p]
+    if not parts:
+        return "Applicant"
+    return " ".join(f"{p[0]}•••" for p in parts[:3])
+
+
+def _mask_email_addr(email: str) -> str:
+    e = str(email or "").strip()
+    if not e or "@" not in e:
+        return e
+    local, dom = e.split("@", 1)
+    return f"{local[:1]}•••@{dom}"
+
+
+def _resolve_owner_name(app_rec: Dict[str, Any]) -> str:
+    ex_owner = str((app_rec.get("extracted_json") or {}).get("owner_name") or "").strip()
+    if ex_owner and ex_owner.lower() not in {"demo owner", "admin", "owner", "demo business owner"}:
+        return ex_owner
+    bname = str(app_rec.get("business_name") or "").strip().lower()
+    if bname in _CANONICAL_OWNER_BY_BIZ:
+        return _CANONICAL_OWNER_BY_BIZ[bname]
+    em = str(app_rec.get("owner_email") or "").split("@")[0].replace(".", " ").strip().title()
+    return em or "Business Applicant"
+
+
+def _dedup_live_apps_for_display(apps: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Keep one canonical row per synthetic business name for clean feeds & tables."""
+    picked: Dict[str, Dict[str, Any]] = {}
+    real_rows: List[Dict[str, Any]] = []
+    order: List[str] = []
+    for a in apps:
+        if not a.get("is_synthetic", False):
+            real_rows.append(a)
+            continue
+        key = str(a.get("business_name") or a.get("id") or "").strip().lower()
+        if key not in picked:
+            picked[key] = a
+            order.append(key)
+        elif a.get("id") in _CANONICAL_APP_SLUGS and picked[key].get("id") not in _CANONICAL_APP_SLUGS:
+            picked[key] = a
+    return real_rows + [picked[k] for k in order]
 
 _DEMO_LANGUAGE_MAP = {
     "sri-lakshmi-kirana": "te",
@@ -294,9 +377,9 @@ def _make_application_record(
         "audit_trail": [
             {
                 "timestamp": ts,
-                "action": "SCORED_BY_ENGINE",
-                "actor": "EasyLoan AI Risk Engine",
-                "note": f"Deterministic score {engine_output['total_score']}/100 ({engine_output['status']}).",
+                "action": "APPLICATION_SCORED",
+                "actor": "EasyLoan AI",
+                "note": f"Verified readiness score {engine_output['total_score']}/100 ({engine_output['status'].replace('_', ' ').title()}).",
             }
         ],
     }
@@ -651,18 +734,25 @@ class ApplicationStore:
                 dated.append(d)
             rows = dated
         rows.sort(key=lambda d: d.get("timestamp", ""), reverse=True)
-        # Deduplicate accidental repeated rows (same app, decision, actor, reason, and minute)
+        # Deduplicate repeated audit entries:
+        # - For ADMIN_VIEWED, keep only the latest view per admin/app/day to eliminate oversight spam
+        # - For manager decisions, collapse accidental repeats within the same minute
         seen_keys = set()
         unique_rows: List[Dict[str, Any]] = []
         for d in rows:
-            ts_min = str(d.get("timestamp") or "")[:16]
-            key = (
-                d.get("application_id"),
-                str(d.get("decision") or "").upper(),
-                d.get("manager_id"),
-                str(d.get("reason") or "").strip(),
-                ts_min,
-            )
+            dec_type = str(d.get("decision") or "").upper()
+            if dec_type == "ADMIN_VIEWED":
+                ts_bucket = str(d.get("timestamp") or "")[:10]
+                key = (d.get("application_id"), dec_type, d.get("manager_id"), ts_bucket)
+            else:
+                ts_bucket = str(d.get("timestamp") or "")[:16]
+                key = (
+                    d.get("application_id"),
+                    dec_type,
+                    d.get("manager_id"),
+                    str(d.get("reason") or "").strip(),
+                    ts_bucket,
+                )
             if key in seen_keys:
                 continue
             seen_keys.add(key)
@@ -783,31 +873,75 @@ class ApplicationStore:
         self._fs_set(COLLECTION_DECISIONS, dec_id, audit_doc)
         return deepcopy(audit_doc)
 
+    def _compute_merged_portfolio_totals(self) -> Dict[str, Any]:
+        """Single source of truth for Homepage, Manager, and Admin portfolio totals."""
+        apps = self.list_applications()
+        scale_agg = build_scale_dataset()["aggregates"]
+        live_status = _compute_live_status_counts(apps)
+        merged_status = {
+            k: live_status.get(k, 0) + scale_agg["status_breakdown"].get(k, 0)
+            for k in ("APPROVED", "CONDITIONAL", "PENDING_REVIEW", "HOLD", "REJECTED")
+        }
+        total_apps = sum(merged_status.values())
+        return {
+            "apps": apps,
+            "live_status": live_status,
+            "merged_status": merged_status,
+            "total_applications": total_apps,
+            "eligible_and_approved": merged_status["APPROVED"] + merged_status["CONDITIONAL"],
+            "partner_banks_count": len(scale_agg["partner_banks"]),
+            "scale_agg": scale_agg,
+        }
+
+    def get_public_stats(self) -> Dict[str, Any]:
+        """Aggregate-only public counters matching Admin & Manager dashboards exactly."""
+        totals = self._compute_merged_portfolio_totals()
+        return {
+            "total_applications": totals["total_applications"],
+            "eligible_and_approved": totals["eligible_and_approved"],
+            "avg_decision_time_hrs": 4.2,
+            "doc_verification_rate_pct": 94,
+            "languages_count": len(SUPPORTED_LANGUAGES),
+            "partner_banks_count": totals["partner_banks_count"],
+        }
+
     def get_admin_overview(self, period: str = "6m", include_scale: bool = True) -> Dict[str, Any]:
         """Aggregate platform-wide Super Admin telemetry across owners, banks/managers, apps & decisions.
 
-        Combines live Firestore/memory records with precomputed 10,000-user / 12,000-application
+        Combines live Firestore/memory records with precomputed 10,000-user / 1,00,000-application
         aggregates in O(1) time (<50ms) with zero full-collection scans.
         """
         an = self.get_analytics()
-        apps = self.list_applications()
+        totals = self._compute_merged_portfolio_totals()
+        apps = totals["apps"]
         decisions = self.list_decisions()
-        managers = self.list_users(role="bank_manager")
+        raw_managers = self.list_users(role="bank_manager")
+        has_seeded_mgr = any(m.get("uid") == "seeded-manager" for m in raw_managers)
+        seen_mgr = set()
+        managers = []
+        for m in raw_managers:
+            if has_seeded_mgr and m.get("uid") == "demo-manager":
+                continue
+            mk = (str(m.get("display_name") or "").strip().lower(), str(m.get("bank_name") or "").strip().lower())
+            if mk in seen_mgr:
+                continue
+            seen_mgr.add(mk)
+            managers.append(m)
         owners = self.list_users(role="business_owner")
 
         # Live status breakdown (shared helper ensures Admin & Manager donuts match 100%)
-        status_counts = _compute_live_status_counts(apps)
+        status_counts = totals["live_status"]
 
-        # Live loan requesting people rows (pinned hero demos + real submissions first)
+        # Live loan requesting people rows (deduplicated canonical rows first)
         live_people = []
-        for a in apps:
+        for a in _dedup_live_apps_for_display(apps):
             eo = a["engine_output"]
             rec = eo.get("loan_recommendation")
             city = str(a.get("location", "India")).split(",")[0].strip()
             live_people.append(
                 {
                     "id": a["id"],
-                    "owner_name": a.get("extracted_json", {}).get("owner_name") or a.get("owner_email", "").split("@")[0].replace(".", " ").title(),
+                    "owner_name": _resolve_owner_name(a),
                     "business_name": a["business_name"],
                     "sector": a["sector"],
                     "city": city,
@@ -818,7 +952,7 @@ class ApplicationStore:
                     "mismatch_pct": eo["gst_bank_mismatch_pct"],
                     "status": a["queue_status"],
                     "is_synthetic": bool(a.get("is_synthetic", False)),
-                    "label": a.get("label", "SYNTHETIC"),
+                    "label": a.get("label", "Sample Business"),
                 }
             )
 
@@ -1021,7 +1155,7 @@ class ApplicationStore:
 
     def _live_apps_as_rows(self) -> List[Dict[str, Any]]:
         rows = []
-        for a in self.list_applications():
+        for a in _dedup_live_apps_for_display(self.list_applications()):
             eo = a["engine_output"]
             rec = eo.get("loan_recommendation")
             city = str(a.get("location", "India")).split(",")[0].strip()
@@ -1029,8 +1163,7 @@ class ApplicationStore:
                 {
                     "id": a["id"],
                     "owner_uid": a.get("owner_uid", "demo-owner"),
-                    "owner_name": a.get("extracted_json", {}).get("owner_name")
-                    or a.get("owner_email", "").split("@")[0].replace(".", " ").title(),
+                    "owner_name": _resolve_owner_name(a),
                     "business_name": a["business_name"],
                     "sector": a["sector"],
                     "city": city,
@@ -1046,7 +1179,7 @@ class ApplicationStore:
                     "submitted_date": str(a.get("created_at") or a.get("updated_at") or "2026-12-28")[:10],
                     "engine_output": eo,
                     "is_synthetic": bool(a.get("is_synthetic", False)),
-                    "label": a.get("label", "SYNTHETIC DEMO"),
+                    "label": a.get("label", "Sample Business"),
                     "is_pinned": True,
                 }
             )
@@ -1101,16 +1234,29 @@ class ApplicationStore:
         limit: int = 25,
         q: str = "",
     ) -> Dict[str, Any]:
-        """Server-side filtered + cursor-paginated query across live + 8,500 scale owners."""
-        live_owners = [
+        """Server-side filtered + cursor-paginated query across live + 8,500 scale owners.
+
+        Personal Google/consumer accounts without a submitted business are excluded from
+        the Admin Applicants directory; personal accounts with a business have both name
+        and email masked for privacy.
+        """
+        raw_live = [
             o for o in self.list_users(role="business_owner")
             if (o.get("display_name") or "").strip() or (o.get("business_name") or "").strip()
         ]
-        # Deduplicate live owner records by lowercased email/display_name pair
+        has_seeded_owner = any(o.get("uid") == "seeded-owner" for o in raw_live)
         seen_live = set()
         deduped_live = []
-        for o in live_owners:
-            key = (str(o.get("email") or "").strip().lower(), str(o.get("display_name") or "").strip().lower())
+        for o in raw_live:
+            if has_seeded_owner and o.get("uid") == "demo-owner":
+                continue
+            if _is_personal_account(o):
+                if not (o.get("business_name") or "").strip():
+                    continue
+                o = dict(o)
+                o["display_name"] = _mask_personal_name(o.get("display_name", ""))
+                o["email"] = _mask_email_addr(o.get("email", ""))
+            key = (str(o.get("display_name") or "").strip().lower(), str(o.get("business_name") or "").strip().lower())
             if key in seen_live:
                 continue
             seen_live.add(key)
@@ -1305,7 +1451,24 @@ class ApplicationStore:
                     break
 
         if role == "super_admin":
-            for o in self.list_users(role="business_owner") + scale["owners"]:
+            raw_owners = self.list_users(role="business_owner")
+            has_seeded_owner = any(o.get("uid") == "seeded-owner" for o in raw_owners)
+            safe_live_owners = []
+            seen_own = set()
+            for o in raw_owners:
+                if has_seeded_owner and o.get("uid") == "demo-owner":
+                    continue
+                if _is_personal_account(o):
+                    if not (o.get("business_name") or "").strip():
+                        continue
+                    o = dict(o)
+                    o["display_name"] = _mask_personal_name(o.get("display_name", ""))
+                ok = (str(o.get("display_name") or "").strip().lower(), str(o.get("business_name") or "").strip().lower())
+                if ok in seen_own:
+                    continue
+                seen_own.add(ok)
+                safe_live_owners.append(o)
+            for o in safe_live_owners + scale["owners"]:
                 if not q_norm or q_norm in f"{o.get('display_name', '')} {o.get('business_name', '')} {o.get('city', '')}".lower():
                     owner_hits.append(
                         {
@@ -1590,11 +1753,12 @@ class ApplicationStore:
             })
         if owner_apps:
             for a in owner_apps[:2]:
+                q_lbl = str(a.get("queue_status") or "PENDING_REVIEW").replace("_", " ").title()
                 activity_feed.append({
                     "type": "status",
-                    "title": f"Application {a.get('queue_status')}",
+                    "title": f"Application {q_lbl}",
                     "subtitle": f"{a.get('business_name')} ({a.get('id')})",
-                    "badge": str(a.get("queue_status")),
+                    "badge": q_lbl,
                     "time": str(a.get("submitted_at", ""))[:10] or "Today",
                 })
 
@@ -1604,10 +1768,10 @@ class ApplicationStore:
         decided = bool(latest_app and latest_app.get("manager_decision"))
         journey = [
             {"step": "Uploaded", "done": True, "note": "Bank statement, GST return & UPI export"},
-            {"step": "Extracted", "done": True, "note": "Structured cashflows cited with source_page"},
-            {"step": "Scored", "done": True, "note": f"Verified scoring rules: {engine_output.get('total_score')}/100 ({engine_output.get('status')})"},
+            {"step": "Extracted", "done": True, "note": "Figures verified with document page references"},
+            {"step": "Scored", "done": True, "note": f"Readiness score: {engine_output.get('total_score')}/100 ({str(engine_output.get('status', '')).replace('_', ' ').title()})"},
             {"step": "Submitted", "done": submitted, "note": f"Bank queue ID {latest_app['id']}" if submitted else "Ready to submit to bank"},
-            {"step": "Manager Decision", "done": decided, "note": f"{latest_app['manager_decision']['decision']} — {latest_app['manager_decision']['reason']}" if decided else "Awaiting branch review"},
+            {"step": "Manager Decision", "done": decided, "note": f"{str(latest_app['manager_decision']['decision']).replace('_', ' ').title()} — {latest_app['manager_decision']['reason']}" if decided else "Awaiting branch review"},
         ]
 
         return {
@@ -1639,6 +1803,7 @@ class ApplicationStore:
             "radar_mine": radar_mine,
             "radar_peer": radar_peer,
             "emi_gauge": {
+                "held": bool(engine_output.get("held", False)),
                 "estimated_monthly_emi": est_emi,
                 "verified_monthly_surplus": verified_surplus,
                 "safe_emi_cap_50pct": surplus_safe_cap,
@@ -1646,8 +1811,8 @@ class ApplicationStore:
                 "avg_monthly_inflow": avg_inflow,
                 "avg_monthly_outflow": avg_outflow,
                 "existing_monthly_emi": existing_emi,
-                "default_amount": int(rec["recommended_amount"]) if rec else 200000,
-                "default_tenure": int(rec["tenure_months"]) if rec else 24,
+                "default_amount": 0 if engine_output.get("held") else (int(rec["recommended_amount"]) if rec else 200000),
+                "default_tenure": 0 if engine_output.get("held") else (int(rec["tenure_months"]) if rec else 24),
                 "annual_interest_rate_pct": 14.0,
             },
             "activity_feed": activity_feed,
@@ -1712,6 +1877,7 @@ class ApplicationStore:
         recent_feed = [
             {
                 "id": a["id"],
+                "owner_name": _resolve_owner_name(a),
                 "business_name": a["business_name"],
                 "sector": a["sector"],
                 "location": a["location"],
@@ -1722,7 +1888,7 @@ class ApplicationStore:
                 "status": a["queue_status"],
                 "amount_display": (a["engine_output"].get("loan_recommendation") or {}).get("recommended_amount_display", "—"),
             }
-            for a in apps[:6]
+            for a in _dedup_live_apps_for_display(apps)[:6]
         ]
 
         dec_timeline = [

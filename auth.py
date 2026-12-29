@@ -121,11 +121,100 @@ def seed_verification_accounts(app_store: ApplicationStore) -> None:
             "last_login_at": now,
         },
         {
+            "uid": "seeded-owner-ananya",
+            "email": "ananya@demo.easyloan.ai",
+            "mobile": "9848011224",
+            "display_name": "Ananya Reddy",
+            "role": "business_owner",
+            "provider": "email",
+            "is_demo": True,
+            "is_synthetic": True,
+            "business_name": "Ananya Textiles",
+            "business_type": "retail",
+            "gstin_masked": mask_id("37AABCA7742M1Z2"),
+            "udyam_masked": mask_id("UDYAM-AP-06-0041920"),
+            "city": "Vijayawada",
+            "state": "Andhra Pradesh",
+            "preferred_language": "te",
+            "consent": True,
+            "linked_demo_id": "ananya-textiles",
+            "password_hash": demo_pw_hash,
+            "created_at": now,
+            "last_login_at": now,
+        },
+        {
+            "uid": "seeded-owner-city",
+            "email": "imran@demo.easyloan.ai",
+            "mobile": "9848011225",
+            "display_name": "Imran Shaik",
+            "role": "business_owner",
+            "provider": "email",
+            "is_demo": True,
+            "is_synthetic": True,
+            "business_name": "City Mobile Accessories",
+            "business_type": "retail",
+            "gstin_masked": mask_id("36AADCC5521Q1Z9"),
+            "udyam_masked": mask_id("UDYAM-TS-29-0018842"),
+            "city": "Warangal",
+            "state": "Telangana",
+            "preferred_language": "hi",
+            "consent": True,
+            "linked_demo_id": "city-mobile-accessories",
+            "password_hash": demo_pw_hash,
+            "created_at": now,
+            "last_login_at": now,
+        },
+        {
+            "uid": "seeded-owner-ravi",
+            "email": "ravi@demo.easyloan.ai",
+            "mobile": "9848011226",
+            "display_name": "Ravi Kumar",
+            "role": "business_owner",
+            "provider": "email",
+            "is_demo": True,
+            "is_synthetic": True,
+            "business_name": "Ravi Traders",
+            "business_type": "retail",
+            "gstin_masked": mask_id("37AAECR9102K1Z4"),
+            "udyam_masked": "",
+            "city": "Guntur",
+            "state": "Andhra Pradesh",
+            "preferred_language": "en",
+            "consent": True,
+            "linked_demo_id": "ravi-traders",
+            "password_hash": demo_pw_hash,
+            "created_at": now,
+            "last_login_at": now,
+        },
+        {
+            "uid": "seeded-owner-quickdeals",
+            "email": "srinivas@demo.easyloan.ai",
+            "mobile": "9848011227",
+            "display_name": "Srinivas Prasad",
+            "role": "business_owner",
+            "provider": "email",
+            "is_demo": True,
+            "is_synthetic": True,
+            "business_name": "QuickDeals Wholesale",
+            "business_type": "other",
+            "gstin_masked": mask_id("37AABCQ4481P1Z1"),
+            "udyam_masked": mask_id("UDYAM-AP-13-0077211"),
+            "city": "Visakhapatnam",
+            "state": "Andhra Pradesh",
+            "preferred_language": "hi",
+            "consent": True,
+            "linked_demo_id": "quickdeals-wholesale",
+            "password_hash": demo_pw_hash,
+            "created_at": now,
+            "last_login_at": now,
+        },
+        {
             "uid": "seeded-manager",
             "email": "manager@demo.easyloan.ai",
             "mobile": "9848033445",
             "display_name": "Anitha Reddy",
             "role": "bank_manager",
+            "verification_status": "VERIFIED",
             "provider": "email",
             "is_demo": True,
             "is_synthetic": True,
@@ -163,6 +252,7 @@ def seed_verification_accounts(app_store: ApplicationStore) -> None:
             "mobile": "9849122334",
             "display_name": "Karthik Varma",
             "role": "bank_manager",
+            "verification_status": "VERIFIED",
             "provider": "email",
             "is_demo": True,
             "is_synthetic": True,
@@ -182,6 +272,7 @@ def seed_verification_accounts(app_store: ApplicationStore) -> None:
             "mobile": "9822044556",
             "display_name": "Sneha Kulkarni",
             "role": "bank_manager",
+            "verification_status": "VERIFIED",
             "provider": "email",
             "is_demo": True,
             "is_synthetic": True,
@@ -201,6 +292,7 @@ def seed_verification_accounts(app_store: ApplicationStore) -> None:
             "mobile": "9840177889",
             "display_name": "Arjun Murugan",
             "role": "bank_manager",
+            "verification_status": "VERIFIED",
             "provider": "email",
             "is_demo": True,
             "is_synthetic": True,
@@ -318,9 +410,12 @@ def _public_user(user: Dict[str, Any]) -> Dict[str, Any]:
         "branch",
         "employee_id",
         "manager_role",
+        "verification_status",
     ):
         if user.get(k):
             out[k] = user[k]
+    if out.get("role") == "bank_manager" and "verification_status" not in out:
+        out["verification_status"] = "VERIFIED" if (user.get("is_demo") or user.get("is_synthetic")) else "PENDING_VERIFICATION"
     return out
 
 
@@ -349,6 +444,8 @@ def login_demo(role: str, app_store: ApplicationStore) -> Dict[str, Any]:
         "created_at": now,
     }
     user["role"] = norm_role
+    if norm_role == "bank_manager":
+        user["verification_status"] = "VERIFIED"
     if user.get("display_name") in {"Demo Business Owner", "Demo Bank Manager", ""}:
         user["display_name"] = display_name
     if uid in {"demo-owner", "demo-manager"}:
@@ -485,12 +582,16 @@ def register_manager(payload: Dict[str, Any], app_store: ApplicationStore) -> Di
 
     now = _now_iso()
     uid = f"mgr-{uuid.uuid4().hex[:10]}"
+    invite_code = str(payload.get("invite_code") or "").strip()
+    env_invite = os.getenv("MANAGER_INVITE_CODE", "").strip()
+    verification_status = "VERIFIED" if (env_invite and invite_code and hmac.compare_digest(invite_code, env_invite)) else "PENDING_VERIFICATION"
     user = {
         "uid": uid,
         "email": email,
         "mobile": mobile,
         "display_name": full_name,
         "role": "bank_manager",
+        "verification_status": verification_status,
         "provider": "email",
         "is_demo": False,
         "is_synthetic": False,
@@ -564,6 +665,8 @@ def login_or_register_email(
         "created_at": now,
         "last_login_at": now,
     }
+    if chosen_role == "bank_manager":
+        user["verification_status"] = "PENDING_VERIFICATION"
     app_store.upsert_user(user)
     return {
         "token": _issue_session_token(user),

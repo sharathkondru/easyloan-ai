@@ -115,9 +115,11 @@ class TestPhase2APIsAndLanguages(unittest.TestCase):
 
         c = TestClient(app_mod.app)
         h = c.get("/health").json()
-        self.assertEqual(h["status"], "ok")
-        self.assertIn("persistence", h)
-        self.assertEqual(len(h["supported_languages"]), 13)
+        self.assertEqual(h, {"status": "ok"})
+        adm_tok = c.post("/api/auth/login", json={"identifier": "admin@demo.easyloan.ai", "password": "demo1234"}).json()["token"]
+        adm_h = c.get("/api/admin/health", headers={"Authorization": f"Bearer {adm_tok}"}).json()
+        self.assertIn("persistence", adm_h)
+        self.assertEqual(len(adm_h["supported_languages"]), 13)
 
         langs = c.get("/api/languages").json()
         self.assertEqual(langs["count"], 13)

@@ -31,7 +31,7 @@
       title: 'Document Readiness (%)',
       what: 'Shows how complete and verified your 7-document Indian MSME KYC & financial checklist is.',
       values: ['PAN, GST Registration & Udyam', '6-month Bank Statement', 'ITR, Address Proof & Shop Licence', 'All ID numbers masked to last 4 digits'],
-      formula: 'Percentage of verified checklist items contributing toward the 15-point Documentation & Integrity score.',
+      formula: 'Percentage calculated as (Verified × 100% + Uploaded × 70% + In Review × 30%) ÷ 7 total documents.',
     },
 
     // --- Bank Manager KPIs ---
@@ -106,7 +106,7 @@
       match: /factor scores vs sector peer/i,
       title: 'My Factor Scores vs Sector Peer Average',
       what: 'Compares your 5 factor scores directly against typical businesses in your same sector.',
-      values: ['Your factor score & exact source_page citation', 'Sector peer average benchmark'],
+      values: ['Your factor score & exact document page', 'Sector peer average benchmark'],
       formula: 'Green bar shows your verified score; amber bar shows your sector benchmark.',
     },
     {
@@ -257,7 +257,7 @@
     document.querySelectorAll('.pastel-kpi').forEach((card) => {
       if (card.dataset.hintBound) return;
       const lblEl = card.querySelector('.pastel-lbl');
-      const hint = lblEl ? findHint(lblEl.textContent) : null;
+      const hint = card.dataset.hintKey ? findHint(card.dataset.hintKey) : (lblEl ? findHint(lblEl.textContent) : null);
       if (!hint) return;
       card.dataset.hintBound = '1';
       const top = card.querySelector('.pastel-top');
@@ -282,7 +282,7 @@
     document.querySelectorAll('.dash-content .card').forEach((card) => {
       if (card.dataset.hintBound) return;
       const titleEl = card.querySelector('.card-title');
-      const hint = titleEl ? findHint(titleEl.textContent) : null;
+      const hint = card.dataset.hintKey ? findHint(card.dataset.hintKey) : (titleEl ? findHint(titleEl.textContent) : null);
       if (!hint) return;
       card.dataset.hintBound = '1';
       titleEl.appendChild(makeHintBtn(hint));

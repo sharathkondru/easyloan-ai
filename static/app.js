@@ -9,7 +9,9 @@
     lang: (() => { try { return localStorage.getItem('easyloan_lang') || 'en'; } catch (_) { return 'en'; } })(),
     search: '',
     health: null,
+    publicStats: null,
     authConfig: null,
+    sessionSeq: 0,
     analytics: null,
     adminOverview: null,
     adminPeriod: '6m',
@@ -317,10 +319,40 @@
       REJECTED: 'Rejected',
       ADMIN_VIEWED: 'Admin Viewed',
       VERIFIED: 'Verified',
+      UPLOADED: 'Uploaded',
+      REVIEW: 'In Review',
       MISSING: 'Missing',
       DECLINED: 'Rejected',
+      SCORED_BY_ENGINE: 'Application Scored',
+      APPLICATION_SCORED: 'Application Scored',
+      SUBMITTED_BY_OWNER: 'Submitted to Bank',
+      MANAGER_APPROVED: 'Approved by Manager',
+      MANAGER_HOLD: 'Held by Manager',
+      MANAGER_REJECTED: 'Rejected by Manager',
     };
     return map[s] || s.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+  }
+
+  function friendlyLabel(lbl) {
+    const s = String(lbl || '').toUpperCase();
+    if (!s || s === 'SYNTHETIC DEMO' || s === 'SAMPLE DEMO' || s === 'SYNTHETIC') return 'Sample Business';
+    if (s === 'OWNER SUBMITTED' || s === 'SUBMITTED') return 'Applicant Submitted';
+    if (s === 'PORTFOLIO') return 'Portfolio';
+    return String(lbl || '').replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+  }
+
+  function friendlyRiskBand(rb) {
+    const s = String(rb || '').toUpperCase();
+    return ({ LOW: 'Low', MEDIUM: 'Medium', HIGH: 'High', VERY_HIGH: 'Very High', HOLD: 'Hold' })[s] || s.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+  }
+
+  function friendlyRole(r) {
+    const s = String(r || '').toLowerCase();
+    if (s === 'super_admin') return 'Admin';
+    if (s === 'bank_manager' || s === 'branch_manager') return 'Bank Manager';
+    if (s === 'loan_officer') return 'Loan Officer';
+    if (s === 'business_owner') return 'Business Applicant';
+    return String(r || '').replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
   }
 
   function scoreChipClass(score, held) {
@@ -402,6 +434,7 @@
   }
 
   function saveSession(token, user) {
+    state.sessionSeq += 1;
     abortInFlightSwitch();
     clearToasts();
     state.lastToastMsg = '';
@@ -473,7 +506,37 @@
 
   function modeChipHTML() {
     if (!state.health) return `<span class="chip"><span class="pill-dot"></span>${esc(t('mode_checking'))}</span>`;
-    return `<span class="chip ${state.health.gemini_configured ? 'live' : ''}">${ELIcon('shield-check', 13, 'anim-shield')}${esc(state.health.gemini_configured ? t('mode_live') : t('mode_demo'))}</span>`;
+    return `<span class="chip live">${ELIcon('shield-check', 13, 'anim-shield')}${esc(t('mode_live'))}</span>`;
+  }
+
+  function currentHeldCount() {
+    if (state.route === 'admin') {
+      return (state.adminOverview && state.adminOverview.kpis && typeof state.adminOverview.kpis.held_count === 'number')
+        ? state.adminOverview.kpis.held_count : null;
+    }
+    if (state.route === 'manager') {
+      return (state.mgrAnalyticsV7 && state.mgrAnalyticsV7.kpis && typeof state.mgrAnalyticsV7.kpis.held_count === 'number')
+        ? state.mgrAnalyticsV7.kpis.held_count : null;
+    }
+    return null;
+  }
+
+  function syncShellBadges() {
+    const held = currentHeldCount();
+    const sideBadge = document.getElementById('sideHeldBadge');
+    if (sideBadge) {
+      if (held === null) {
+        sideBadge.style.display = 'none';
+      } else {
+        sideBadge.style.display = '';
+        sideBadge.textContent = held.toLocaleString('en-IN');
+        sideBadge.title = `${held.toLocaleString('en-IN')} Held for Verification`;
+      }
+    }
+    const notifChip = document.getElementById('notifHeldChip');
+    if (notifChip) {
+      notifChip.textContent = held === null ? 'Loading…' : `${held.toLocaleString('en-IN')} held`;
+    }
   }
 
   function statusChip(st) {
@@ -603,6 +666,7 @@
       brandMark,
       langPickerHTML,
       samples: state.samples,
+      publicStats: state.publicStats,
     });
   }
 
@@ -683,7 +747,8 @@
             <option value="loan_officer">Loan Officer</option>
             <option value="branch_manager">Bank Manager</option>
           </select>
-          <button type="submit" class="btn btn-maroon btn-full">${ELIcon('landmark', 15)}Create Bank Manager Account</button>
+          <input class="input" id="mgrInviteCode" placeholder="Branch invite code (optional)" />
+          <button type="submit" class="btn btn-maroon btn-full">${ELIcon('landmark', 15)}Request Bank Manager Access</button>
         </form>`;
     } else {
       formBody = `
@@ -806,11 +871,7 @@
       ? { ...baseUser, uid: appIdent.id, display_name: appIdent.owner_name, business_name: appIdent.business_name }
       : baseUser;
     const avatarKey = (role === 'owner' && appIdent) ? appIdent.id : (user.uid || (role === 'admin' ? 'super_admin' : (role === 'manager' ? 'bank_manager' : 'business_owner')));
-    const heldCount = role === 'admin'
-      ? ((state.adminOverview && state.adminOverview.kpis && state.adminOverview.kpis.held_count) || 0)
-      : (role === 'manager'
-        ? ((state.mgrAnalyticsV7 && state.mgrAnalyticsV7.kpis && state.mgrAnalyticsV7.kpis.held_count) || 0)
-        : 0);
+    const heldCount = currentHeldCount();
 
     const sideHTML = navGroups.map((g) => `
       <div class="side-group-lbl">${esc(t(g.groupKey))}</div>
@@ -818,7 +879,7 @@
         <button type="button" class="side-item ${state.subTab === it.id ? 'active' : ''}" data-subtab="${it.id}">
           ${ELIcon(it.icon, 18)}
           <span>${esc(t(it.labelKey))}</span>
-          ${it.badge ? `<span class="nav-badge" title="${esc(it.badgeTitle || (it.badge.toLocaleString('en-IN') + ' Held for Verification'))}" aria-label="${esc(it.badgeTitle || (it.badge + ' held'))}">${Number(it.badge).toLocaleString('en-IN')}</span>` : ''}
+          ${it.badgeSlot ? `<span class="nav-badge" id="sideHeldBadge" style="${it.badge === null ? 'display:none;' : ''}" title="${it.badge !== null ? esc(it.badge.toLocaleString('en-IN') + ' Held for Verification') : ''}" aria-label="${it.badge !== null ? esc(it.badge + ' held') : 'Held count'}">${it.badge !== null ? Number(it.badge).toLocaleString('en-IN') : ''}</span>` : (it.badge ? `<span class="nav-badge" title="${esc(it.badgeTitle || (it.badge.toLocaleString('en-IN') + ' Held for Verification'))}" aria-label="${esc(it.badgeTitle || (it.badge + ' held'))}">${Number(it.badge).toLocaleString('en-IN')}</span>` : '')}
         </button>`).join('')}`).join('');
 
     const flatItems = navGroups.flatMap((g) => g.items).slice(0, 5);
@@ -845,7 +906,7 @@
         <div class="avatar-menu-head" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
           <div><strong>Notifications</strong><small>${unread} unread alert(s)</small></div>
           <div style="display:flex;align-items:center;gap:6px;">
-            <span class="chip">${heldCount.toLocaleString('en-IN')} held</span>
+            <span class="chip" id="notifHeldChip">${heldCount === null ? 'Loading…' : `${heldCount.toLocaleString('en-IN')} held`}</span>
             <button type="button" class="btn btn-ghost btn-sm" id="notifCloseBtn" aria-label="Close notifications" style="padding:2px 6px;">${ELIcon('x', 14)}</button>
           </div>
         </div>
@@ -971,7 +1032,7 @@
             <button type="button" class="btn btn-ghost btn-sm" id="cmdkCloseBtn">ESC</button>
           </div>
           <div class="cmdk-results">
-            ${appsHTML ? `<div class="cmdk-group-lbl">Applications (Pinned + 1L Scale)</div>${appsHTML}` : ''}
+            ${appsHTML ? `<div class="cmdk-group-lbl">Applications</div>${appsHTML}` : ''}
             ${ownersHTML ? `<div class="cmdk-group-lbl">Business Applicants (8,500+)</div>${ownersHTML}` : ''}
             ${banksHTML ? `<div class="cmdk-group-lbl">Partner Banks (25)</div>${banksHTML}` : ''}
             ${!appsHTML && !ownersHTML && !banksHTML ? `<div class="card-sub" style="padding:18px;text-align:center;">Type a business name (e.g. Kirana), city, owner, or bank name.</div>` : ''}
@@ -1062,32 +1123,32 @@
           <p>Platform Analytics across <strong>${(k.total_users || 10000).toLocaleString('en-IN')}</strong> users, <strong>${k.active_banks_count}</strong> partner banks &amp; <strong>${k.languages_used_count}</strong> Indian languages</p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button type="button" class="btn btn-accent btn-sm" id="adminExportCsvBtn">${ELIcon('download', 14)}${esc(t('btn_export_csv'))}</button>
-          <button type="button" class="btn btn-outline btn-sm" data-subtab="applications">${ELIcon('clipboard-check', 14)}Browse 1L Apps</button>
+          <button type="button" class="btn btn-accent btn-sm" id="adminExportCsvBtn" data-export-csv="1">${ELIcon('download', 14)}${esc(t('btn_export_csv'))}</button>
+          <button type="button" class="btn btn-outline btn-sm" data-subtab="applications">${ELIcon('clipboard-check', 14)}Browse All Apps</button>
         </div>
       </div>
 
       <!-- Row 1: 4 Colorful Pastel KPI Cards (Minimals.cc Reference Style) -->
       <div class="pastel-kpi-4">
-        ${P6.pastelKpiCard('pastel-mint', 'clipboard-check', '+14.2%', true, 'Total Applications', (k.total_applications || 0).toLocaleString('en-IN'), k.total_applications, [48, 62, 55, 78, 72, 95, 88], '#007867')}
-        ${P6.pastelKpiCard('pastel-lav', 'users', '+8.6%', true, 'Active Users (10K)', (k.total_users || 10000).toLocaleString('en-IN'), k.total_users, [35, 58, 49, 72, 64, 84, 92], '#7635DC')}
-        ${P6.pastelKpiCard('pastel-amber', 'wallet', '+11.4%', true, 'Portfolio Value', k.total_recommended_display, Number((k.total_recommended_value || 0) / 10000000), [22, 40, 34, 58, 62, 74, 89], '#B76E00', { prefix: 'Rs ', suffix: ' Cr', decimals: 1 })}
-        ${P6.pastelKpiCard('pastel-coral', 'alert-triangle', '-2.4%', false, 'Held (GST Verify)', (k.held_count || 0).toLocaleString('en-IN'), k.held_count, [70, 56, 68, 48, 60, 42, 46], '#B71D18')}
+        ${P6.pastelKpiCard('pastel-mint', 'clipboard-check', '+14.2%', true, t('kpi_total_apps'), (k.total_applications || 0).toLocaleString('en-IN'), k.total_applications, [48, 62, 55, 78, 72, 95, 88], '#007867', { counterId: 'adm-apps', hintKey: 'total applications' })}
+        ${P6.pastelKpiCard('pastel-lav', 'users', '+8.6%', true, t('kpi_active_users'), (k.total_users || 10000).toLocaleString('en-IN'), k.total_users, [35, 58, 49, 72, 64, 84, 92], '#7635DC', { counterId: 'adm-users', hintKey: 'active users' })}
+        ${P6.pastelKpiCard('pastel-amber', 'wallet', '+11.4%', true, t('kpi_portfolio_val'), k.total_recommended_display, Number((k.total_recommended_value || 0) / 10000000), [22, 40, 34, 58, 62, 74, 89], '#B76E00', { prefix: 'Rs ', suffix: ' Cr', decimals: 1, counterId: 'adm-val', hintKey: 'portfolio value' })}
+        ${P6.pastelKpiCard('pastel-coral', 'alert-triangle', '-2.4%', false, t('kpi_held_verify'), (k.held_count || 0).toLocaleString('en-IN'), k.held_count, [70, 56, 68, 48, 60, 42, 46], '#B71D18', { counterId: 'adm-held', hintKey: 'held for verification' })}
       </div>
 
       <!-- Row 2: Colorful 4-Slice Donut (4 cols) + Grouped Vertical Monthly Bars (8 cols) -->
       <div class="grid-12">
         <div class="col-4">
-          <div class="card stagger-item" style="height:100%;margin-bottom:0;--stagger-i:1;">
-            <div class="card-head"><h2 class="card-title">${ELIcon('gauge', 17, 'anim-gauge')}Applications by Status</h2></div>
+          <div class="card stagger-item" data-hint-key="applications by status" style="height:100%;margin-bottom:0;--stagger-i:1;">
+            <div class="card-head"><h2 class="card-title">${ELIcon('gauge', 17, 'anim-gauge')}${esc(t('adm_apps_by_status'))}</h2></div>
             ${statusDonut}
           </div>
         </div>
         <div class="col-8">
-          <div class="card stagger-item" style="height:100%;margin-bottom:0;--stagger-i:2;">
+          <div class="card stagger-item" data-hint-key="monthly underwriting volume" style="height:100%;margin-bottom:0;--stagger-i:2;">
             <div class="card-head">
               <div>
-                <h2 class="card-title">${ELIcon('bar-chart-3', 17)}Monthly Underwriting Volume</h2>
+                <h2 class="card-title">${ELIcon('bar-chart-3', 17)}${esc(t('adm_monthly_vol'))}</h2>
                 <p class="card-sub">(+43%) vs prior period across 25 partner banks</p>
               </div>
               <div class="segmented">
@@ -1103,10 +1164,10 @@
       <!-- Row 3: Horizontal Comparison Bars (Top States, 7 cols) + 5-Axis Radar Chart (5 cols) -->
       <div class="grid-12">
         <div class="col-8">
-          <div class="card stagger-item" style="height:100%;margin-bottom:0;--stagger-i:3;">
+          <div class="card stagger-item" data-hint-key="regional msme volume" style="height:100%;margin-bottom:0;--stagger-i:3;">
             <div class="card-head">
               <div>
-                <h2 class="card-title">${ELIcon('building-2', 17)}Regional MSME Volume &amp; Approval Rates</h2>
+                <h2 class="card-title">${ELIcon('building-2', 17)}${esc(t('adm_regional_vol'))}</h2>
                 <p class="card-sub">Top Indian states ranked by total underwriting volume</p>
               </div>
               <span class="chip chip-green">${k.active_banks_count} Partner Banks</span>
@@ -1115,8 +1176,8 @@
           </div>
         </div>
         <div class="col-4">
-          <div class="card stagger-item" style="height:100%;margin-bottom:0;--stagger-i:4;">
-            <div class="card-head"><h2 class="card-title">${ELIcon('shield-check', 17, 'anim-shield')}Risk Factor Profile</h2></div>
+          <div class="card stagger-item" data-hint-key="risk factor profile" style="height:100%;margin-bottom:0;--stagger-i:4;">
+            <div class="card-head"><h2 class="card-title">${ELIcon('shield-check', 17, 'anim-shield')}${esc(t('adm_risk_profile'))}</h2></div>
             ${P6.radarChartHTML(ov.radar_profile)}
           </div>
         </div>
@@ -1203,7 +1264,7 @@
         <td><div class="cell-person">${ELAvatar(m.uid, 36, m.display_name)}<div><strong>${esc(m.display_name)}</strong><div class="card-sub">${esc(maskEmail(m.email))}</div></div></div></td>
         <td><strong>${esc(m.bank_name)}</strong><div class="card-sub">${esc(m.branch)} (${esc(m.city)})</div></td>
         <td>${esc(m.employee_id)}</td>
-        <td>${esc(m.manager_role)}</td>
+        <td>${esc(friendlyRole(m.manager_role))}</td>
         <td><strong>${m.decisions_count}</strong></td>
         <td><span class="chip chip-green">${m.approval_rate_pct}%</span></td>
       </tr>`).join('');
@@ -1235,7 +1296,7 @@
     const rows = (pg.owners || []).map((o) => `
       <tr>
         <td><div class="cell-person">${ELAvatar(o.uid, 36, o.display_name)}<div><strong>${esc(o.display_name)}</strong><div class="card-sub">${esc(maskEmail(o.email))}</div></div></div></td>
-        <td><strong>${esc(o.business_name || '—')}</strong><div class="card-sub">${esc(o.business_type || 'MSME')}</div></td>
+        <td><strong>${esc(o.business_name || '—')}</strong><div class="card-sub">${esc(String(o.business_type || 'MSME').replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()))}</div></td>
         <td>${esc(o.city || '—')}${o.state ? ', ' + esc(o.state) : ''}</td>
         <td class="masked-id">${esc(fmtMasked(o.gstin_masked))}</td>
         <td class="masked-id">${esc(fmtMasked(o.udyam_masked))}</td>
@@ -1301,15 +1362,15 @@
             <div class="lang-count">${esc(appCount)} application(s) · Latin digits 0-9</div>
           </div>
           <div class="lang-monument-foot">
-            <button type="button" class="btn btn-sm lang-preview-btn" data-quick-lang="${esc(l.code)}">Preview UI in ${esc(l.native)}</button>
+            <button type="button" class="btn btn-sm lang-preview-btn" data-quick-lang="${esc(l.code)}">${esc(t('adm_langs_preview_btn'))} ${esc(l.native)}</button>
           </div>
         </article>`;
     }).join('');
     return `
       <div class="page-head">
         <div>
-          <h1>13 Indian Languages</h1>
-          <p>Regional Indian heritage cards with full UI translation, vernacular applicant summaries, and Urdu RTL support</p>
+          <h1>${esc(t('adm_langs_title'))}</h1>
+          <p>${esc(t('adm_langs_sub'))}</p>
         </div>
       </div>
       <div class="lang-monument-grid">${cards}</div>`;
@@ -1400,19 +1461,19 @@
 
     const kpiRow = res ? `
       <div class="pastel-kpi-4">
-        <div class="pastel-kpi pastel-mint stagger-item" style="--stagger-i:0;">
+        <div class="pastel-kpi pastel-mint stagger-item" data-hint-key="credit score" style="--stagger-i:0;">
           <div class="pastel-top">
             <div class="pastel-icon">${ELIcon('gauge', 20, 'anim-gauge')}</div>
-            <span class="pastel-trend">${esc(res.risk_band)} Risk</span>
+            <span class="pastel-trend">${esc(friendlyRiskBand(res.risk_band))} Risk</span>
           </div>
           <div class="pastel-bottom">
-            <div><div class="pastel-lbl">${esc(t('kpi_score'))}</div><div class="pastel-num countup" data-target="${res.total_score}" data-decimals="0">${res.total_score}</div></div>
+            <div><div class="pastel-lbl">${esc(t('kpi_score'))}</div><div class="pastel-num countup" data-counter-id="own-score" data-target="${res.total_score}" data-decimals="0">${res.total_score}</div></div>
             ${P6 ? P6.glowingScoreRing(res.total_score, res.held, 62) : miniScoreRing(res.total_score, res.held)}
           </div>
         </div>
-        ${P6.pastelKpiCard('pastel-lav', 'wallet', rec ? `${rec.tenure_months}m @ 14%` : 'HELD', !res.held, t('kpi_loan'), rec ? rec.recommended_amount_display : 'Held', rec ? loanRaw : null, [20, 38, 42, 60, 74, 88], '#7635DC', rec ? loanFmt : null)}
-        ${P6.pastelKpiCard('pastel-amber', 'trending-up', 'Verified', true, 'Monthly Surplus', okpis ? okpis.monthly_surplus_display : (rec ? fmtINR(rec.verified_monthly_surplus) : '—'), surpAmtNum > 0 ? surpRaw : null, [40, 48, 52, 68, 62, 82], '#B76E00', surpFmt)}
-        ${P6.pastelKpiCard('pastel-coral', 'shield-check', chk ? `${chk.verified_count}/${chk.total_documents}` : '7/7', true, t('kpi_docs'), `${docPct}%`, docPct, [50, 62, 70, 78, 86, docPct], '#B71D18', { suffix: '%', decimals: 0 })}
+        ${P6.pastelKpiCard('pastel-lav', 'wallet', rec ? `${rec.tenure_months}m @ 14%` : 'Hold', !res.held, t('kpi_loan'), rec ? rec.recommended_amount_display : 'Held', rec ? loanRaw : null, [20, 38, 42, 60, 74, 88], '#7635DC', rec ? { ...loanFmt, counterId: 'own-loan', hintKey: 'safe loan amount' } : { counterId: 'own-loan', hintKey: 'safe loan amount' })}
+        ${P6.pastelKpiCard('pastel-amber', 'trending-up', 'Verified', true, t('kpi_surplus'), okpis ? okpis.monthly_surplus_display : (rec ? fmtINR(rec.verified_monthly_surplus) : '—'), surpAmtNum > 0 ? surpRaw : null, [40, 48, 52, 68, 62, 82], '#B76E00', { ...surpFmt, counterId: 'own-surplus', hintKey: 'monthly surplus' })}
+        ${P6.pastelKpiCard('pastel-coral', 'shield-check', chk ? ((chk.uploaded_count || 0) + (chk.review_count || 0) > 0 ? `${chk.verified_count} ver · ${(chk.uploaded_count || 0) + (chk.review_count || 0)} up / ${chk.total_documents}` : `${chk.verified_count}/${chk.total_documents}`) : '7/7', true, t('kpi_docs'), `${docPct}%`, docPct, [50, 62, 70, 78, 86, docPct], '#B71D18', { suffix: '%', decimals: 0, counterId: 'own-docs', hintKey: 'doc readiness' })}
       </div>` : (activeIdent.is_real_user ? `
       <div class="card" style="text-align:center;padding:28px 20px;margin-bottom:18px;">
         <div style="font-size:16px;font-weight:700;margin-bottom:6px;">Upload your statements to calculate your readiness score</div>
@@ -1449,11 +1510,15 @@
       <strong>${esc(s.step)}</strong>
       <div class="card-sub">${esc(s.note)}</div></li>`).join('') : '';
 
-    const chkPills = chk ? `<div class="checklist-mini-grid">${(chk.items || []).map((it) => `
-      <div class="chk-pill ${it.status === 'VERIFIED' ? 'ok' : 'miss'}">
-        ${ELIcon(it.status === 'VERIFIED' ? 'shield-check' : 'alert-triangle', 14, it.status === 'VERIFIED' ? 'anim-shield' : '')}
+    const chkPills = chk ? `<div class="checklist-mini-grid">${(chk.items || []).map((it) => {
+      const cls = it.status === 'VERIFIED' ? 'ok' : ((it.status === 'UPLOADED' || it.status === 'REVIEW') ? 'pending' : 'miss');
+      const ic = it.status === 'VERIFIED' ? 'shield-check' : ((it.status === 'UPLOADED' || it.status === 'REVIEW') ? 'clock' : 'alert-triangle');
+      return `
+      <div class="chk-pill ${cls}">
+        ${ELIcon(ic, 14, it.status === 'VERIFIED' ? 'anim-shield' : '')}
         <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><strong>${esc(it.name)}</strong></span>
-      </div>`).join('')}</div>` : '';
+      </div>`;
+    }).join('')}</div>` : '';
 
     const topHTML = `
       <div class="page-head">
@@ -1474,8 +1539,8 @@
               <h2>Namaste, ${esc(activeIdent.owner_name)}</h2>
               <p>${res ? (res.held ? `Score ${res.total_score}/100 — HELD for GST–bank verification (${Math.round(res.gst_bank_mismatch_pct)}% gap).` : `Score ${res.total_score}/100 (${res.risk_band} Risk) · Safe working capital offer: ${rec ? rec.recommended_amount_display : '—'} for ${rec ? rec.tenure_months : 0} months.`) : 'Upload your bank statement, GST return & UPI export for an instant 0–100 score.'}</p>
               <div style="display:flex;gap:10px;flex-wrap:wrap;">
-                <button type="button" class="btn btn-accent btn-sm" id="heroUploadCta">${ELIcon('upload', 14)}Upload new statement</button>
-                <button type="button" class="btn btn-outline btn-sm" style="background:transparent;color:#fff;border-color:#3f3f46;" data-subtab="application">${ELIcon('clipboard-check', 14)}Track Application</button>
+                <button type="button" class="btn btn-accent btn-sm" id="heroUploadCta">${ELIcon('upload', 14)}${esc(t('owner_upload_cta'))}</button>
+                <button type="button" class="btn btn-outline btn-sm" style="background:transparent;color:#fff;border-color:#3f3f46;" data-subtab="application">${ELIcon('clipboard-check', 14)}${esc(t('owner_track_cta'))}</button>
               </div>
             </div>
           </div>
@@ -1483,7 +1548,7 @@
         <div class="col-4">
           <div class="insight-card">
             <div>
-              <div class="insight-eyebrow">${ELIcon('sparkles', 14)}Next Best Action</div>
+              <div class="insight-eyebrow">${ELIcon('sparkles', 14)}${esc(t('owner_next_action'))}</div>
               <h3 style="margin:8px 0 6px;font-size:17px;">${esc(nxt.title)}</h3>
               <p class="card-sub">${esc(nxt.detail)}</p>
             </div>
@@ -1529,15 +1594,15 @@
       ${oa && !oa.empty ? `
       <div class="grid-12">
         <div class="col-4">
-          <div class="card stagger-item" style="height:100%;margin-bottom:0;--stagger-i:1;">
-            <div class="card-head"><h2 class="card-title">${ELIcon('gauge', 17, 'anim-gauge')}Score Composition (5 Factors)</h2></div>
+          <div class="card stagger-item" data-hint-key="score composition" style="height:100%;margin-bottom:0;--stagger-i:1;">
+            <div class="card-head"><h2 class="card-title">${ELIcon('gauge', 17, 'anim-gauge')}${esc(t('owner_score_comp'))}</h2></div>
             ${ownerDonut}
           </div>
         </div>
         <div class="col-8">
-          <div class="card stagger-item" style="height:100%;margin-bottom:0;--stagger-i:2;">
+          <div class="card stagger-item" data-hint-key="monthly inflow vs outflow" style="height:100%;margin-bottom:0;--stagger-i:2;">
             <div class="card-head">
-              <div><h2 class="card-title">${ELIcon('bar-chart-3', 17)}Monthly Inflow vs Outflow (6 Months)</h2><p class="card-sub">Verified cashflow trend anchored on extracted bank &amp; UPI totals</p></div>
+              <div><h2 class="card-title">${ELIcon('bar-chart-3', 17)}${esc(t('owner_cashflow_title'))}</h2><p class="card-sub">Verified cashflow trend anchored on extracted bank &amp; UPI totals</p></div>
               <span class="chip chip-green">6m Trend</span>
             </div>
             <div id="ownerCashflowChartSlot" class="chart-swap-slot">${ownerBars}</div>
@@ -1548,25 +1613,36 @@
       <!-- Row 4: Horizontal Factor vs Peer Comparison (8 cols) + 5-Axis Radar Chart (4 cols) -->
       <div class="grid-12">
         <div class="col-8">
-          <div class="card stagger-item" style="height:100%;margin-bottom:0;--stagger-i:3;">
+          <div class="card stagger-item" data-hint-key="factor scores vs sector peer" style="height:100%;margin-bottom:0;--stagger-i:3;">
             <div class="card-head">
-              <div><h2 class="card-title">${ELIcon('building-2', 17)}My Factor Scores vs Sector Peer Average</h2><p class="card-sub">Every factor cites the exact document page</p></div>
+              <div><h2 class="card-title">${ELIcon('building-2', 17)}${esc(t('owner_peer_title'))}</h2><p class="card-sub">Every factor cites the exact document page</p></div>
               <span class="chip ${res && res.held ? 'chip-red' : ''}">${esc(t('mismatch_lbl'))}: ${res ? Math.round(res.gst_bank_mismatch_pct) : 0}%</span>
             </div>
             ${ownerPeerBars}
           </div>
         </div>
         <div class="col-4">
-          <div class="card stagger-item" style="height:100%;margin-bottom:0;--stagger-i:4;">
-            <div class="card-head"><h2 class="card-title">${ELIcon('shield-check', 17, 'anim-shield')}My Business vs Peer Radar</h2></div>
+          <div class="card stagger-item" data-hint-key="business vs peer radar" style="height:100%;margin-bottom:0;--stagger-i:4;">
+            <div class="card-head"><h2 class="card-title">${ELIcon('shield-check', 17, 'anim-shield')}${esc(t('owner_radar_title'))}</h2></div>
             ${ownerRadar}
           </div>
         </div>
       </div>
 
-      <!-- What-If Deterministic Loan Simulator + EMI Affordability Gauge -->
+      <!-- What-If Deterministic Loan Simulator + EMI Affordability Gauge (paused whenever HELD) -->
       <div style="margin-bottom:18px;">
-        ${P7 ? P7.whatIfCardHTML(oa.emi_gauge, state.whatIfAmt || oa.emi_gauge.default_amount, state.whatIfTenure || oa.emi_gauge.default_tenure) : ''}
+        ${res && res.held ? `
+        <div class="card" style="border-left:4px solid var(--accent);background:#FFF8F7;">
+          <div class="card-head" style="margin-bottom:8px;">
+            <div>
+              <h2 class="card-title" style="color:var(--accent);">${ELIcon('alert-triangle', 18)}${esc(t('owner_hold_no_offer_title'))}</h2>
+              <p class="card-sub">GST vs Bank Deposit Gap: <strong>${Math.round(res.gst_bank_mismatch_pct || 0)}%</strong> (above 25% verification threshold)</p>
+            </div>
+            <span class="chip chip-red">Hold · No Offer Issued</span>
+          </div>
+          <p class="card-sub" style="margin:0 0 12px;font-size:13px;line-height:1.6;">${esc(t('owner_hold_no_offer_body'))}</p>
+          <button type="button" class="btn btn-outline btn-sm" data-subtab="documents">${ELIcon('upload', 14)}Review &amp; Upload Documents</button>
+        </div>` : (P7 ? P7.whatIfCardHTML(oa.emi_gauge, state.whatIfAmt || oa.emi_gauge.default_amount, state.whatIfTenure || oa.emi_gauge.default_tenure) : '')}
       </div>
 
       <!-- Row 5: Activity Feed (7 cols) + Application Journey Timeline (5 cols) -->
@@ -1587,10 +1663,10 @@
 
       <!-- Government Checklist Progress with Animated Ticks -->
       ${chk ? `
-      <div class="card">
+      <div class="card" data-hint-key="document checklist">
         <div class="card-head">
           <div><h2 class="card-title">${ELIcon('clipboard-check', 18)}Document Checklist Readiness</h2><p class="card-sub">All PAN / GSTIN / Udyam IDs masked to last 4 digits</p></div>
-          <span class="chip chip-green">${chk.readiness_pct}% Ready</span>
+          <span class="chip chip-green">${chk.readiness_pct}% Ready (${chk.verified_count} verified${((chk.uploaded_count || 0) + (chk.review_count || 0)) > 0 ? `, ${(chk.uploaded_count || 0) + (chk.review_count || 0)} uploaded` : ''} of ${chk.total_documents})</span>
         </div>
         <div class="bar-bg" style="height:9px;"><div class="bar-fg" style="width:${chk.readiness_pct}%;background:#00A76F;"></div></div>
         ${chkPills}
@@ -1695,12 +1771,12 @@
       const eo = a.engine_output;
       const steps = (a.audit_trail || []).map((ev) => {
         const dotCls = ev.action.includes('APPROVED') ? 'green' : (ev.action.includes('HOLD') || ev.action.includes('REJECTED') ? 'accent' : '');
-        return `<li><span class="dot ${dotCls}"></span><strong>${esc(String(ev.action || '').replace(/_/g, ' '))}</strong> · <span class="card-sub">${esc(ev.actor)}</span><div>${esc(ev.note)}</div><div class="card-sub" style="font-size:11px;">${esc(fmtDecisionTime(ev.timestamp))}</div></li>`;
+        return `<li><span class="dot ${dotCls}"></span><strong>${esc(friendlyStatus(ev.action))}</strong> · <span class="card-sub">${esc(ev.actor)}</span><div>${esc(ev.note)}</div><div class="card-sub" style="font-size:11px;">${esc(fmtDecisionTime(ev.timestamp))}</div></li>`;
       }).join('');
       return `
         <div class="card">
           <div class="card-head">
-            <div class="cell-person">${ELAvatar(a.id, 42, a.business_name)}<div><h2 class="card-title">${esc(a.business_name)}</h2><p class="card-sub">${esc(a.id)} · ${esc(a.label)} · Score ${eo.total_score}/100 · ${eo.loan_recommendation ? esc(eo.loan_recommendation.recommended_amount_display) : 'Held'}</p></div></div>
+            <div class="cell-person">${ELAvatar(a.id, 42, a.business_name)}<div><h2 class="card-title">${esc(a.business_name)}</h2><p class="card-sub">${esc(a.id)} · ${esc(friendlyLabel(a.label))} · Score ${eo.total_score}/100 · ${eo.loan_recommendation ? esc(eo.loan_recommendation.recommended_amount_display) : 'Held'}</p></div></div>
             ${statusChip(a.queue_status)}
           </div>
           <ul class="timeline">${steps}</ul>
@@ -1726,7 +1802,7 @@
         <td>${esc(it.missing_hint ? `${it.missing_hint} (${it.score_impact})` : it.score_impact)}</td>
       </tr>`).join('') : '';
     return `
-      <div class="page-head"><div><h1>${esc(t('checklist_title'))}</h1><p>${esc(t('checklist_sub'))}</p></div>${chk ? `<span class="chip chip-green">${ELIcon('shield-check', 14)}Readiness: ${chk.readiness_pct}%</span>` : ''}</div>
+      <div class="page-head"><div><h1>${esc(t('checklist_title'))}</h1><p>${esc(t('checklist_sub'))}</p></div>${chk ? `<span class="chip chip-green">${ELIcon('shield-check', 14)}Readiness: ${chk.readiness_pct}% (${chk.verified_count} verified${((chk.uploaded_count || 0) + (chk.review_count || 0)) > 0 ? `, ${(chk.uploaded_count || 0) + (chk.review_count || 0)} uploaded` : ''} of ${chk.total_documents})</span>` : ''}</div>
       <div class="card"><div class="table-wrap"><table><thead><tr><th>#</th><th>Document</th><th>Status</th><th>Masked ID</th><th>Impact / Missing</th></tr></thead><tbody>${rows || '<tr><td colspan="5">Select a business in Overview first.</td></tr>'}</tbody></table></div></div>`;
   }
 
@@ -1768,28 +1844,28 @@
   function renderHelpView(role) {
     const isMgr = role === 'manager';
     const items = isMgr ? [
-      { q: 'What does a HOLD status mean?', a: 'A HOLD means reported GST sales and bank deposits differ by more than 25%. It is a verification flag, not proof of fraud. Confirm missing invoices before issuing any offer.' },
-      { q: 'How are safe loan amounts calculated?', a: 'Loan amounts are capped by verified monthly surplus after existing EMIs, using 36/24/18 month tenures by score band (>=75 / >=55 / >=40) at an illustrative 14% p.a. rate.' },
-      { q: 'Why are ID numbers masked?', a: 'For applicant privacy, PAN, GSTIN, and Udyam numbers always display only the last 4 characters across queues, drawers, and PDF reports.' },
-      { q: 'Are manager decisions recorded?', a: 'Yes. Every Approve, Hold, or Reject action writes an immutable entry to the Decisions audit trail with reason, officer name, and timestamp.' },
+      { q: t('help_mgr_q1'), a: t('help_mgr_a1') },
+      { q: t('help_mgr_q2'), a: t('help_mgr_a2') },
+      { q: t('help_mgr_q3'), a: t('help_mgr_a3') },
+      { q: t('help_mgr_q4'), a: t('help_mgr_a4') },
     ] : [
-      { q: 'Which documents should I upload?', a: 'Upload your 6-month bank statement PDF, GST return summary, and UPI settlement export. You can also test instantly with any Sample Pack.' },
-      { q: 'Why is my application showing HOLD?', a: 'A HOLD only means your GST sales and bank deposits differ by more than 25%. Uploading missing invoices or alternate bank accounts helps your branch manager review and unlock sizing.' },
-      { q: 'Is my personal information safe?', a: 'Yes. Your PAN, GSTIN, and Udyam numbers are always masked to show only the last 4 characters. A real branch manager always signs the final decision.' },
-      { q: 'Can I read my summary in my own language?', a: 'Yes. Use the language switcher in the top bar or inside your Summary panel to read explanations in 13 Indian languages including Telugu, Hindi, Tamil, and Urdu (RTL).' },
+      { q: t('help_owner_q1'), a: t('help_owner_a1') },
+      { q: t('help_owner_q2'), a: t('help_owner_a2') },
+      { q: t('help_owner_q3'), a: t('help_owner_a3') },
+      { q: t('help_owner_q4'), a: t('help_owner_a4') },
     ];
     return `
-      <div class="page-head"><div><h1>${esc(t('nav_help'))}</h1><p>Plain-language guidance for ${isMgr ? 'branch credit officers' : 'small business applicants'}</p></div></div>
+      <div class="page-head"><div><h1>${esc(t('nav_help'))}</h1><p>${esc(t(isMgr ? 'help_sub_mgr' : 'help_sub_owner'))}</p></div></div>
       <div class="grid-12">
         <div class="col-8">
           <div class="card">
-            <div class="card-head"><h2 class="card-title">${ELIcon('help-circle', 18)}Frequently Asked Questions</h2></div>
+            <div class="card-head"><h2 class="card-title">${ELIcon('help-circle', 18)}${esc(t('faq_title'))}</h2></div>
             <div class="faq-list">${items.map((it, idx) => `<details class="faq-item" ${idx === 0 ? 'open' : ''}><summary><span>${esc(it.q)}</span>${ELIcon('chevron-down', 16)}</summary><p>${esc(it.a)}</p></details>`).join('')}</div>
           </div>
         </div>
         <div class="col-4">
           <div class="card">
-            <div class="card-head"><h2 class="card-title">${ELIcon('shield-check', 18)}Need Assistance?</h2></div>
+            <div class="card-head"><h2 class="card-title">${ELIcon('shield-check', 18)}${esc(t('help_assist_title'))}</h2></div>
             <p class="card-sub">Keep your masked application ID handy when contacting your branch loan desk.</p>
             <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px;">
               <div class="stat-tile" style="padding:12px;"><span>Desk Hours</span><strong style="font-size:15px;">Mon–Sat · 9:30 AM – 6:30 PM IST</strong></div>
@@ -1831,7 +1907,7 @@
 
     const recentFeed = (m.recent_feed || []).map((a) => `
       <div class="feed-item" style="cursor:pointer;" data-open-drawer="${esc(a.id)}">
-        ${ELAvatar(a.id, 38, a.business_name)}
+        ${ELAvatar(a.id, 38, a.owner_name || a.business_name)}
         <div class="feed-body">
           <strong>${esc(a.business_name)} ${a.held ? `<span style="color:var(--accent);">${ELIcon('alert-triangle', 13)}</span>` : ''}</strong>
           <span>${esc(a.sector)} · ${esc(a.location)} · ${esc(a.language.toUpperCase())} · ${esc(a.amount_display)}</span>
@@ -1884,25 +1960,26 @@
       </div>
 
       <!-- Row 2: 4 Pastel KPI Cards -->
+      ${(state.user && state.user.role === 'bank_manager' && state.user.verification_status === 'PENDING_VERIFICATION') ? `<div class="oversight-banner" style="background:#FFF7E0;border-color:#FDE68A;color:#92400E;margin-bottom:14px;">${ELIcon('clock', 16)}<span>${esc(t('mgr_pending_verify_banner'))}</span></div>` : ''}
       <div class="pastel-kpi-4">
-        ${P6.pastelKpiCard('pastel-lav', 'clock', '+6.2%', true, 'Pending Review', (k.pending_review || 0).toLocaleString('en-IN'), k.pending_review, [40, 52, 48, 60, 55, 64], '#7635DC')}
-        ${P6.pastelKpiCard('pastel-mint', 'check-circle', '+12.8%', true, 'Approved This Month', (k.approved_this_month || 0).toLocaleString('en-IN'), k.approved_this_month, [30, 44, 52, 66, 70, 88], '#007867')}
-        ${P6.pastelKpiCard('pastel-coral', 'alert-triangle', '-3.1%', false, 'Held for Verification', (k.held_count || 0).toLocaleString('en-IN'), k.held_count, [72, 60, 68, 54, 58, 44], '#B71D18')}
-        ${P6.pastelKpiCard('pastel-amber', 'gauge', 'Fast SLA', true, 'Avg Decision Time', `${k.avg_decision_time_hrs} hrs`, Number(k.avg_decision_time_hrs || 0), [80, 68, 60, 54, 48, 42], '#B76E00', { suffix: ' hrs', decimals: 1 })}
+        ${P6.pastelKpiCard('pastel-lav', 'clock', '+6.2%', true, t('kpi_pending_review'), (k.pending_review || 0).toLocaleString('en-IN'), k.pending_review, [40, 52, 48, 60, 55, 64], '#7635DC', { counterId: 'mgr-pending', hintKey: 'pending review' })}
+        ${P6.pastelKpiCard('pastel-mint', 'check-circle', '+12.8%', true, t('kpi_approved_month'), (k.approved_this_month || 0).toLocaleString('en-IN'), k.approved_this_month, [30, 44, 52, 66, 70, 88], '#007867', { counterId: 'mgr-appr', hintKey: 'approved this month' })}
+        ${P6.pastelKpiCard('pastel-coral', 'alert-triangle', '-3.1%', false, t('kpi_held_files'), (k.held_count || 0).toLocaleString('en-IN'), k.held_count, [72, 60, 68, 54, 58, 44], '#B71D18', { counterId: 'mgr-held', hintKey: 'held for verification' })}
+        ${P6.pastelKpiCard('pastel-amber', 'gauge', 'Fast SLA', true, t('kpi_avg_sla'), `${k.avg_decision_time_hrs} hrs`, Number(k.avg_decision_time_hrs || 0), [80, 68, 60, 54, 48, 42], '#B76E00', { suffix: ' hrs', decimals: 1, counterId: 'mgr-sla', hintKey: 'avg decision time' })}
       </div>
 
       <!-- Row 3: Status Donut (4 cols) + Received vs Approved Monthly Bars (8 cols, 6m/YTD pill) -->
       <div class="grid-12">
         <div class="col-4">
-          <div class="card stagger-item" style="height:100%;margin-bottom:0;--stagger-i:1;">
-            <div class="card-head"><h2 class="card-title">${ELIcon('gauge', 17, 'anim-gauge')}Queue by Status</h2></div>
+          <div class="card stagger-item" data-hint-key="queue by status" style="height:100%;margin-bottom:0;--stagger-i:1;">
+            <div class="card-head"><h2 class="card-title">${ELIcon('gauge', 17, 'anim-gauge')}${esc(t('mgr_queue_by_status'))}</h2></div>
             ${statusDonut}
           </div>
         </div>
         <div class="col-8">
-          <div class="card stagger-item" style="height:100%;margin-bottom:0;--stagger-i:2;">
+          <div class="card stagger-item" data-hint-key="received vs approved" style="height:100%;margin-bottom:0;--stagger-i:2;">
             <div class="card-head">
-              <div><h2 class="card-title">${ELIcon('bar-chart-3', 17)}Received vs Approved by Month</h2><p class="card-sub">Live branch queue + 1L portfolio flow</p></div>
+              <div><h2 class="card-title">${ELIcon('bar-chart-3', 17)}${esc(t('mgr_vol_title'))}</h2><p class="card-sub">Live branch queue + 1,00,000+ portfolio flow</p></div>
               <div class="segmented">
                 <button type="button" class="${state.mgrPeriod === '6m' ? 'active' : ''}" data-mgr-period="6m">6 Months</button>
                 <button type="button" class="${state.mgrPeriod === 'ytd' ? 'active' : ''}" data-mgr-period="ytd">YTD (12m)</button>
@@ -1916,14 +1993,14 @@
       <!-- Row 4: Approval Rate by Business Type (8 cols) + Portfolio 5-Axis Radar (4 cols) -->
       <div class="grid-12">
         <div class="col-8">
-          <div class="card stagger-item" style="height:100%;margin-bottom:0;--stagger-i:3;">
-            <div class="card-head"><h2 class="card-title">${ELIcon('building-2', 17)}Approval Rate by Business Type</h2><span class="chip chip-green">1L Portfolio</span></div>
+          <div class="card stagger-item" data-hint-key="approval rate by business type" style="height:100%;margin-bottom:0;--stagger-i:3;">
+            <div class="card-head"><h2 class="card-title">${ELIcon('building-2', 17)}${esc(t('mgr_approval_type'))}</h2><span class="chip chip-green">All Portfolio</span></div>
             ${P7.businessTypeBarsHTML(m.approval_by_type || [])}
           </div>
         </div>
         <div class="col-4">
-          <div class="card stagger-item" style="height:100%;margin-bottom:0;--stagger-i:4;">
-            <div class="card-head"><h2 class="card-title">${ELIcon('shield-check', 17, 'anim-shield')}Portfolio Risk Factors</h2></div>
+          <div class="card stagger-item" data-hint-key="portfolio risk factors" style="height:100%;margin-bottom:0;--stagger-i:4;">
+            <div class="card-head"><h2 class="card-title">${ELIcon('shield-check', 17, 'anim-shield')}${esc(t('mgr_risk_factors'))}</h2></div>
             ${P7.dualRadarHTML(m.radar_profile, 'Portfolio Avg', '#00A76F', 'rgba(0,167,111,0.22)', null)}
           </div>
         </div>
@@ -1934,15 +2011,15 @@
         <div class="col-8">
           <div class="card stagger-item" style="height:100%;margin-bottom:0;--stagger-i:5;">
             <div class="card-head">
-              <h2 class="card-title">${ELIcon('activity', 17)}Recent Applications Feed</h2>
-              <button type="button" class="btn btn-outline btn-sm" data-subtab="queue">Open 1L Queue ${ELIcon('chevron-right', 13)}</button>
+              <h2 class="card-title">${ELIcon('activity', 17)}${esc(t('mgr_recent_feed'))}</h2>
+              <button type="button" class="btn btn-outline btn-sm" data-subtab="queue">Open Full Queue ${ELIcon('chevron-right', 13)}</button>
             </div>
             ${recentFeed}
           </div>
         </div>
         <div class="col-4">
           <div class="card stagger-item" style="height:100%;margin-bottom:0;--stagger-i:6;">
-            <div class="card-head"><h2 class="card-title">${ELIcon('clock', 17)}Decision Timeline</h2></div>
+            <div class="card-head"><h2 class="card-title">${ELIcon('clock', 17)}${esc(t('mgr_decision_timeline'))}</h2></div>
             <ul class="timeline">${decTimeline}</ul>
           </div>
         </div>
@@ -1955,7 +2032,7 @@
       const isHeld = a.status === 'HOLD' || gap > 25;
       return `
         <tr>
-          <td><div class="cell-person">${ELAvatar(a.id, 34, a.business_name)}<div><strong>${esc(a.business_name)}</strong><div class="card-sub">${esc(a.label || 'MSME')} · ${esc((a.language || 'en').toUpperCase())} · ${esc(a.city || '')}</div></div></div></td>
+          <td><div class="cell-person">${ELAvatar(a.id, 34, a.owner_name || a.business_name)}<div><strong>${esc(a.business_name)}</strong><div class="card-sub">${esc(friendlyLabel(a.label || 'MSME'))} · ${esc((a.language || 'en').toUpperCase())} · ${esc(a.city || '')}</div></div></div></td>
           <td><strong>${a.score}/100</strong></td>
           <td>${esc(a.amount_display || '—')}</td>
           <td>${isHeld ? `<span class="chip chip-red">${ELIcon('alert-triangle', 13)}${gap}%</span>` : `${gap}%`}</td>
@@ -2029,8 +2106,9 @@
   }
 
   function renderManagerDecisions() {
+    const csvBtn = state.route === 'admin' ? `<button type="button" class="btn btn-accent btn-sm" data-export-csv="1">${ELIcon('download', 14)}${esc(t('btn_export_csv'))}</button>` : '';
     return `
-      <div class="page-head"><div><h1>${esc(t('decisions_title'))}</h1><p>${esc(t('decisions_sub'))}</p></div><button type="button" class="btn btn-outline btn-sm" id="refreshDecBtn">${ELIcon('refresh-cw', 14)}Refresh</button></div>
+      <div class="page-head"><div><h1>${esc(t('decisions_title'))}</h1><p>${esc(t('decisions_sub'))}</p></div><div style="display:flex;gap:8px;flex-wrap:wrap;">${csvBtn}<button type="button" class="btn btn-outline btn-sm" id="refreshDecBtn">${ELIcon('refresh-cw', 14)}Refresh</button></div></div>
       <div class="card">
         ${dateFilterBarHTML('dec', state.decDateFrom, state.decDateTo, state.decPreset)}
         <div id="decResults" class="table-results-pane">${decResultsInner()}</div>
@@ -2131,6 +2209,9 @@
     const decisionBlock = state.drawerReadOnly ? `
       <div class="oversight-banner" style="margin-top:16px;">
         ${ELIcon('eye', 18)}<span>${esc(t('admin_readonly_note'))}</span>
+      </div>` : ((state.user && state.user.role === 'bank_manager' && state.user.verification_status === 'PENDING_VERIFICATION') ? `
+      <div class="oversight-banner" style="margin-top:16px;background:#FFF7E0;border-color:#FDE68A;color:#92400E;">
+        ${ELIcon('clock', 18)}<span>${esc(t('mgr_pending_verify_banner'))}</span>
       </div>` : `
       <div style="margin-top:20px;padding-top:16px;border-top:1px dashed var(--border);">
         <div class="kpi-label">${esc(t('decision_title'))}</div>
@@ -2140,7 +2221,7 @@
           <button type="button" class="btn btn-accent btn-sm" data-decide="HOLD">${ELIcon('alert-triangle', 14)}${esc(t('btn_hold'))}</button>
           <button type="button" class="btn btn-outline btn-sm" data-decide="REJECTED">${ELIcon('x', 14)}${esc(t('btn_reject'))}</button>
         </div>
-      </div>`;
+      </div>`);
 
     const auditItems = (rec.audit_trail || []).slice().reverse().map((ev) => `
       <li><span class="dot ${ev.action.includes('APPROVED') ? 'green' : (ev.action.includes('HOLD') || ev.action.includes('REJECTED') ? 'accent' : '')}"></span>
@@ -2285,11 +2366,7 @@
   function render() {
     applyDirAndLang();
     const root = document.getElementById('appRoot');
-    const heldCount = state.route === 'admin'
-      ? ((state.adminOverview && state.adminOverview.kpis && state.adminOverview.kpis.held_count) || 0)
-      : (state.route === 'manager'
-        ? ((state.mgrAnalyticsV7 && state.mgrAnalyticsV7.kpis && state.mgrAnalyticsV7.kpis.held_count) || 0)
-        : 0);
+    const heldCount = currentHeldCount();
 
     if (state.route === 'landing') {
       root.innerHTML = renderLanding();
@@ -2330,7 +2407,7 @@
           groupKey: 'grp_overview',
           items: [
             { id: 'analytics', icon: 'bar-chart-3', labelKey: 'nav_analytics' },
-            { id: 'queue', icon: 'clipboard-check', labelKey: 'nav_queue', badge: heldCount || null, badgeTitle: `${heldCount.toLocaleString('en-IN')} Held for Verification` },
+            { id: 'queue', icon: 'clipboard-check', labelKey: 'nav_queue', badge: heldCount, badgeSlot: true, badgeTitle: heldCount !== null ? `${heldCount.toLocaleString('en-IN')} Held for Verification` : 'Held count' },
             { id: 'portfolio', icon: 'building-2', labelKey: 'nav_portfolio' },
           ],
         },
@@ -2350,7 +2427,7 @@
           groupKey: 'grp_overview',
           items: [
             { id: 'analytics', icon: 'bar-chart-3', labelKey: 'nav_admin_analytics' },
-            { id: 'applications', icon: 'clipboard-check', labelKey: 'nav_admin_apps', badge: heldCount || null, badgeTitle: `${heldCount.toLocaleString('en-IN')} Held for Verification` },
+            { id: 'applications', icon: 'clipboard-check', labelKey: 'nav_admin_apps', badge: heldCount, badgeSlot: true, badgeTitle: heldCount !== null ? `${heldCount.toLocaleString('en-IN')} Held for Verification` : 'Held count' },
             { id: 'managers', icon: 'landmark', labelKey: 'nav_admin_managers' },
             { id: 'owners', icon: 'users', labelKey: 'nav_admin_owners' },
           ],
@@ -2472,28 +2549,17 @@
         if (state.lang === nextLang && !fromLangsTab) return;
         state.lang = nextLang;
         try { localStorage.setItem('easyloan_lang', state.lang); } catch (_) {}
-        const meta = (window.EASYLOAN_LANGUAGES || []).find((l) => l.code === state.lang) || { dir: 'ltr', native: state.lang };
-        document.documentElement.lang = state.lang;
-        document.documentElement.dir = meta.dir || 'ltr';
-        const gSel = document.getElementById('globalLangSelect');
-        if (gSel) gSel.value = state.lang;
+        applyDirAndLang();
+        if (state.memo && state.memo.selected_language !== state.lang) state.memo = null;
+        render();
+        const afterSel = document.getElementById('globalLangSelect');
+        if (afterSel) afterSel.value = state.lang;
+        const meta = (window.EASYLOAN_LANGUAGES || []).find((l) => l.code === state.lang) || { native: state.lang };
         if (fromLangsTab) {
-          render();
           toast(`UI language set to ${meta.native}`);
           return;
         }
-        const grp = el.closest('.segmented');
-        if (grp) {
-          grp.querySelectorAll('button').forEach((x) => x.classList.toggle('active', x === el));
-          syncSegmentedThumb(grp, true);
-        }
-        const mBox = document.querySelector('.memo-box');
-        if (mBox) mBox.classList.add('is-swapping');
         if (state.currentResult) await loadMemo(state.currentResult);
-        if (mBox) {
-          mBox.dir = (state.memoTab === 'owner' && state.lang === 'ur') ? 'rtl' : 'ltr';
-          mBox.classList.remove('is-swapping');
-        }
       };
     });
     document.querySelectorAll('[data-pick-role]').forEach((el) => {
@@ -2515,19 +2581,16 @@
       };
     });
 
-    const langSel = document.getElementById('globalLangSelect');
-    if (langSel) langSel.onchange = async () => {
-      const next = langSel.value;
-      state.lang = next;
-      try { localStorage.setItem('easyloan_lang', next); } catch (_) {}
-      applyDirAndLang();
-      state.langSpin = true;
-      render();
-      const afterSel = document.getElementById('globalLangSelect');
-      if (afterSel) afterSel.value = next;
-      setTimeout(() => { state.langSpin = false; }, 450);
-      if (state.currentResult) await loadMemo(state.currentResult);
-    };
+    // Force-sync every select control to state so DOM never drifts after async swaps
+    const _syncSel = (id, val) => { const el = document.getElementById(id); if (el) el.value = val || ''; };
+    _syncSel('globalLangSelect', state.lang);
+    _syncSel('adminAppsStatusSel', state.adminAppsStatus);
+    _syncSel('adminAppsLangSel', state.adminAppsLang);
+    _syncSel('mqStatusSel', state.mgrQueueStatus);
+    _syncSel('mqLangSel', state.mgrQueueLang);
+    _syncSel('mqBandSel', state.mgrQueueBand);
+    const _mqMisChk = document.getElementById('mqMismatchChk');
+    if (_mqMisChk) _mqMisChk.checked = !!state.mgrQueueMismatchOnly;
 
     document.querySelectorAll('[data-pw-toggle]').forEach((btn) => {
       btn.onclick = () => {
@@ -2655,8 +2718,6 @@
         loadAdminApplications();
       }, 260);
     };
-    if (aaStatus) aaStatus.onchange = () => { state.adminAppsStatus = aaStatus.value || ''; state.adminAppsCursor = null; loadAdminApplications(); };
-    if (aaLang) aaLang.onchange = () => { state.adminAppsLang = aaLang.value || ''; state.adminAppsCursor = null; loadAdminApplications(); };
 
     // Sleek Sliding Date-Range Filter Bars (Admin Apps, Manager Queue, Decisions Audit)
     const runDateScope = (scope) => {
@@ -2874,10 +2935,6 @@
       clearTimeout(_mqTimer);
       _mqTimer = setTimeout(() => { state.mgrQueueSearch = mqSearch.value || ''; state.mgrQueueCursor = null; loadManagerQueue(); }, 260);
     };
-    if (mqStatus) mqStatus.onchange = () => { state.mgrQueueStatus = mqStatus.value || ''; state.mgrQueueCursor = null; loadManagerQueue(); };
-    if (mqLang) mqLang.onchange = () => { state.mgrQueueLang = mqLang.value || ''; state.mgrQueueCursor = null; loadManagerQueue(); };
-    if (mqBand) mqBand.onchange = () => { state.mgrQueueBand = mqBand.value || ''; state.mgrQueueCursor = null; loadManagerQueue(); };
-    if (mqMis) mqMis.onchange = () => { state.mgrQueueMismatchOnly = !!mqMis.checked; state.mgrQueueCursor = null; loadManagerQueue(); };
     const mqPrev = document.getElementById('mqPrevBtn');
     if (mqPrev) mqPrev.onclick = () => { state.mgrQueueCursor = state.mgrQueueData.prev_cursor; loadManagerQueue(); };
     const mqNext = document.getElementById('mqNextBtn');
@@ -2892,6 +2949,7 @@
     if (refDec) refDec.onclick = loadDecisions;
     const csvBtn = document.getElementById('adminExportCsvBtn');
     if (csvBtn) csvBtn.onclick = downloadAdminCsv;
+    document.querySelectorAll('[data-export-csv]').forEach((b) => { b.onclick = downloadAdminCsv; });
   }
 
   // ==================== ACTIONS ====================
@@ -3083,7 +3141,7 @@
     const data = await r.json();
     if (!r.ok) { toast(data.detail || 'Seeded login failed', true); return; }
     saveSession(data.token, data.user);
-    toast(`Verified login: ${data.user.display_name} (${data.user.role})`);
+    toast(`Verified login: ${data.user.display_name} (${friendlyRole(data.user.role)})`);
     await navigate(routeForRole(data.user.role));
   }
 
@@ -3098,7 +3156,12 @@
     const data = await r.json();
     if (!r.ok) { state.authError = data.detail || 'Sign in failed'; render(); return; }
     saveSession(data.token, data.user);
-    if (data.user.preferred_language) state.lang = data.user.preferred_language;
+    let savedLang = null;
+    try { savedLang = localStorage.getItem('easyloan_lang'); } catch (_) {}
+    if (!savedLang && data.user.preferred_language && data.user.preferred_language !== 'en') {
+      state.lang = data.user.preferred_language;
+      try { localStorage.setItem('easyloan_lang', state.lang); } catch (_) {}
+    }
     toast(`Welcome back, ${data.user.display_name}`);
     await navigate(routeForRole(data.user.role));
   }
@@ -3144,12 +3207,17 @@
       city: document.getElementById('mgrCity').value.trim(),
       employee_id: document.getElementById('mgrEmpId').value.trim(),
       manager_role: document.getElementById('mgrRole').value,
+      invite_code: ((document.getElementById('mgrInviteCode') || {}).value || '').trim(),
     };
     const r = await fetch('/api/auth/signup/manager', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
     const data = await r.json();
     if (!r.ok) { state.authError = data.detail || 'Registration failed'; render(); return; }
     saveSession(data.token, data.user);
-    toast(`Manager account created (${data.user.bank_name})`);
+    if (data.user.verification_status === 'PENDING_VERIFICATION') {
+      toast(`Access requested (${data.user.bank_name}) — pending branch verification`);
+    } else {
+      toast(`Manager account verified (${data.user.bank_name})`);
+    }
     await navigate('manager', 'analytics');
   }
 
@@ -3413,27 +3481,51 @@
     const score = result.total_score;
     const rec = result.loan_recommendation;
     const gap = Math.round(Number(result.gst_bank_mismatch_pct || 0));
+    const stLbl = friendlyStatus(result.status);
     if (result.held) {
       const h = {
-        en: `Hello ${name}, your score is ${score}/100 (HOLD for verification). GST sales and bank deposits differ by ${gap}% (>25%). This is not proof of fraud — please share invoices to continue.`,
-        hi: `नमस्ते ${name}, आपका स्कोर ${score}/100 (सत्यापन हेतु रोका गया) है। GST बिक्री और बैंक जमा में ${gap}% अंतर है। यह धोखाधड़ी का प्रमाण नहीं है — कृपया बिल साझा करें।`,
-        te: `నమస్కారం ${name}, మీ స్కోర్ ${score}/100 (పరిశీలన కోసం ఆపబడింది). GST అమ్మకాలు మరియు బ్యాంక్ డిపాజిట్ల మధ్య ${gap}% తేడా ఉంది. ఇది మోసం కాదు — దయచేసి ఇన్‌వాయిస్‌లు పంచండి.`,
-        ta: `வணக்கம் ${name}, உங்கள் மதிப்பெண் ${score}/100 (சரிபார்ப்பிற்காக நிறுத்தப்பட்டுள்ளது). GST விற்பனை மற்றும் வங்கி வைப்பிற்கு இடையே ${gap}% வேறுபாடு உள்ளது.`,
-        ur: `السلام علیکم ${name}، آپ کا اسکور ${score}/100 (تصدیق کے لیے روکا گیا) ہے۔ GST اور بینک ڈپازٹ میں ${gap}% فرق ہے۔`,
+        en: `Hello ${name},\n\nYour EasyLoan AI score is ${score}/100, and your application is on HOLD for verification. GST sales and bank deposits differ by ${gap}% (above the 25% threshold). This is only a verification flag, NOT proof of fraud.\n\nNo loan offer or EMI simulation is issued while held so eligibility stays fair and accurate.\n\nNext step: share missing invoices or alternate bank statements so a branch manager can complete the review.`,
+        hi: `नमस्ते ${name},\n\nआपका EasyLoan AI स्कोर ${score}/100 है और आपका आवेदन सत्यापन हेतु HOLD (रोका गया) है। GST बिक्री और बैंक जमा में ${gap}% अंतर है (25% सीमा से अधिक)। यह केवल सत्यापन संकेत है, धोखाधड़ी का प्रमाण नहीं है।\n\nHOLD के दौरान कोई ऋण राशि या EMI प्रस्ताव जारी नहीं किया जाता।\n\nअगला कदम: कृपया छूटे हुए बिल या अन्य बैंक स्टेटमेंट साझा करें ताकि बैंक मैनेजर अंतिम समीक्षा कर सकें।`,
+        te: `నమస్కారం ${name},\n\nమీ EasyLoan AI స్కోర్ ${score}/100 మరియు మీ దరఖాస్తు పరిశీలన కోసం HOLD (నిలిపివేత) లో ఉంది. GST అమ్మకాలు మరియు బ్యాంక్ డిపాజిట్ల మధ్య ${gap}% తేడా ఉంది (25% పరిమితి కంటే ఎక్కువ). ఇది కేవలం పరిశీలన గుర్తు మాత్రమే, మోసానికి ఆధారం కాదు.\n\nHOLD లో ఉన్నప్పుడు రుణ మొత్తం లేదా EMI ఆఫర్ సూచించబడదు.\n\nతదుపరి దశ: దయచేసి మిస్ అయిన ఇన్‌వాయిస్‌లు లేదా ఇతర బ్యాంక్ స్టేట్‌మెంట్లు పంచండి. బ్రాంచ్ మేనేజర్ తుది నిర్ణయం తీసుకుంటారు.`,
+        ta: `வணக்கம் ${name},\n\nஉங்கள் EasyLoan AI மதிப்பெண் ${score}/100. உங்கள் விண்ணப்பம் சரிபார்ப்பிற்காக HOLD நிலையில் உள்ளது. GST விற்பனைக்கும் வங்கி வைப்புக்கும் இடையே ${gap}% வேறுபாடு உள்ளது. இது சரிபார்ப்புக் குறிப்பு மட்டுமே; மோசடிக்கான ஆதாரம் அல்ல.\n\nHOLD நிலையில் கடன் தொகை பரிந்துரைக்கப்படாது. மற்ற வங்கி அறிக்கைகளைப் பகிரவும்.`,
+        ur: `السلام علیکم ${name}،\n\nآپ کا EasyLoan AI اسکور ${score}/100 ہے اور آپ کی درخواست تصدیق کے لیے HOLD پر ہے۔ GST فروخت اور بینک ڈپازٹ میں ${gap}% فرق ہے (25% حد سے زیادہ)۔ یہ صرف تصدیق کا اشارہ ہے، دھوکہ دہی کا ثبوت نہیں۔\n\nHOLD کے دوران کوئی قرض کی پیشکش نہیں دی جاتی۔ براہ کرم دیگر بینک اسٹیٹمنٹس فراہم کریں۔`,
       };
       return h[lang] || h.en;
     }
     if (rec) {
+      const emi = fmtINR(rec.estimated_monthly_emi);
+      const surp = fmtINR(rec.verified_monthly_surplus);
       const a = {
-        en: `Hello ${name}, your score is ${score}/100 (${result.status}). You may qualify for up to ${rec.recommended_amount_display} over ${rec.tenure_months} months at illustrative ${rec.annual_interest_rate_pct}% p.a. (est. EMI ${fmtINR(rec.estimated_monthly_emi)}/mo).`,
-        hi: `नमस्ते ${name}, आपका स्कोर ${score}/100 (${result.status}) है। आप ${rec.tenure_months} महीनों के लिए ${rec.recommended_amount_display} तक के योग्य हो सकते हैं (अनुमानित EMI ${fmtINR(rec.estimated_monthly_emi)}/माह)।`,
-        te: `నమస్కారం ${name}, మీ స్కోర్ ${score}/100 (${result.status}). మీరు ${rec.tenure_months} నెలలకు ${rec.recommended_amount_display} వరకు అర్హత పొందవచ్చు (అంచనా EMI ${fmtINR(rec.estimated_monthly_emi)}/నెల).`,
-        ta: `வணக்கம் ${name}, உங்கள் மதிப்பெண் ${score}/100 (${result.status}). ${rec.tenure_months} மாதங்களுக்கு ${rec.recommended_amount_display} வரை தகுதி பெறலாம்.`,
-        ur: `السلام علیکم ${name}، آپ کا اسکور ${score}/100 (${result.status}) ہے۔ آپ ${rec.tenure_months} ماہ کے لیے ${rec.recommended_amount_display} تک اہل ہو سکتے ہیں۔`,
+        en: `Hello ${name},\n\nYour EasyLoan AI score is ${score}/100 (${stLbl}). Based on your verified monthly surplus of ${surp}, you may qualify for up to ${rec.recommended_amount_display} over ${rec.tenure_months} months at an illustrative ${rec.annual_interest_rate_pct}% p.a. rate.\n\nYour estimated monthly EMI is ${emi}/month, kept safely inside your business surplus so day-to-day operations stay comfortable.\n\nNext step: review your document checklist and submit to the branch manager for final approval.`,
+        hi: `नमस्ते ${name},\n\nआपका EasyLoan AI स्कोर ${score}/100 (${stLbl}) है। सत्यापित मासिक अधिशेष ${surp} के आधार पर आप ${rec.tenure_months} महीनों के लिए ${rec.recommended_amount_display} तक के योग्य हो सकते हैं (उदाहरण दर ${rec.annual_interest_rate_pct}% प्रति वर्ष)।\n\nआपकी अनुमानित EMI ${emi}/माह है, जो आपकी सुरक्षित सीमा के अंदर रखी गई है।\n\nअगला कदम: अपनी दस्तावेज़ सूची जांचें और बैंक मैनेजर को आवेदन भेजें।`,
+        te: `నమస్కారం ${name},\n\nమీ EasyLoan AI స్కోర్ ${score}/100 (${stLbl}). ధృవీకరించిన నెలవారీ మిగులు ${surp} ఆధారంగా మీరు ${rec.tenure_months} నెలలకు ${rec.recommended_amount_display} వరకు అర్హత పొందవచ్చు (ఉదాహరణ వడ్డీ ${rec.annual_interest_rate_pct}%).\n\nమీ అంచనా EMI ${emi}/నెల మాత్రమే — ఇది మీ నెలవారీ మిగులులో సురక్షిత పరిమితిలోనే ఉంటుంది.\n\nతదుపరి దశ: మీ పత్రాలను పరిశీలించి బ్రాంచ్ మేనేజర్‌కు దరఖాస్తు సమర్పించండి.`,
+        ta: `வணக்கம் ${name},\n\nஉங்கள் EasyLoan AI மதிப்பெண் ${score}/100 (${stLbl}). மாதாந்திர உபரி ${surp} அடிப்படையில் ${rec.tenure_months} மாதங்களுக்கு ${rec.recommended_amount_display} வரை தகுதி பெறலாம் (மதிப்பிடப்பட்ட EMI ${emi}/மாதம்).\n\nஅடுத்த படி: KYC ஆவணங்களைச் சமர்ப்பித்து கிளை மேலாளர் சரிபார்ப்பை முடிக்கவும்.`,
+        ur: `السلام علیکم ${name}،\n\nآپ کا EasyLoan AI اسکور ${score}/100 (${stLbl}) ہے۔ ماہانہ بچت ${surp} کی بنیاد پر آپ ${rec.tenure_months} ماہ کے لیے ${rec.recommended_amount_display} تک اہل ہو سکتے ہیں (متوقع EMI ${emi}/ماہ)۔\n\nاگلا قدم: دستاویزات کی جانچ کر کے برانچ مینیجر کو درخواست بھیجیں۔`,
       };
       return a[lang] || a.en;
     }
-    return `Hello ${name}, your score is ${score}/100 (${result.status}).`;
+    return `Hello ${name},\n\nYour EasyLoan AI score is ${score}/100 (${stLbl}). Building a steadier monthly surplus and reducing cheque bounces will improve future eligibility.`;
+  }
+
+  function instantLocalOfficerMemo(rec, eo) {
+    if (!eo) return '';
+    const name = eo.business_name || (rec && rec.business_name) || 'Business';
+    const sector = eo.sector || (rec && rec.sector) || 'MSME';
+    const loc = eo.location || (rec && rec.location) || 'India';
+    const score = eo.total_score || 0;
+    const rb = friendlyRiskBand(eo.risk_band);
+    const held = !!eo.held;
+    const gap = Math.round(Number(eo.gst_bank_mismatch_pct || 0));
+    const loan = eo.loan_recommendation;
+    const decision = held
+      ? `HOLD FOR VERIFICATION — GST vs bank deposit gap is ${gap}% (above 25% threshold). Verification flag, NOT proof of fraud. No loan offer issued while held.`
+      : (loan ? `${friendlyStatus(eo.status)} (${rb} Risk) — Indicative offer up to ${loan.recommended_amount_display} for ${loan.tenure_months} months at illustrative ${loan.annual_interest_rate_pct}% p.a. (Est. EMI ${fmtINR(loan.estimated_monthly_emi)}/mo).` : `${friendlyStatus(eo.status)} — Below minimum eligibility threshold.`);
+    const factors = (eo.factors || []).map((f) => `- ${f.label}: ${f.score}/${f.max_score} (Source: ${f.source_page || '—'})`).join('\n');
+    const flags = (eo.flags && eo.flags.length) ? eo.flags.map((fl) => `- ${fl}`).join('\n') : '- None raised by verified document checks.';
+    const next = held
+      ? '1. Request GSTR-2B/3B reconciliation and alternate bank statements.\n2. Verify cash sales or inter-account transfers.\n3. Re-evaluate once reconciled.'
+      : '1. Complete KYC & Udyam verification.\n2. Confirm NACH mandate and original bank statement download.\n3. Final sanction subject to branch credit policy.';
+    return `EASYLOAN AI — ONE-PAGE CREDIT MEMO\n==================================================\nBorrower      : ${name}\nSector / City : ${sector} | ${loc}\nReadiness     : ${score}/100 (${rb} Risk)\nDecision      : ${decision}\nGST–Bank Gap  : ${gap}%\n\n1. FACTOR BREAKDOWN\n${factors}\n\n2. FLAGS & EXCEPTIONS\n${flags}\n\n3. RECOMMENDED NEXT STEPS\n${next}\n\nNote: Every figure above is calculated strictly from verified uploaded documents. Interest rate (14% p.a.) is illustrative only.`;
   }
 
   async function loadMemo(result, callerSeq = null, demoIdOverride = null) {
@@ -3896,12 +3988,14 @@
   }
 
   async function loadManagerData() {
+    const sessAtStart = state.sessionSeq;
     const t0 = performance.now();
     const [anR, v7R, decR] = await Promise.all([
       fetch('/api/analytics', { headers: authHeaders() }),
       fetch(`/api/manager/analytics?period=${state.mgrPeriod || '6m'}`, { headers: authHeaders() }),
       fetch('/api/decisions', { headers: authHeaders() }),
     ]);
+    if (sessAtStart !== state.sessionSeq) return;
     state.lastLatencyMs = Math.round(performance.now() - t0);
     if (anR.ok) state.analytics = await anR.json();
     if (v7R.ok) {
@@ -3909,6 +4003,7 @@
       state.mgrPeriodCache[state.mgrPeriod || '6m'] = state.mgrAnalyticsV7;
     }
     if (decR.ok) state.decisions = (await decR.json()).decisions || [];
+    syncShellBadges();
     await loadManagerQueue();
   }
 
@@ -4045,16 +4140,20 @@
   }
 
   async function loadAdminData() {
+    const sessAtStart = state.sessionSeq;
     if (!state.user || state.user.role !== 'super_admin') {
       const r = await fetch('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ identifier: 'admin@demo.easyloan.ai', password: 'demo1234' }) });
+      if (sessAtStart !== state.sessionSeq) return;
       if (r.ok) { const d = await r.json(); saveSession(d.token, d.user); }
     }
+    const mySess = state.sessionSeq;
     const t0 = performance.now();
     const [ovR, decR, anR] = await Promise.all([
       fetch(`/api/admin/overview?period=${state.adminPeriod}`, { headers: authHeaders() }),
       fetch('/api/decisions', { headers: authHeaders() }),
       fetch('/api/analytics', { headers: authHeaders() }),
     ]);
+    if (mySess !== state.sessionSeq) return;
     state.lastLatencyMs = Math.round(performance.now() - t0);
     if (ovR.ok) {
       state.adminOverview = await ovR.json();
@@ -4065,6 +4164,8 @@
     if (state.subTab === 'applications' && !state.adminAppsData) await loadAdminApplications();
     if (state.subTab === 'owners' && !state.adminOwnersData) await loadAdminOwners();
     if (state.subTab === 'managers' && !state.adminMgrsData) await loadAdminManagers();
+    if (mySess !== state.sessionSeq) return;
+    syncShellBadges();
     renderMountedOrFull();
   }
 
@@ -4200,6 +4301,12 @@
         return;
       }
       state.drawerApp = await r.json();
+      state.drawerMemoCache = state.drawerMemoCache || {};
+      const _dmKey = `${state.drawerApp.id}::${state.drawerApp.language || 'en'}`;
+      state.drawerMemo = state.drawerMemoCache[_dmKey] || {
+        officer_memo: instantLocalOfficerMemo(state.drawerApp, state.drawerApp.engine_output),
+        selected_language: state.drawerApp.language || 'en',
+      };
       if (isAdmin) toast('View recorded in audit log');
       renderDrawer();
     } finally {
@@ -4225,6 +4332,38 @@
     await openDrawer(data.id, false);
     } finally { state.inFlight.decision = false; }
   }
+
+  // Single persistent delegated change listener — unbreakable across re-renders & DOM swaps
+  document.addEventListener('change', async (e) => {
+    const el = e.target;
+    if (!el || !el.id) return;
+    if (el.id === 'globalLangSelect') {
+      const next = el.value;
+      if (!next || next === state.lang) return;
+      state.lang = next;
+      try { localStorage.setItem('easyloan_lang', next); } catch (_) {}
+      applyDirAndLang();
+      if (state.memo && state.memo.selected_language !== next) state.memo = null;
+      state.langSpin = true;
+      render();
+      const afterSel = document.getElementById('globalLangSelect');
+      if (afterSel) afterSel.value = next;
+      setTimeout(() => { state.langSpin = false; }, 450);
+      if (state.currentResult) await loadMemo(state.currentResult);
+    } else if (el.id === 'adminAppsStatusSel') {
+      state.adminAppsStatus = el.value || ''; state.adminAppsCursor = null; loadAdminApplications();
+    } else if (el.id === 'adminAppsLangSel') {
+      state.adminAppsLang = el.value || ''; state.adminAppsCursor = null; loadAdminApplications();
+    } else if (el.id === 'mqStatusSel') {
+      state.mgrQueueStatus = el.value || ''; state.mgrQueueCursor = null; loadManagerQueue();
+    } else if (el.id === 'mqLangSel') {
+      state.mgrQueueLang = el.value || ''; state.mgrQueueCursor = null; loadManagerQueue();
+    } else if (el.id === 'mqBandSel') {
+      state.mgrQueueBand = el.value || ''; state.mgrQueueCursor = null; loadManagerQueue();
+    } else if (el.id === 'mqMismatchChk') {
+      state.mgrQueueMismatchOnly = !!el.checked; state.mgrQueueCursor = null; loadManagerQueue();
+    }
+  });
 
   // Close avatar & notification dropdowns smoothly on any outside click (zero re-render!)
   document.addEventListener('click', (e) => {
@@ -4373,13 +4512,14 @@
     }
     render();
 
-    const [hR, dR, sR, aR] = await Promise.all([
-      fetch('/health'), fetch('/api/demos'), fetch('/api/samples'), fetch('/api/auth/config'),
+    const [hR, dR, sR, aR, psR] = await Promise.all([
+      fetch('/health'), fetch('/api/demos'), fetch('/api/samples'), fetch('/api/auth/config'), fetch('/api/public/stats'),
     ]);
     state.health = await hR.json();
     state.demos = (await dR.json()).demos || [];
     state.samples = (await sR.json()).samples || [];
     state.authConfig = await aR.json();
+    if (psR && psR.ok) state.publicStats = await psR.json();
     const anR = await fetch('/api/analytics');
     if (anR.ok) state.analytics = await anR.json();
 

@@ -61,21 +61,23 @@
       </div>`;
   }
 
-  /* Minimals.cc Pastel KPI Card — supports formatted prefix/suffix/decimals for running count-up */
+  /* Minimals.cc Pastel KPI Card — supports formatted prefix/suffix/decimals + stable counterId for once-per-session count-up */
   function pastelKpiCard(tone, iconName, trendText, trendUp, label, displayVal, rawCount, sparkPts, sparkColor, fmtOpts) {
+    const o = fmtOpts || {};
     const hasCount = typeof rawCount === 'number' && isFinite(rawCount) && rawCount > 0;
     let dataAttrs = '';
     if (hasCount) {
-      const o = fmtOpts || {};
       const dec = Number(o.decimals || 0);
       dataAttrs = `class="pastel-num countup" data-target="${rawCount}" data-decimals="${dec}"` +
+        (o.counterId ? ` data-counter-id="${esc(o.counterId)}"` : '') +
         (o.prefix ? ` data-prefix="${esc(o.prefix)}"` : '') +
         (o.suffix ? ` data-suffix="${esc(o.suffix)}"` : '');
     } else {
       dataAttrs = 'class="pastel-num"';
     }
+    const hintAttr = o.hintKey ? ` data-hint-key="${esc(o.hintKey)}"` : '';
     return `
-      <div class="pastel-kpi ${tone} stagger-item">
+      <div class="pastel-kpi ${tone} stagger-item"${hintAttr}>
         <div class="pastel-top">
           <div class="pastel-icon">${ELIcon(iconName, 20)}</div>
           <span class="pastel-trend">${ELIcon(trendUp ? 'trending-up' : 'trending-down', 13)} ${esc(trendText)}</span>
@@ -269,13 +271,13 @@
           </div>
           <div class="bento-card spotlight-card bento-span-4 stagger-item" style="--stagger-i:3;">
             <div style="margin-bottom:10px;color:#007867;">${ELIcon('gauge', 24, 'anim-gauge')}</div>
-            <h3 style="margin:0 0 6px;font-size:16px;">O(1) Analytics at 10K Scale</h3>
-            <p class="card-sub">Instant portfolio search &amp; summary across 10,000 users &amp; 1,00,000+ applications (25 per page).</p>
+            <h3 style="margin:0 0 6px;font-size:16px;">Instant Portfolio Insights</h3>
+            <p class="card-sub">Fast portfolio search &amp; summary across 10,000 users &amp; 1,00,000+ applications (25 per page).</p>
           </div>
           <div class="bento-card spotlight-card bento-span-4 stagger-item" style="--stagger-i:4;">
             <div style="margin-bottom:10px;color:var(--accent);">${ELIcon('scan-line', 24)}</div>
-            <h3 style="margin:0 0 6px;font-size:16px;">Every Metric Cites source_page</h3>
-            <p class="card-sub">Loan officers verify cashflows, existing EMIs, cheque bounces, and GST totals directly against extracted PDF page references.</p>
+            <h3 style="margin:0 0 6px;font-size:16px;">Every Figure Cites Exact Page</h3>
+            <p class="card-sub">Loan officers verify cashflows, existing EMIs, cheque bounces, and GST totals directly against uploaded document pages.</p>
           </div>
         </div>
       </section>
@@ -373,8 +375,11 @@
         return;
       }
 
-      // Animate count-up once per session per metric across both landing & dashboards
-      if (_seenCounters.has(key)) {
+      // Animate count-up once per session per metric; snap immediately on no-replay swaps
+      const shellMain = document.getElementById('shellMain');
+      const noReplay = !!(shellMain && shellMain.classList.contains('no-replay'));
+      if (_seenCounters.has(key) || noReplay) {
+        _seenCounters.add(key);
         el.textContent = finalStr;
         el.dataset.counted = String(target);
         return;

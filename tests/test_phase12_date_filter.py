@@ -162,7 +162,8 @@ class TestPhase12DateFiltering(unittest.TestCase):
         self.assertIn('id="faq"', hp)
         self.assertIn("pub-nav-links", hp)
         self.assertIn("pub-footer-links", hp)
-        self.assertIn("66,869+", hp)
+        self.assertIn("66869", hp)
+        self.assertIn("eligAppsTxt", hp)
         # 6. Translations cover nav_help & nav_portfolio across all 13 languages
         tr = self.client.get("/static/translations.js").text
         for code in ("en", "hi", "te", "ta", "kn", "ml", "mr", "bn", "gu", "pa", "or", "as", "ur"):
@@ -216,7 +217,7 @@ class TestPhase12DateFiltering(unittest.TestCase):
         js = self.client.get("/static/app.js").text
         p6 = self.client.get("/static/phase6_ui.js").text
         # 1. Counters count up once per session across both landing & dashboards
-        self.assertIn("if (_seenCounters.has(key))", p6)
+        self.assertIn("_seenCounters.has(key)", p6)
         self.assertNotIn("if (!inDashboard && _seenCounters.has(key))", p6)
         # 2. Session switch clears search, Cmd-K, filters, and stale toasts
         self.assertIn("state.cmdkQuery = '';", js)
@@ -771,6 +772,129 @@ if (missing.length) process.exit(1);
         mtok = self._login("manager@demo.easyloan.ai")
         self.assertEqual(len(self.client.get("/api/manager/analytics?period=6m", headers=mtok).json()["monthly_series"]), 6)
         self.assertEqual(len(self.client.get("/api/manager/analytics?period=ytd", headers=mtok).json()["monthly_series"]), 12)
+
+    def test_phase11_44_qa_run5_release_readiness(self) -> None:
+        import json
+        import time
+        import app as app_mod
+        from demo_data import get_demo_by_id
+        from risk_engine import score_business
+
+        ahdr = self._login("admin@demo.easyloan.ai")
+        mhdr = self._login("manager@demo.easyloan.ai")
+
+        # P0-1: Check Eligibility & Playground CTA open Sign In instead of silent demo login
+        hp = self.client.get("/static/phase8_home.js").text
+        self.assertIn('data-nav="login">${ELIcon(\'store\', 15)}${esc(t(\'btn_try_now\'))}', hp)
+        self.assertIn('id="pgOpenDemoBtn" data-nav="login"', hp)
+
+        # P0-2: Multilingual memo richness, native script, Indian grouping & caching
+        eo_slk = score_business(get_demo_by_id("sri-lakshmi-kirana"))
+        for lang_code in ("en", "hi", "te", "ur"):
+            r1 = self.client.post("/api/memo", json={"engine_output": eo_slk, "language": lang_code})
+            self.assertEqual(r1.status_code, 200)
+            m = r1.json()
+            self.assertGreaterEqual(len(m["owner_explanation"]), 120, f"Too short memo for {lang_code}")
+            self.assertNotIn("risk_engine.py", m["officer_memo"])
+            if lang_code != "en":
+                self.assertGreaterEqual(sum(1 for ch in m["owner_explanation"] if ord(ch) > 127), 15)
+            t0 = time.time()
+            r2 = self.client.post("/api/memo", json={"engine_output": eo_slk, "language": lang_code})
+            self.assertEqual(r2.status_code, 200)
+            self.assertLess(time.time() - t0, 0.25)
+
+        tr = self.client.get("/static/translations.js").text
+        for k in ("nav_how_it_works", "pg_title", "owner_hold_no_offer_title", "mgr_pending_verify_banner", "help_owner_q1"):
+            self.assertIn(k, tr)
+
+        # P0-3: Public /health minimal liveness; /api/admin/health strictly Admin-only
+        self.assertEqual(self.client.get("/health").json(), {"status": "ok"})
+        self.assertEqual(self.client.get("/api/admin/health").status_code, 401)
+        self.assertEqual(self.client.get("/api/admin/health", headers=mhdr).status_code, 403)
+        self.assertEqual(self.client.get("/api/admin/health", headers=ahdr).status_code, 200)
+
+        # P0-4: Personal Google accounts without a business are excluded; with business are masked
+        app_mod.store.upsert_user({
+            "uid": "qa-pers-nobiz", "display_name": "SharathChandra Kondru",
+            "email": "kondrusharathchandra@gmail.com", "role": "business_owner",
+            "provider": "google", "is_synthetic": False, "is_demo": False,
+        })
+        app_mod.store.upsert_user({
+            "uid": "qa-pers-biz", "display_name": "Sharath Test",
+            "email": "sharathtest99@gmail.com", "role": "business_owner",
+            "business_name": "Test Kirana Store",
+            "provider": "google", "is_synthetic": False, "is_demo": False,
+        })
+        owners_resp = self.client.get("/api/admin/owners?limit=50", headers=ahdr).json()["owners"]
+        owners_blob = json.dumps(owners_resp)
+        self.assertNotIn("SharathChandra", owners_blob)
+        self.assertNotIn("kondrusharathchandra@gmail.com", owners_blob)
+        biz_row = next((o for o in owners_resp if o.get("uid") == "qa-pers-biz"), None)
+        self.assertIsNotNone(biz_row)
+        self.assertIn("•••", biz_row["display_name"])
+        self.assertIn("•••@gmail.com", biz_row["email"])
+
+        # P0-5: Self-asserted Bank Manager signup gets PENDING_VERIFICATION and cannot record decisions
+        pm_reg = self.client.post("/api/auth/signup/manager", json={
+            "full_name": "Unverified Officer", "email": "unverified.mgr@testbank.in",
+            "password": "password123", "bank_name": "Test Bank", "branch": "Main",
+            "city": "Hyderabad", "employee_id": "TB-999", "manager_role": "loan_officer", "mobile": "9998887776",
+        })
+        self.assertEqual(pm_reg.status_code, 200)
+        self.assertEqual(pm_reg.json()["user"]["verification_status"], "PENDING_VERIFICATION")
+        pm_hdr = {"Authorization": f"Bearer {pm_reg.json()['token']}"}
+        self.assertEqual(
+            self.client.post("/api/applications/sri-lakshmi-kirana/decision", headers=pm_hdr, json={"decision": "APPROVED", "reason": "Self test"}).status_code,
+            403,
+        )
+
+        # P1-1..P1-13: Totals parity, Ravi searchable, deduplication, UI guards, avatar gender, tour start
+        ps = self.client.get("/api/public/stats").json()
+        ao = self.client.get("/api/admin/overview", headers=ahdr).json()
+        ma = self.client.get("/api/manager/analytics", headers=mhdr).json()
+        self.assertEqual(ps["total_applications"], ao["kpis"]["total_applications"])
+        self.assertEqual(ps["total_applications"], ma["kpis"]["total_applications"])
+        self.assertEqual(ps["eligible_and_approved"], ao["status_breakdown"]["APPROVED"] + ao["status_breakdown"]["CONDITIONAL"])
+        self.assertEqual(ps["eligible_and_approved"], ma["status_breakdown"]["APPROVED"] + ma["status_breakdown"]["CONDITIONAL"])
+
+        ravi_owners = self.client.get("/api/admin/owners?q=Ravi&limit=10", headers=ahdr).json()["owners"]
+        self.assertTrue(any("Ravi Kumar" in o.get("display_name", "") and "Ravi Traders" in (o.get("business_name") or "") for o in ravi_owners))
+
+        all_own = self.client.get("/api/admin/owners?limit=25", headers=ahdr).json()["owners"]
+        lakshmi_dups = [o for o in all_own if o.get("display_name") == "Lakshmi Narayana Rao" and o.get("business_name") == "Sri Lakshmi Kirana"]
+        self.assertLessEqual(len(lakshmi_dups), 1)
+
+        people = ao["loan_requesting_people"]
+        self.assertEqual(sum(1 for p in people if p["business_name"] == "Sri Lakshmi Kirana"), 1)
+        self.assertEqual(sum(1 for p in people if p["business_name"] == "QuickDeals Wholesale"), 1)
+
+        js = self.client.get("/static/app.js").text
+        p6 = self.client.get("/static/phase6_ui.js").text
+        av = self.client.get("/static/avatars.js").text
+        tr_js = self.client.get("/static/tour.js").text
+        for tok in ("syncShellBadges", "instantLocalOfficerMemo", "document.addEventListener('change'", "owner_hold_no_offer_title", "sessionSeq", "ver ·"):
+            self.assertIn(tok, js)
+        self.assertIn("data-counter-id", p6)
+        self.assertIn("noReplay", p6)
+        self.assertNotIn("Browse 1L Apps", js)
+        self.assertNotIn("Open 1L Queue", js)
+        self.assertIn("BIZ_PHOTO_MAP", av)
+        self.assertIn("lakshmi narayana", av)
+        self.assertIn("firstIndexForRole(normalizedRole)", tr_js)
+        self.assertIn("easyloan_tour_v2_done", tr_js)
+
+        # Canonical scores invariant
+        expected = {
+            "sri-lakshmi-kirana": (88, False),
+            "ananya-textiles": (68, False),
+            "city-mobile-accessories": (64, False),
+            "ravi-traders": (41, False),
+            "quickdeals-wholesale": (62, True),
+        }
+        for did, (sc, held) in expected.items():
+            res = score_business(get_demo_by_id(did))
+            self.assertEqual(res["total_score"], sc)
+            self.assertEqual(res["held"], held)
 
 
 if __name__ == "__main__":

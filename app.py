@@ -148,25 +148,14 @@ def favicon_svg() -> FileResponse:
 
 @app.get("/health")
 def health() -> Dict[str, Any]:
-    """Minimal public liveness & capability check without internal weights, counts, or model names."""
-    info = _gemini_status()
-    auth_cfg = auth.get_auth_config()
-    p_info = store.get_info()
-    return {
-        "status": "ok",
-        "service": "easyloan-ai",
-        "version": app.version,
-        "persistence": {"mode": p_info.get("mode")},
-        "auth": {
-            "mode": auth_cfg.get("mode"),
-            "firebase_configured": bool(auth_cfg.get("firebase_configured")),
-        },
-        "firebase_configured": bool(auth_cfg.get("firebase_configured")),
-        "supported_languages": [l["code"] for l in SUPPORTED_LANGUAGES],
-        "sample_packs_count": len(SAMPLE_PACK_CATALOG),
-        "gemini_configured": bool(info.get("gemini_configured")),
-        "mode": info.get("mode"),
-    }
+    """Minimal public liveness check with zero internal stack or metric disclosure."""
+    return {"status": "ok"}
+
+
+@app.get("/api/public/stats")
+def api_public_stats() -> Dict[str, Any]:
+    """Public aggregate-only portfolio stats matching Admin & Manager dashboards."""
+    return store.get_public_stats()
 
 
 @app.get("/api/admin/health")
@@ -186,6 +175,7 @@ def api_admin_health(authorization: Optional[str] = Header(default=None)) -> Dic
             "mode": auth_cfg.get("mode"),
             "firebase_configured": auth_cfg.get("firebase_configured"),
             "providers": auth_cfg.get("providers"),
+            "firebase_setup_note": None,
         },
         "scale": {
             "users_indexed": scale_agg["total_users"],
@@ -631,6 +621,11 @@ def decide_app(
             status_code=403,
             detail="Super Admin is read-only oversight and cannot approve, hold, reject, or alter scores.",
         )
+    if user and user.get("role") == "bank_manager" and user.get("verification_status") == "PENDING_VERIFICATION":
+        raise HTTPException(
+            status_code=403,
+            detail="Your Bank Manager account is pending branch verification. Loan decisions are enabled once verified.",
+        )
 
     decision = str(payload.get("decision") or "")
     reason = str(payload.get("reason") or "")
@@ -707,7 +702,7 @@ def api_notifications(authorization: Optional[str] = Header(default=None)) -> Di
                 "id": "notif-hold-scale",
                 "type": "warning",
                 "title": f"{ov['kpis']['held_count']:,} applications HELD for GST–bank reconciliation",
-                "subtitle": "QuickDeals Wholesale (44% gap) + 10K scale holds awaiting branch verification",
+                "subtitle": "QuickDeals Wholesale (44% gap) + portfolio holds awaiting branch verification",
                 "time": "2m ago",
                 "unread": True,
                 "target_route": "#admin/applications",
@@ -716,7 +711,7 @@ def api_notifications(authorization: Optional[str] = Header(default=None)) -> Di
                 "id": "notif-scale-index",
                 "type": "success",
                 "title": f"{ov['kpis']['total_users']:,} users across {ov['kpis']['active_banks_count']} partner banks active",
-                "subtitle": f"Precomputed aggregates healthy • Avg score {ov['kpis']['avg_score']}/100",
+                "subtitle": f"Portfolio overview up to date • Avg score {ov['kpis']['avg_score']}/100",
                 "time": "14m ago",
                 "unread": True,
                 "target_route": "#admin/analytics",
@@ -725,7 +720,7 @@ def api_notifications(authorization: Optional[str] = Header(default=None)) -> Di
                 "id": "notif-audit-trail",
                 "type": "info",
                 "title": f"{ov['kpis']['total_decisions']:,} audit decisions logged",
-                "subtitle": "Immutable audit trail active for manager & admin reviews",
+                "subtitle": "Timestamped audit trail active for manager & admin reviews",
                 "time": "1h ago",
                 "unread": False,
                 "target_route": "#admin/decisions",
@@ -766,8 +761,8 @@ def api_notifications(authorization: Optional[str] = Header(default=None)) -> Di
             {
                 "id": "notif-owner-ready",
                 "type": "success",
-                "title": "Deterministic risk engine ready in 13 Indian languages",
-                "subtitle": "Upload Bank Statement, GST Return & UPI Export for instant score + citations",
+                "title": "EasyLoan AI ready in 13 Indian languages",
+                "subtitle": "Upload Bank Statement, GST Return & UPI Export for instant score + page references",
                 "time": "Just now",
                 "unread": True,
                 "target_route": "#owner/application",
