@@ -115,7 +115,7 @@
         section: 'Overview · Scorecards & Hints',
         title: '4 KPI Scorecards & ? Calculation Hints',
         icon: 'gauge',
-        targets: ['.pastel-kpi-4 .card-hint-btn', '.pastel-kpi-4'],
+        targets: ['.pastel-kpi-4'],
         hintDemo: true,
         desc: 'These 4 colour-coded cards summarise your complete financial snapshot: Credit Score (0–100), Safe Loan Amount, Verified Monthly Surplus, and Document Readiness %.',
         bullets: [
@@ -277,7 +277,7 @@
         section: 'Analytics · KPIs & Hints',
         title: '4 Branch KPIs & ? Calculation Hints',
         icon: 'gauge',
-        targets: ['.pastel-kpi-4 .card-hint-btn', '.pastel-kpi-4'],
+        targets: ['.pastel-kpi-4'],
         hintDemo: true,
         desc: 'Monitor your branch credit desk health across Pending Review, Approved This Month, Held for Verification, and Average Decision Time (SLA).',
         bullets: [
@@ -425,7 +425,7 @@
         section: 'Platform Analytics · KPIs & Hints',
         title: 'Platform KPIs & ? Calculation Hints',
         icon: 'gauge',
-        targets: ['.pastel-kpi-4 .card-hint-btn', '.pastel-kpi-4'],
+        targets: ['.pastel-kpi-4'],
         hintDemo: true,
         desc: 'Track Total Applications, Active Users (10K), Recommended Portfolio Value (Indian Crore grouping), and Held GST–Bank Verifications at a glance.',
         bullets: [
@@ -703,14 +703,132 @@
     return Math.max(min, Math.min(max, n));
   }
 
-  function scrollTargetIntoComfortableView(el) {
-    if (!el) return;
+  function clearHintPulses() {
+    document.querySelectorAll('.tour-hint-pulse').forEach((el) => el.classList.remove('tour-hint-pulse'));
+  }
+
+  function applyHintPulses(active) {
+    clearHintPulses();
+    if (!active) return;
+    document.querySelectorAll('.pastel-kpi-4 .card-hint-btn').forEach((el) => {
+      if (isVisible(el)) el.classList.add('tour-hint-pulse');
+    });
+  }
+
+  function isInsideFixedAncestor(el) {
+    let cur = el;
+    while (cur && cur !== document.body && cur !== document.documentElement) {
+      try {
+        const pos = window.getComputedStyle(cur).position;
+        if (pos === 'fixed' || pos === 'sticky') return true;
+      } catch (_) {
+        break;
+      }
+      cur = cur.parentElement;
+    }
+    return false;
+  }
+
+  function rectsOverlap(a, b) {
+    return !(
+      a.left + a.width <= b.left ||
+      b.left + b.width <= a.left ||
+      a.top + a.height <= b.top ||
+      b.top + b.height <= a.top
+    );
+  }
+
+  function computeNonOverlappingLayout(rect, cardW, cardH, vw, vh) {
+    const pad = 12;
+    const gap = 14;
+    const edge = 6;
+    const minSpot = 24;
+
+    const cw = Math.max(200, Math.min(cardW, vw - pad * 2));
+    const ch = Math.max(120, Math.min(cardH, vh - pad * 2));
+
+    const ringPad = rect.width < 34 ? 8 : 6;
+    let sl = clamp(rect.left - ringPad, edge, Math.max(edge, vw - edge - minSpot));
+    let st = clamp(rect.top - ringPad, edge, Math.max(edge, vh - edge - minSpot));
+    let sw = Math.max(minSpot, Math.min(vw - sl - edge, rect.right + ringPad - sl));
+    let sh = Math.max(minSpot, Math.min(vh - st - edge, rect.bottom + ringPad - st));
+
+    const tryCandidate = (cx, cy) => {
+      const card = {
+        left: clamp(cx, pad, Math.max(pad, vw - cw - pad)),
+        top: clamp(cy, pad, Math.max(pad, vh - ch - pad)),
+        width: cw,
+        height: ch,
+      };
+      const spot = { left: sl, top: st, width: sw, height: sh };
+      return rectsOverlap(card, spot) ? null : { spot, card };
+    };
+
+    const preferRight = sh > vh * 0.45 && sw < vw * 0.5;
+    const order = preferRight
+      ? ['right', 'below', 'above', 'left']
+      : ['below', 'above', 'right', 'left'];
+
+    for (let i = 0; i < order.length; i++) {
+      const dir = order[i];
+      let res = null;
+      if (dir === 'right' && sl + sw + gap + cw + pad <= vw) {
+        res = tryCandidate(sl + sw + gap, st);
+      } else if (dir === 'below' && st + sh + gap + ch + pad <= vh) {
+        res = tryCandidate(sl + (sw - cw) / 2, st + sh + gap);
+      } else if (dir === 'above' && st - gap - ch >= pad) {
+        res = tryCandidate(sl + (sw - cw) / 2, st - gap - ch);
+      } else if (dir === 'left' && sl - gap - cw >= pad) {
+        res = tryCandidate(sl - gap - cw, st);
+      }
+      if (res) return res;
+    }
+
+    // Fallback for giant full-width tall targets (25-row tables, chart grids, language grids)
+    const availBelow = vh - st - gap - ch - pad;
+    const availAbove = (st + sh) - pad - ch - gap;
+
+    if (availBelow >= 64 || availBelow >= availAbove) {
+      const maxSpotH = Math.max(minSpot, vh - pad - ch - gap - edge);
+      sh = Math.max(minSpot, Math.min(sh, maxSpotH));
+      if (st + sh + gap + ch + pad > vh) {
+        st = Math.max(edge, vh - ch - pad - gap - sh);
+      }
+      const cy = clamp(st + sh + gap, pad, Math.max(pad, vh - ch - pad));
+      const cx = clamp(sl + (sw - cw) / 2, pad, Math.max(pad, vw - cw - pad));
+      return {
+        spot: { left: sl, top: st, width: sw, height: sh },
+        card: { left: cx, top: cy, width: cw, height: ch },
+      };
+    }
+
+    const cy = pad;
+    const newSt = Math.min(vh - edge - minSpot, Math.max(st, cy + ch + gap));
+    const maxSpotH = Math.max(minSpot, vh - edge - newSt);
+    return {
+      spot: { left: sl, top: newSt, width: sw, height: Math.max(minSpot, Math.min(sh, maxSpotH)) },
+      card: {
+        left: clamp(sl + (sw - cw) / 2, pad, Math.max(pad, vw - cw - pad)),
+        top: cy,
+        width: cw,
+        height: ch,
+      },
+    };
+  }
+
+  function scrollTargetForClearPlacement(el, cardH) {
+    if (!el || isInsideFixedAncestor(el)) return;
     const r = el.getBoundingClientRect();
-    const topSafe = 88;
-    const bottomSafe = window.innerHeight - 160;
-    if (r.top >= topSafe && r.bottom <= bottomSafe) return;
-    const idealTop = Math.max(0, window.scrollY + r.top - Math.max(topSafe, (window.innerHeight - r.height) * 0.25));
-    window.scrollTo({ top: idealTop, behavior: reducedMotion() ? 'auto' : 'smooth' });
+    const vh = window.innerHeight;
+    const topbarSafe = 78;
+    const gap = 14;
+    const pad = 12;
+    const estCardH = Math.min(cardH || 320, Math.max(180, vh - 180));
+    const fitsBelow = r.top >= topbarSafe && r.bottom + gap + estCardH + pad <= vh;
+    const fitsAbove = r.bottom <= vh - pad && r.top - gap - estCardH >= pad;
+    if (fitsBelow || fitsAbove) return;
+    const targetY = Math.max(0, window.scrollY + r.top - topbarSafe);
+    window.scrollTo({ top: targetY, behavior: 'auto' });
   }
 
   function positionSpotlightAndCard(el) {
@@ -719,9 +837,9 @@
     const vh = window.innerHeight;
     const card = state.cardEl;
     const cardRect = card.getBoundingClientRect();
-    const cw = cardRect.width || Math.min(436, vw - 32);
-    const ch = cardRect.height || 300;
-    const pad = 16;
+    const cw = Math.min(cardRect.width || 416, vw - 24);
+    const ch = Math.min(cardRect.height || 310, Math.max(180, vh - 24));
+    const pad = 12;
 
     if (!el || !isVisible(el)) {
       state.dimFullEl.style.display = 'block';
@@ -735,45 +853,16 @@
 
     state.dimFullEl.style.display = 'none';
     const r = el.getBoundingClientRect();
-    const ringPad = r.width < 34 ? 10 : 8;
-    const sl = Math.max(6, r.left - ringPad);
-    const st = Math.max(6, r.top - ringPad);
-    const sw = Math.min(vw - sl - 6, r.width + ringPad * 2);
-    const sh = Math.min(vh - st - 6, r.height + ringPad * 2);
+    const layout = computeNonOverlappingLayout(r, cw, ch, vw, vh);
 
-    state.spotlightEl.style.left = `${sl}px`;
-    state.spotlightEl.style.top = `${st}px`;
-    state.spotlightEl.style.width = `${Math.max(24, sw)}px`;
-    state.spotlightEl.style.height = `${Math.max(24, sh)}px`;
+    state.spotlightEl.style.left = `${layout.spot.left}px`;
+    state.spotlightEl.style.top = `${layout.spot.top}px`;
+    state.spotlightEl.style.width = `${layout.spot.width}px`;
+    state.spotlightEl.style.height = `${layout.spot.height}px`;
     state.spotlightEl.style.opacity = '1';
 
-    const gap = 14;
-    let cx;
-    let cy;
-
-    // Smart placement: right -> below -> above -> left -> bottom-center fallback
-    if (sh > vh * 0.5 && sl + sw + gap + cw + pad <= vw) {
-      cx = sl + sw + gap;
-      cy = clamp(st + 12, pad, vh - ch - pad);
-    } else if (st + sh + gap + ch + pad <= vh) {
-      cy = st + sh + gap;
-      cx = clamp(sl, pad, vw - cw - pad);
-    } else if (st - gap - ch >= pad) {
-      cy = st - gap - ch;
-      cx = clamp(sl, pad, vw - cw - pad);
-    } else if (sl + sw + gap + cw + pad <= vw) {
-      cx = sl + sw + gap;
-      cy = clamp(st, pad, vh - ch - pad);
-    } else if (sl - gap - cw >= pad) {
-      cx = sl - gap - cw;
-      cy = clamp(st, pad, vh - ch - pad);
-    } else {
-      cx = clamp((vw - cw) / 2, pad, vw - cw - pad);
-      cy = clamp(vh - ch - pad, pad, vh - ch - pad);
-    }
-
-    card.style.left = `${cx}px`;
-    card.style.top = `${cy}px`;
+    card.style.left = `${layout.card.left}px`;
+    card.style.top = `${layout.card.top}px`;
   }
 
   function schedulePosition() {
@@ -895,6 +984,7 @@
     const step = state.steps[state.index];
     if (!step || !state.cardEl) return;
 
+    clearHintPulses();
     const targetRole = step.role || state.roleKey || 'owner';
     state.roleKey = targetRole;
     const currentRoute = bridge && bridge.getRoute ? bridge.getRoute() : targetRole;
@@ -907,18 +997,26 @@
       const label = needsRoleSwitch
         ? `Opening ${(CHAPTER_META[targetRole] || CHAPTER_META.owner).label} workspace…`
         : '';
+      // Hide stale spotlight immediately and center the opaque card cleanly while data loads
+      state.lastTarget = null;
       paintCard(step, label);
+      positionSpotlightAndCard(null);
       state.cardEl.classList.add('is-switching');
       try {
         await bridge.ensureRoleAndTab(targetRole, step.subTab);
       } catch (_) {
         /* keep tour resilient even if data load is slow */
       }
-      await new Promise((res) => setTimeout(res, reducedMotion() ? 20 : (needsRoleSwitch ? 160 : 110)));
+      await new Promise((res) => setTimeout(res, reducedMotion() ? 20 : (needsRoleSwitch ? 180 : 120)));
       if (!state.open || seq !== state.stepSeq) return;
       await new Promise((res) => requestAnimationFrame(res));
       if (!state.open || seq !== state.stepSeq) return;
       state.cardEl.classList.remove('is-switching');
+    }
+
+    // Proactively preload owner sample data while the user reads Step 0 Welcome
+    if (state.index === 0 && targetRole === 'owner' && bridge && bridge.ensureRoleAndTab && !document.querySelector('.pastel-kpi-4')) {
+      bridge.ensureRoleAndTab('owner', 'overview').catch(() => {});
     }
 
     const target = findTarget(step);
@@ -932,15 +1030,17 @@
     }
 
     paintCard(step, '');
+    applyHintPulses(!!step.hintDemo);
     state.lastTarget = target;
     if (target) {
-      scrollTargetIntoComfortableView(target);
+      const estH = state.cardEl.getBoundingClientRect().height || 310;
+      scrollTargetForClearPlacement(target, estH);
       requestAnimationFrame(() => positionSpotlightAndCard(target));
       setTimeout(() => {
         if (state.open && seq === state.stepSeq && state.lastTarget === target) {
           positionSpotlightAndCard(target);
         }
-      }, reducedMotion() ? 20 : 300);
+      }, reducedMotion() ? 20 : 260);
     } else {
       requestAnimationFrame(() => positionSpotlightAndCard(null));
     }
@@ -1032,6 +1132,7 @@
       cancelAnimationFrame(state.rafId);
       state.rafId = null;
     }
+    clearHintPulses();
     const snap = state.sessionSnapshot;
     const shouldRestore = restoreOriginal !== false;
     if (markDone) markCompleted(state.roleKey, state.user);
@@ -1041,6 +1142,7 @@
     unbindGlobalListeners();
     if (state.layerEl) {
       state.layerEl.classList.remove('open');
+      if (state.cardEl) state.cardEl.classList.remove('is-switching');
       const ref = state.layerEl;
       state.layerEl = null;
       state.spotlightEl = null;
@@ -1076,5 +1178,6 @@
     isOpen: () => !!state.open,
     hasCompleted,
     reset,
+    _computeLayout: computeNonOverlappingLayout,
   };
 })();

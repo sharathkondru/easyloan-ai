@@ -603,6 +603,97 @@ class TestPhase12DateFiltering(unittest.TestCase):
         ):
             self.assertIn(token, css)
 
+    def test_phase11_41_tour_zero_overlap_exhaustive(self) -> None:
+        import json
+        import subprocess
+
+        css = self.client.get("/static/styles.css").text
+        switch_idx = css.index(".tour-card.is-switching {")
+        switch_block = css[switch_idx:switch_idx + 80]
+        self.assertNotIn("0.72", switch_block)
+        self.assertIn("opacity: 1;", switch_block)
+        self.assertIn("max-height: min(352px", css)
+        self.assertIn(".card-hint-btn.tour-hint-pulse", css)
+
+        tour_js = self.client.get("/static/tour.js").text
+        self.assertIn("_computeLayout: computeNonOverlappingLayout", tour_js)
+        self.assertIn("scrollTargetForClearPlacement", tour_js)
+        self.assertIn("clearHintPulses", tour_js)
+
+        node_script = r"""
+const fs = require('fs');
+const vm = require('vm');
+const src = fs.readFileSync('static/tour.js', 'utf8');
+const sandbox = {
+  window: { innerWidth: 1440, innerHeight: 735, scrollY: 0, addEventListener() {}, removeEventListener() {}, matchMedia: () => ({ matches: false }), localStorage: { getItem: () => null, setItem() {}, removeItem() {}, length: 0, key: () => null } },
+  document: { querySelector: () => null, querySelectorAll: () => [], addEventListener() {}, removeEventListener() {}, body: { contains: () => false, appendChild() {} }, createElement: () => ({}) },
+  setTimeout, clearTimeout, requestAnimationFrame: (f) => f(), cancelAnimationFrame() {},
+};
+vm.runInNewContext(src, sandbox);
+const layoutFn = sandbox.window.ELTour._computeLayout;
+const viewports = [
+  [1920, 1080], [1440, 900], [1440, 735], [1280, 720], [768, 1024], [390, 844],
+];
+const shapes = [
+  ['hint-btn', 20, 20],
+  ['topbar-right', 420, 44],
+  ['sidebar', 248, 680],
+  ['hero-banner', 1120, 226],
+  ['kpi-row', 1120, 152],
+  ['upload-zone', 1120, 110],
+  ['demo-cards', 1120, 156],
+  ['charts-grid', 1120, 420],
+  ['table-25-rows', 1120, 1400],
+  ['lang-grid', 1120, 1100],
+];
+const failures = [];
+let checked = 0;
+for (const [vw, vh] of viewports) {
+  const cardW = Math.min(416, vw - 24);
+  const cardH = Math.min(352, Math.max(180, vh - 180));
+  const yPositions = [82, 290, Math.max(82, vh - 190)];
+  for (const [name, w, h] of shapes) {
+    const rw = Math.min(w, vw - 24);
+    const rx = name === 'sidebar' ? 0 : (name === 'topbar-right' ? vw - rw - 16 : (name === 'hint-btn' ? Math.min(vw - 80, 420) : Math.max(12, vw > 960 ? 276 : 12)));
+    for (const ry of yPositions) {
+      const rect = { left: rx, top: ry, right: rx + rw, bottom: ry + h, width: rw, height: h };
+      const { spot, card } = layoutFn(rect, cardW, cardH, vw, vh);
+      checked += 1;
+      const ox = Math.max(0, Math.min(spot.left + spot.width, card.left + card.width) - Math.max(spot.left, card.left));
+      const oy = Math.max(0, Math.min(spot.top + spot.height, card.top + card.height) - Math.max(spot.top, card.top));
+      const area = ox * oy;
+      const sepX = Math.max(spot.left - (card.left + card.width), card.left - (spot.left + spot.width));
+      const sepY = Math.max(spot.top - (card.top + card.height), card.top - (spot.top + spot.height));
+      const maxSep = Math.max(sepX, sepY);
+      if (area > 0.01) failures.push({ vw, vh, name, ry, reason: 'overlap', area, spot, card });
+      else if (maxSep < 10) failures.push({ vw, vh, name, ry, reason: 'gap<10', maxSep, spot, card });
+      if (card.left < 8 || card.top < 8 || card.left + card.width > vw - 8 || card.top + card.height > vh - 8) {
+        failures.push({ vw, vh, name, ry, reason: 'card-oob', card });
+      }
+      if (spot.left < 4 || spot.top < 4 || spot.left + spot.width > vw - 4 || spot.top + spot.height > vh - 4 || spot.width < 24 || spot.height < 24) {
+        failures.push({ vw, vh, name, ry, reason: 'spot-oob', spot });
+      }
+    }
+  }
+}
+console.log(JSON.stringify({ checked, failures }));
+if (failures.length) process.exit(1);
+"""
+        proc = subprocess.run(["node", "-e", node_script], capture_output=True, text=True, check=False)
+        self.assertEqual(proc.returncode, 0, f"Layout failures: {proc.stdout}\n{proc.stderr}")
+        parsed = json.loads(proc.stdout.strip())
+        self.assertEqual(parsed["checked"], 180)
+        self.assertEqual(parsed["failures"], [])
+
+        # Verify all 3 tour role demo accounts and primary tab APIs return HTTP 200
+        self.assertEqual(self.client.get("/api/owner/analytics?demo_id=sri-lakshmi-kirana").status_code, 200)
+        mtok = self._login("manager@demo.easyloan.ai")
+        self.assertEqual(self.client.get("/api/manager/analytics", headers=mtok).status_code, 200)
+        self.assertEqual(self.client.get("/api/manager/queue", headers=mtok).status_code, 200)
+        atok = self._login("admin@demo.easyloan.ai")
+        for ep in ("/api/admin/overview", "/api/admin/applications", "/api/admin/managers", "/api/admin/owners", "/api/decisions"):
+            self.assertEqual(self.client.get(ep, headers=atok).status_code, 200, f"Failed {ep}")
+
 
 if __name__ == "__main__":
     unittest.main()
