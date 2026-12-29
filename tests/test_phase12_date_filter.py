@@ -325,6 +325,36 @@ class TestPhase12DateFiltering(unittest.TestCase):
         for page in ("terms", "privacy", "how-to-use", "fair-terms"):
             self.assertIn(f'data-info="{page}"', hp)
 
+    def test_phase11_32_real_user_identity_and_smooth_ui(self) -> None:
+        # 1. auth.py stores & returns photo_url for Google users
+        auth_src = open("auth.py").read()
+        self.assertIn('"photo_url"', auth_src)
+        self.assertIn("fallback_name", auth_src)
+        self.assertIn("fallback_photo", auth_src)
+        # 2. Left arrow icon exists
+        icons = self.client.get("/static/icons.js").text
+        self.assertIn("'arrow-left'", icons)
+        # 3. Info pages stack Back to Home above eyebrow & expose in-place swap helpers
+        hp = self.client.get("/static/phase8_home.js").text
+        self.assertIn("info-back-row", hp)
+        self.assertIn("ELIcon('arrow-left', 14)", hp)
+        self.assertIn("infoHeaderPane", hp)
+        self.assertIn("infoGridPane", hp)
+        self.assertIn("renderInfoHeader", hp)
+        self.assertIn("renderInfoGrid", hp)
+        # 4. Real-user identity takes priority, demo cards don't clear currentResult, silent swap wired
+        js = self.client.get("/static/app.js").text
+        self.assertIn("function isDemoUser(", js)
+        self.assertIn("if (u && u.role === 'business_owner' && !isDemoUser(u))", js)
+        self.assertIn("function swapInfoPageInPlace(", js)
+        self.assertIn("silent: true", js)
+        self.assertIn("prefetchRemainingDemos", js)
+        # 5. CSS fixes double black border & adds fade animation
+        css = self.client.get("/static/styles.css").text
+        self.assertIn(".info-back-row", css)
+        self.assertIn(".info-pane-fade", css)
+        self.assertNotIn(".demo-card:hover { transform: translateY(-2px); border-color: var(--text);", css)
+
 
 if __name__ == "__main__":
     unittest.main()

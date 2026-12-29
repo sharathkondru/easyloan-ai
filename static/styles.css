@@ -524,15 +524,18 @@ html, body {
   border-radius: var(--r-card);
   padding: 14px;
   cursor: pointer;
+  outline: none;
   font-family: inherit;
   display: flex;
   flex-direction: column;
   gap: 10px;
   box-shadow: var(--shadow-xs);
-  transition: transform 0.14s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: transform 0.14s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
 }
-.demo-card:hover { transform: translateY(-2px); border-color: var(--text); box-shadow: var(--shadow-sm); }
-.demo-card.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), var(--shadow-sm); }
+.demo-card:hover { transform: translateY(-2px); border-color: #CFC9BF; box-shadow: var(--shadow-sm); }
+.demo-card:focus-visible { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(199, 48, 43, 0.16); }
+.demo-card.active, .demo-card.active:hover { border-color: var(--accent); box-shadow: 0 0 0 1.5px var(--accent), var(--shadow-sm); }
+.demo-card.is-busy { opacity: 0.78; }
 .demo-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .demo-title { font-size: 13.5px; font-weight: 700; color: var(--text); }
 .demo-sub { font-size: 11.5px; color: var(--muted); }
@@ -924,6 +927,23 @@ tr:hover td { background: #fbfaf8; }
 }
 .info-hero {
   margin-bottom: 28px;
+}
+.info-back-row {
+  display: block;
+  margin-bottom: 18px;
+}
+.info-back-btn {
+  gap: 6px;
+}
+.info-pane-fade {
+  animation: infoPaneFade 160ms ease-out both;
+}
+@keyframes infoPaneFade {
+  from { opacity: 0.25; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .info-pane-fade { animation: none; }
 }
 .info-hero h1 {
   margin: 8px 0 10px;

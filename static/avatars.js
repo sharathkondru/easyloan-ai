@@ -154,10 +154,10 @@
     ) || null;
   };
 
-  window.ELAvatar = function (seed, size = 38, alt = '', roleHint = '') {
+  window.ELAvatar = function (seed, size = 38, alt = '', roleHint = '', photoUrl = '') {
     const rType = detectRoleType(seed, roleHint);
     const pal = ROLE_PALETTES[rType];
-    const url = resolvePhotoUrl(seed, alt);
+    const url = photoUrl || resolvePhotoUrl(seed, alt);
     const initials = getInitials(alt || seed);
     const label = String(alt || seed || 'User').replace(/"/g, '&quot;');
     const fontSize = Math.max(10, Math.round(size * 0.36));

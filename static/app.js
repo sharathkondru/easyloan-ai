@@ -305,25 +305,37 @@
     return h;
   }
 
+  function isDemoUser(u = state.user) {
+    if (!u) return true;
+    if (u.is_demo || u.is_synthetic) return true;
+    const em = String(u.email || '').toLowerCase();
+    const uid = String(u.uid || '');
+    return em.endsWith('@demo.easyloan.ai') || uid.startsWith('demo-') || uid.startsWith('seeded-');
+  }
+
   function resolveActiveApplicantIdentity() {
-    // 1. Canonical match by activeDemoId (highest priority for instant atomic demo switching)
+    // 1. Real signed-in Google / Email applicant FIRST — never overwrite with demo names!
+    const u = state.user;
+    if (u && u.role === 'business_owner' && !isDemoUser(u)) {
+      const previewDemo = (state.activeDemoId && window.ELIdentities && window.ELIdentities[state.activeDemoId]) || null;
+      return {
+        id: u.uid || 'applicant',
+        owner_name: u.display_name || (u.email ? u.email.split('@')[0] : 'Business Applicant'),
+        business_name: u.business_name || (state.currentResult && !state.currentResult.is_synthetic && state.currentResult.business_name) || 'My Business',
+        photo_url: u.photo_url || '',
+        is_real_user: true,
+        preview_business_name: previewDemo ? previewDemo.business_name : '',
+      };
+    }
+    // 2. Canonical match by activeDemoId (for demo/seeded switching)
     if (state.activeDemoId && window.ELIdentities && window.ELIdentities[state.activeDemoId]) {
       return window.ELIdentities[state.activeDemoId];
     }
-    // 2. Match by activeBusinessData / currentResult business_name
+    // 3. Match by activeBusinessData / currentResult business_name
     const bname = String((state.activeBusinessData && state.activeBusinessData.business_name) || (state.currentResult && state.currentResult.business_name) || '').toLowerCase();
     if (bname && window.ELIdentities) {
       const match = Object.values(window.ELIdentities).find((x) => x.business_name.toLowerCase() === bname);
       if (match) return match;
-    }
-    // 3. Real signed-in applicant (never leak Admin/Manager names!)
-    const u = state.user;
-    if (u && u.role === 'business_owner' && !u.is_demo) {
-      return {
-        id: u.uid || 'applicant',
-        business_name: u.business_name || (state.currentResult && state.currentResult.business_name) || 'My Business',
-        owner_name: u.display_name || 'Business Applicant',
-      };
     }
     // 4. Default canonical demo identity
     return (window.ELIdentities && window.ELIdentities['sri-lakshmi-kirana']) || {
@@ -366,7 +378,7 @@
     state.cmdkOpen = false;
     state.cmdkQuery = '';
     state.cmdkResults = null;
-    state.activeDemoId = 'sri-lakshmi-kirana';
+    state.activeDemoId = (user && !isDemoUser(user)) ? null : 'sri-lakshmi-kirana';
     state.activeBusinessData = null;
     state.currentResult = null;
     state.ownerAnalytics = null;
@@ -820,7 +832,7 @@
           <div style="padding:4px 8px;">${brandMark()}</div>
           <div class="sidebar-profile" title="${esc(user.display_name)}">
             ${sidebarRoleBadgeHTML(role)}
-            ${ELAvatar(avatarKey, 40, user.display_name)}
+            ${ELAvatar(avatarKey, 40, user.display_name, role === 'admin' ? 'admin' : (role === 'manager' ? 'manager' : 'applicant'), (appIdent && appIdent.photo_url) || user.photo_url || '')}
             <div style="min-width:0;flex:1;">
               <strong class="side-user-name" title="${esc(user.display_name)}">${esc(user.display_name)}</strong>
               <span>${role === 'admin' ? esc(t('role_admin_title')) : (role === 'manager' ? esc(t('role_mgr_title')) : esc((appIdent && appIdent.business_name) || t('role_owner_title')))}</span>
@@ -847,7 +859,7 @@
               </button>
               <button type="button" class="icon-btn" data-subtab="settings" aria-label="Settings">${ELIcon('settings', 16)}</button>
               <button type="button" class="avatar-btn" id="avatarMenuBtn" aria-label="Account menu" aria-expanded="${state.avatarMenuOpen}">
-                ${ELAvatar(avatarKey, 34, user.display_name)}
+                ${ELAvatar(avatarKey, 34, user.display_name, role === 'admin' ? 'admin' : (role === 'manager' ? 'manager' : 'applicant'), (appIdent && appIdent.photo_url) || user.photo_url || '')}
               </button>
               ${notifHTML}
               ${menuHTML}
@@ -1357,7 +1369,11 @@
         ${P6.pastelKpiCard('pastel-lav', 'wallet', rec ? `${rec.tenure_months}m @ 14%` : 'HELD', !res.held, t('kpi_loan'), rec ? rec.recommended_amount_display : 'Held', rec ? loanRaw : null, [20, 38, 42, 60, 74, 88], '#7635DC', rec ? loanFmt : null)}
         ${P6.pastelKpiCard('pastel-amber', 'trending-up', 'Verified', true, 'Monthly Surplus', okpis ? okpis.monthly_surplus_display : (rec ? fmtINR(rec.verified_monthly_surplus) : '—'), surpAmtNum > 0 ? surpRaw : null, [40, 48, 52, 68, 62, 82], '#B76E00', surpFmt)}
         ${P6.pastelKpiCard('pastel-coral', 'shield-check', chk ? `${chk.verified_count}/${chk.total_documents}` : '7/7', true, t('kpi_docs'), `${docPct}%`, docPct, [50, 62, 70, 78, 86, docPct], '#B71D18', { suffix: '%', decimals: 0 })}
-      </div>` : `<div class="pastel-kpi-4">${Array(4).fill('<div class="pastel-kpi pastel-mint"><div class="skeleton" style="width:100%;height:78px;"></div></div>').join('')}</div>`;
+      </div>` : (activeIdent.is_real_user ? `
+      <div class="card" style="text-align:center;padding:28px 20px;margin-bottom:18px;">
+        <div style="font-size:16px;font-weight:700;margin-bottom:6px;">Upload your statements to calculate your readiness score</div>
+        <p class="card-sub" style="max-width:520px;margin:0 auto;">Share your 6-month bank statement, GST return, and UPI export above — or click any sample business below to preview how your report will look.</p>
+      </div>` : `<div class="pastel-kpi-4">${Array(4).fill('<div class="pastel-kpi pastel-mint"><div class="skeleton" style="width:100%;height:78px;"></div></div>').join('')}</div>`);
 
     const ownerDonut = (oa && oa.factor_donut && P6)
       ? P6.colorfulDonutHTML(oa.factor_donut.map((d) => ({ label: d.label, val: d.score, color: d.color })), 'Total Score')
@@ -1410,7 +1426,7 @@
           <div class="welcome-banner">
             <div>
               <span class="chip" style="background:rgba(0,167,111,0.22);color:#9bf0c9;border-color:rgba(0,167,111,0.4);margin-bottom:10px;">
-                ${ELIcon('store', 13)}${esc(activeIdent.business_name)}
+                ${ELIcon('store', 13)}${esc(activeIdent.is_real_user && activeIdent.preview_business_name ? `Sample preview: ${activeIdent.preview_business_name}` : activeIdent.business_name)}
               </span>
               <h2>Namaste, ${esc(activeIdent.owner_name)}</h2>
               <p>${res ? (res.held ? `Score ${res.total_score}/100 — HELD for GST–bank verification (${Math.round(res.gst_bank_mismatch_pct)}% gap).` : `Score ${res.total_score}/100 (${res.risk_band} Risk) · Safe working capital offer: ${rec ? rec.recommended_amount_display : '—'} for ${rec ? rec.tenure_months : 0} months.`) : 'Upload your bank statement, GST return & UPI export for an instant 0–100 score.'}</p>
@@ -1566,7 +1582,7 @@
     const activeSummary = res ? `
       <div class="card" style="border-left:4px solid ${res.held ? 'var(--accent)' : (res.total_score >= 75 ? '#00A76F' : '#B76E00')};">
         <div class="card-head">
-          <div class="cell-person">${ELAvatar(ident.id, 44, ident.owner_name)}
+          <div class="cell-person">${ELAvatar(ident.id, 44, ident.owner_name, 'applicant', ident.photo_url || '')}
             <div>
               <h2 class="card-title">${esc(res.business_name || ident.business_name)}</h2>
               <p class="card-sub">${esc(ident.owner_name)} · Score <strong>${res.total_score}/100</strong> (${esc(res.risk_band)} Risk) · ${res.held ? 'Held for verification' : (rec ? `${esc(rec.recommended_amount_display)} / ${rec.tenure_months}m` : 'No offer')}${chk ? ` · Docs ${chk.readiness_pct}%` : ''}</p>
@@ -1966,7 +1982,7 @@
         <div class="card">
           <div class="card-head"><h2 class="card-title">${ELIcon('settings', 18)}Account &amp; Role Verification</h2></div>
           <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;">
-            ${ELAvatar(avatarKey, 52, displayName)}
+            ${ELAvatar(avatarKey, 52, displayName, role === 'admin' ? 'admin' : (role === 'manager' ? 'manager' : 'applicant'), (role === 'owner' && appIdent && appIdent.photo_url) || (state.user && state.user.photo_url) || '')}
             <div>
               <strong>${esc(displayName)}</strong>
               <div class="card-sub">${esc(subIdent)}</div>
@@ -2144,16 +2160,23 @@
   }
 
   // ==================== RENDER & EVENTS ====================
-  function swapShellContentOnly(bodyHTML) {
+  function swapShellContentOnly(bodyHTML, opts = {}) {
     const main = document.getElementById('shellMain');
     if (!main) return false;
-    main.classList.remove('shell-content-swap');
-    void main.offsetWidth;
-    main.innerHTML = bodyHTML + renderStatusFooter();
     const vKey = `${state.route}/${state.subTab}`;
-    main.classList.toggle('no-replay', !!state.animatedViews[vKey]);
-    state.animatedViews[vKey] = true;
-    main.classList.add('shell-content-swap');
+    if (opts.silent) {
+      main.innerHTML = bodyHTML + renderStatusFooter();
+      main.classList.add('no-replay');
+      main.classList.remove('shell-content-swap');
+      state.animatedViews[vKey] = true;
+    } else {
+      main.classList.remove('shell-content-swap');
+      void main.offsetWidth;
+      main.innerHTML = bodyHTML + renderStatusFooter();
+      main.classList.toggle('no-replay', !!state.animatedViews[vKey]);
+      state.animatedViews[vKey] = true;
+      main.classList.add('shell-content-swap');
+    }
     document.querySelectorAll('.side-item[data-subtab]').forEach((b) => {
       b.classList.toggle('active', b.dataset.subtab === state.subTab);
     });
@@ -2273,7 +2296,8 @@
     document.querySelectorAll('[data-info]').forEach((el) => {
       el.onclick = (e) => {
         e.preventDefault();
-        navigate('info', el.dataset.info, { pushHistory: true });
+        if (state.route === 'info' && swapInfoPageInPlace(el.dataset.info, true)) return;
+        navigate('info', el.dataset.info, { pushHistory: true, instant: true });
       };
     });
     document.querySelectorAll('[data-anchor]').forEach((el) => {
@@ -2762,6 +2786,30 @@
   }
 
   // ==================== ACTIONS ====================
+  function swapInfoPageInPlace(page, pushHistory = true) {
+    if (!window.ELPhase8 || !window.ELPhase8.renderInfoHeader || !window.ELPhase8.renderInfoGrid) return false;
+    const hPane = document.getElementById('infoHeaderPane');
+    const gPane = document.getElementById('infoGridPane');
+    if (!hPane || !gPane) return false;
+    state.subTab = page;
+    hPane.classList.remove('info-pane-fade');
+    gPane.classList.remove('info-pane-fade');
+    hPane.innerHTML = window.ELPhase8.renderInfoHeader(page);
+    gPane.innerHTML = window.ELPhase8.renderInfoGrid(page);
+    requestAnimationFrame(() => {
+      hPane.classList.add('info-pane-fade');
+      gPane.classList.add('info-pane-fade');
+    });
+    document.querySelectorAll('.info-pill[data-info]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.info === page);
+    });
+    if (pushHistory && window.history && window.location.hash !== `#${page}`) {
+      if (window.history.pushState) window.history.pushState(null, '', `#${page}`);
+      else if (window.history.replaceState) window.history.replaceState(null, '', `#${page}`);
+    }
+    return true;
+  }
+
   function scrollToLandingSection(anchor) {
     const el = document.getElementById(anchor);
     if (!el) return;
@@ -2799,10 +2847,13 @@
     sub = guarded.sub;
     const pushHistory = opts.pushHistory !== false;
     const anchor = opts.anchor || '';
-    const isMajorRoute = state.route !== route;
+    const prevRoute = state.route;
+    const isMajorRoute = prevRoute !== route;
     clearToasts();
     if (!anchor && (isMajorRoute || true)) window.scrollTo(0, 0);
-    runWithViewTransition(() => {
+    const useInstant = !!opts.instant || !pushHistory
+      || ((prevRoute === 'landing' || prevRoute === 'info') && (route === 'landing' || route === 'info'));
+    const applyRoute = () => {
       state.route = route;
       state.avatarMenuOpen = false;
       state.notifOpen = false;
@@ -2827,10 +2878,23 @@
       if (route === 'landing' && anchor) {
         requestAnimationFrame(() => scrollToLandingSection(anchor));
       }
-    });
+    };
+    if (useInstant) applyRoute();
+    else runWithViewTransition(applyRoute);
     if (route === 'owner') {
-      if (!state.currentResult && state.demos.length) await selectDemo(state.demos[0].id);
-      if (state.subTab === 'application') await loadOwnerApps();
+      if (isDemoUser(state.user)) {
+        if (!state.currentResult && state.demos.length) {
+          await selectDemo(state.demos[0].id);
+          prefetchRemainingDemos();
+        }
+      } else {
+        await loadOwnerApps();
+        if (!state.currentResult && state.ownerApps.length && state.ownerApps[0].engine_output) {
+          state.currentResult = state.ownerApps[0].engine_output;
+          renderMountedOrFull({ silent: true });
+        }
+      }
+      if (state.subTab === 'application' && isDemoUser(state.user)) await loadOwnerApps();
     } else if (route === 'manager') {
       await loadManagerData();
     } else if (route === 'admin') {
@@ -3007,7 +3071,12 @@
       const r = await fetch('/api/auth/firebase', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id_token: idToken, role: preferredRole }),
+        body: JSON.stringify({
+          id_token: idToken,
+          role: preferredRole,
+          display_name: cred.user.displayName || '',
+          photo_url: cred.user.photoURL || '',
+        }),
       });
       const data = await r.json();
       if (!r.ok) throw new Error(data.detail || 'exchange_failed');
@@ -3076,29 +3145,29 @@
     const ident = resolveActiveApplicantIdentity();
     const prof = document.querySelector('.sidebar-profile');
     if (prof && window.ELAvatar) {
-      prof.innerHTML = `${sidebarRoleBadgeHTML('owner')}${ELAvatar(ident.id, 38, ident.owner_name, 'applicant')}<div style="min-width:0;"><strong style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(ident.owner_name)}</strong><span>${esc(ident.business_name)}</span></div>`;
+      prof.innerHTML = `${sidebarRoleBadgeHTML('owner')}${ELAvatar(ident.id, 38, ident.owner_name, 'applicant', ident.photo_url || '')}<div style="min-width:0;flex:1;"><strong class="side-user-name" title="${esc(ident.owner_name)}">${esc(ident.owner_name)}</strong><span>${esc(ident.business_name)}</span></div>`;
     }
     const avBtn = document.getElementById('avatarMenuBtn');
     if (avBtn && window.ELAvatar) {
-      avBtn.innerHTML = ELAvatar(ident.id, 36, ident.owner_name, 'applicant');
+      avBtn.innerHTML = ELAvatar(ident.id, 36, ident.owner_name, 'applicant', ident.photo_url || '');
     }
   }
 
-  function renderMountedOrFull() {
+  function renderMountedOrFull(opts = {}) {
     if (state.route === 'owner' && document.getElementById('shellMain')) {
       updateOwnerShellIdentity();
-      if (swapShellContentOnly(renderOwnerBody())) return;
+      if (swapShellContentOnly(renderOwnerBody(), opts)) return;
     }
     if (state.route === 'manager' && document.getElementById('shellMain')) {
-      if (swapShellContentOnly(renderManagerBody())) return;
+      if (swapShellContentOnly(renderManagerBody(), opts)) return;
     }
     if (state.route === 'admin' && document.getElementById('shellMain')) {
-      if (swapShellContentOnly(renderAdminBody())) return;
+      if (swapShellContentOnly(renderAdminBody(), opts)) return;
     }
     render();
   }
 
-  function commitBusinessState({ seq, demoId, result, analytics, businessData, memo, extractStage, selectedFiles }) {
+  function commitBusinessState({ seq, demoId, result, analytics, businessData, memo, extractStage, selectedFiles, silent = false }) {
     if (seq !== state.switchSeq) return false;
     state.activeDemoId = demoId;
     state.activeBusinessData = businessData !== undefined ? businessData : null;
@@ -3113,8 +3182,29 @@
     }
     if (memo !== undefined) state.memo = memo;
     if (extractStage !== undefined) state.extractStage = extractStage;
-    renderMountedOrFull();
+    renderMountedOrFull({ silent });
     return true;
+  }
+
+  function prefetchRemainingDemos() {
+    if (state.prefetchedDemos || !state.demos.length) return;
+    state.prefetchedDemos = true;
+    const work = async () => {
+      for (const d of state.demos) {
+        const id = d.id;
+        if (state.ownerScoreCache[id] && state.ownerAnalyticsCache[id]) continue;
+        try {
+          const [sr, ar] = await Promise.all([
+            state.ownerScoreCache[id] ? Promise.resolve(null) : fetch('/api/score', { method: 'POST', headers: authHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ demo_id: id }) }),
+            state.ownerAnalyticsCache[id] ? Promise.resolve(null) : fetch(`/api/owner/analytics?demo_id=${encodeURIComponent(id)}`, { headers: authHeaders() }),
+          ]);
+          if (sr && sr.ok) state.ownerScoreCache[id] = await sr.json();
+          if (ar && ar.ok) state.ownerAnalyticsCache[id] = await ar.json();
+        } catch (_) {}
+      }
+    };
+    if (window.requestIdleCallback) window.requestIdleCallback(() => work(), { timeout: 2000 });
+    else setTimeout(work, 600);
   }
 
   async function selectDemo(id) {
@@ -3130,7 +3220,14 @@
     const { seq, signal } = abortInFlightSwitch();
     clearToasts();
 
-    // Cache-first: if both score & analytics are cached, commit ONCE and hit ZERO score/analytics endpoints!
+    // Update active highlight ONLY (keep current content mounted at full height — zero jerk/collapse!)
+    document.querySelectorAll('.demo-card[data-select-demo]').forEach((card) => {
+      const isTarget = card.dataset.selectDemo === id;
+      card.classList.toggle('active', isTarget);
+      card.classList.toggle('is-busy', isTarget && !(cachedScore && cachedAnalytics));
+    });
+
+    // Cache-first: if both score & analytics are cached, commit ONCE silently with zero network wait!
     if (cachedScore && cachedAnalytics) {
       commitBusinessState({
         seq,
@@ -3141,24 +3238,13 @@
         memo: cachedMemo,
         extractStage: 0,
         selectedFiles: [],
+        silent: true,
       });
       if (!cachedMemo) {
         await loadMemo(cachedScore, seq, id);
       }
       return;
     }
-
-    // Not cached yet: render optimistic skeleton ONCE (zero 10-request prefetch storm!)
-    commitBusinessState({
-      seq,
-      demoId: id,
-      result: cachedScore,
-      analytics: cachedAnalytics,
-      businessData: null,
-      memo: null,
-      extractStage: 0,
-      selectedFiles: [],
-    });
 
     try {
       const [r, oaR] = await Promise.all([
@@ -3173,7 +3259,7 @@
       state.ownerScoreCache[id] = freshScore;
       if (freshAnalytics) state.ownerAnalyticsCache[id] = freshAnalytics;
 
-      // Commit score + analytics (+ cached memo if present) in ONE mounted render
+      // Single silent commit — zero height collapse, zero flash, zero double render!
       commitBusinessState({
         seq,
         demoId: id,
@@ -3181,12 +3267,16 @@
         analytics: freshAnalytics,
         businessData: null,
         memo: cachedMemo,
+        extractStage: 0,
+        selectedFiles: [],
+        silent: true,
       });
       if (!cachedMemo) {
         await loadMemo(freshScore, seq, id);
       }
     } catch (err) {
       if (err && err.name === 'AbortError') return;
+      document.querySelectorAll('.demo-card.is-busy').forEach((card) => card.classList.remove('is-busy'));
     }
   }
 
@@ -4042,8 +4132,11 @@
         scrollToLandingSection(target.anchor);
         return;
       }
+      if (g.route === 'info' && state.route === 'info' && swapInfoPageInPlace(g.sub, false)) {
+        return;
+      }
       if (g.route !== state.route || (g.sub && g.sub !== state.subTab) || (g.route === 'landing' && target.anchor)) {
-        navigate(g.route, g.sub, { pushHistory: false, anchor: target.anchor || '' });
+        navigate(g.route, g.sub, { pushHistory: false, instant: true, anchor: target.anchor || '' });
       }
     };
     window.addEventListener('hashchange', handleHistoryNav);

@@ -677,10 +677,30 @@
     },
   };
 
+  function renderInfoHeader(page) {
+    const key = INFO_CONTENT[page] ? page : 'terms';
+    const doc = INFO_CONTENT[key];
+    return `
+      <div class="eyebrow">${esc(doc.eyebrow)}</div>
+      <h1>${esc(doc.title)}</h1>
+      <p>${esc(doc.subtitle)}</p>
+      <div class="card-sub" style="margin-top:8px;">${esc(doc.updated)}</div>`;
+  }
+
+  function renderInfoGrid(page) {
+    const key = INFO_CONTENT[page] ? page : 'terms';
+    const doc = INFO_CONTENT[key];
+    return doc.sections.map((s) => `
+      <article class="info-card">
+        <h2>${esc(s.heading)}</h2>
+        <p>${esc(s.body)}</p>
+      </article>
+    `).join('');
+  }
+
   function renderInfoPage(ctx) {
     const { page, t, brandMark, langPickerHTML } = ctx;
     const key = INFO_CONTENT[page] ? page : 'terms';
-    const doc = INFO_CONTENT[key];
     const pills = [
       ['how-to-use', 'How to Use'],
       ['terms', 'Terms & Conditions'],
@@ -710,22 +730,14 @@
 
       <main class="info-page-wrap">
         <div class="info-hero">
-          <button type="button" class="btn btn-outline btn-sm" data-nav="landing" style="margin-bottom:18px;">${ELIcon('arrow-right', 14)}Back to Home</button>
-          <div class="eyebrow">${esc(doc.eyebrow)}</div>
-          <h1>${esc(doc.title)}</h1>
-          <p>${esc(doc.subtitle)}</p>
-          <div class="card-sub" style="margin-top:8px;">${esc(doc.updated)}</div>
+          <div class="info-back-row">
+            <button type="button" class="btn btn-outline btn-sm info-back-btn" data-nav="landing">${ELIcon('arrow-left', 14)}Back to Home</button>
+          </div>
+          <div id="infoHeaderPane">${renderInfoHeader(key)}</div>
           <div class="info-pill-nav" role="tablist" aria-label="Documentation pages">${pills}</div>
         </div>
 
-        <div class="info-grid">
-          ${doc.sections.map((s) => `
-            <article class="info-card">
-              <h2>${esc(s.heading)}</h2>
-              <p>${esc(s.body)}</p>
-            </article>
-          `).join('')}
-        </div>
+        <div id="infoGridPane" class="info-grid">${renderInfoGrid(key)}</div>
       </main>
 
       ${renderFooterMonument(t)}`;
@@ -826,6 +838,8 @@
   window.ELPhase8 = {
     renderHomepage,
     renderInfoPage,
+    renderInfoHeader,
+    renderInfoGrid,
     renderLoginLeftPanel,
     renderReadableExtractedDetails,
     bindHomepagePlayground,

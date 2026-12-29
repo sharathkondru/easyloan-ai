@@ -313,6 +313,7 @@ def _public_user(user: Dict[str, Any]) -> Dict[str, Any]:
         "city",
         "state",
         "linked_demo_id",
+        "photo_url",
         "bank_name",
         "branch",
         "employee_id",
@@ -575,6 +576,8 @@ def exchange_firebase_token(
     id_token_str: str,
     app_store: ApplicationStore,
     preferred_role: Optional[str] = None,
+    fallback_name: Optional[str] = None,
+    fallback_photo: Optional[str] = None,
 ) -> Dict[str, Any]:
     claims = _verify_firebase_id_token(id_token_str)
     if not claims:
@@ -582,13 +585,20 @@ def exchange_firebase_token(
 
     uid = str(claims["sub"])
     email = str(claims.get("email") or "").strip().lower()
-    name = str(claims.get("name") or (email.split("@")[0] if email else "User"))
+    name = str(claims.get("name") or fallback_name or (email.split("@")[0] if email else "User")).strip()
+    photo_url = str(claims.get("picture") or fallback_photo or "").strip()
     now = _now_iso()
 
     existing = app_store.get_user(uid)
     if existing:
         if preferred_role in {"business_owner", "bank_manager"} and existing.get("role") not in VALID_ROLES:
             existing["role"] = preferred_role
+        if name:
+            existing["display_name"] = name
+        if photo_url:
+            existing["photo_url"] = photo_url
+        existing["is_demo"] = False
+        existing["is_synthetic"] = False
         existing["last_login_at"] = now
         app_store.upsert_user(existing)
         return {"token": id_token_str, "user": _public_user(existing), "is_new_user": False}
@@ -600,6 +610,7 @@ def exchange_firebase_token(
         "uid": uid,
         "email": email,
         "display_name": name,
+        "photo_url": photo_url,
         "role": preferred_role if preferred_role in {"business_owner", "bank_manager"} else None,
         "provider": "google",
         "is_demo": False,

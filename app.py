@@ -275,11 +275,15 @@ def api_auth_forgot_password(payload: Dict[str, Any] = Body(...)) -> Dict[str, A
 def api_auth_firebase(payload: Dict[str, Any] = Body(...)) -> Dict[str, Any]:
     id_token_str = str(payload.get("id_token") or "")
     preferred_role = payload.get("role")
+    fallback_name = str(payload.get("display_name") or "").strip() or None
+    fallback_photo = str(payload.get("photo_url") or "").strip() or None
     try:
         return auth.exchange_firebase_token(
             id_token_str=id_token_str,
             app_store=store,
             preferred_role=str(preferred_role) if preferred_role else None,
+            fallback_name=fallback_name,
+            fallback_photo=fallback_photo,
         )
     except ValueError as exc:
         raise HTTPException(status_code=401, detail=str(exc)) from exc
