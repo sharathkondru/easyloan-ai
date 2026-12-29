@@ -225,7 +225,7 @@
     ).join('');
 
     const sampleCards = (samples || []).map((s) => `
-      <div class="sample-card stagger-item">
+      <div class="sample-card spotlight-card stagger-item">
         <div class="demo-head">
           <strong class="demo-title">${esc(s.title)}</strong>
           <span class="chip ${s.expected_status === 'HOLD' || Number(s.expected_score) < 40 ? 'chip-red' : (Number(s.expected_score) >= 75 ? 'chip-green' : 'chip-amber')}">${s.expected_score}/100</span>
@@ -292,17 +292,17 @@
             <h2>When a good shop cannot prove its income, the whole family feels the pressure.</h2>
           </div>
           <div class="story-3">
-            <article class="story-card stagger-item" style="--stagger-i:0;">
+            <article class="story-card spotlight-card stagger-item" style="--stagger-i:0;">
               <div class="story-step">01 / THE PROBLEM</div>
               <h3>${esc(t('beat1_title'))}</h3>
               <p>${esc(t('beat1_desc'))}</p>
             </article>
-            <article class="story-card stagger-item" style="--stagger-i:1;">
+            <article class="story-card spotlight-card stagger-item" style="--stagger-i:1;">
               <div class="story-step">02 / HOW IT WORKS</div>
               <h3>${esc(t('beat2_title'))}</h3>
               <p>${esc(t('beat2_desc'))}</p>
             </article>
-            <article class="story-card stagger-item" style="--stagger-i:2;">
+            <article class="story-card spotlight-card stagger-item" style="--stagger-i:2;">
               <div class="story-step">03 / REAL RELIEF</div>
               <h3>${esc(t('beat3_title'))}</h3>
               <p>${esc(t('beat3_desc'))}</p>
@@ -374,12 +374,12 @@
               <h2 style="margin:10px 0 4px;font-size:24px;color:#fff;">Helping everyday shop owners grow with dignity</h2>
             </div>
             <div class="live-stats-6">
-              <div class="outcome-tile"><strong class="countup" data-counter-id="hm-apps" data-target="100000">1,00,000+</strong><span>Applications Indexed</span></div>
-              <div class="outcome-tile"><strong class="countup" data-counter-id="hm-elig" data-target="66869">66,869+</strong><span>Eligible &amp; Approved Offers</span></div>
-              <div class="outcome-tile"><strong>4.2 hrs</strong><span>Average Decision Time</span></div>
-              <div class="outcome-tile"><strong>94%</strong><span>Document Verification Rate</span></div>
-              <div class="outcome-tile"><strong class="countup" data-counter-id="hm-lang" data-target="13">13</strong><span>Indian Languages</span></div>
-              <div class="outcome-tile"><strong class="countup" data-counter-id="hm-bank" data-target="25">25</strong><span>Partner Banks</span></div>
+              <div class="outcome-tile spotlight-card"><strong class="countup" data-counter-id="hm-apps" data-target="100000">1,00,000+</strong><span>Applications Indexed</span></div>
+              <div class="outcome-tile spotlight-card"><strong class="countup" data-counter-id="hm-elig" data-target="66869">66,869+</strong><span>Eligible &amp; Approved Offers</span></div>
+              <div class="outcome-tile spotlight-card"><strong>4.2 hrs</strong><span>Average Decision Time</span></div>
+              <div class="outcome-tile spotlight-card"><strong>94%</strong><span>Document Verification Rate</span></div>
+              <div class="outcome-tile spotlight-card"><strong class="countup" data-counter-id="hm-lang" data-target="13">13</strong><span>Indian Languages</span></div>
+              <div class="outcome-tile spotlight-card"><strong class="countup" data-counter-id="hm-bank" data-target="25">25</strong><span>Partner Banks</span></div>
             </div>
           </div>
           <div class="marquee-box"><div class="marquee-track">${banksDup}</div></div>
@@ -452,15 +452,15 @@
         <section class="section-pad" style="padding-top:8px;">
           <div class="card-head"><div><h2 class="card-title">${ELIcon('users', 19)}Stories From Small Businesses Like Yours</h2><p class="card-sub">Illustrative stories from our partner network.</p></div></div>
           <div class="testimonial-3">
-            <div class="testimonial-card stagger-item" style="--stagger-i:0;">
+            <div class="testimonial-card spotlight-card stagger-item" style="--stagger-i:0;">
               <p style="margin:0;font-size:13.5px;">&ldquo;Before EasyLoan AI, a moneylender asked me for 3% every month. Now I got a clear Rs 14.9 lakh offer in Telugu with a comfortable monthly payment.&rdquo;</p>
               <div class="cell-person">${ELAvatar('sri-lakshmi-kirana', 42, 'Lakshmi Narayana Rao', 'applicant')}<div><strong>Lakshmi Narayana Rao</strong><div class="card-sub">Sri Lakshmi Kirana · Hyderabad</div></div></div>
             </div>
-            <div class="testimonial-card stagger-item" style="--stagger-i:1;">
+            <div class="testimonial-card spotlight-card stagger-item" style="--stagger-i:1;">
               <p style="margin:0;font-size:13.5px;">&ldquo;As a branch manager, I see clean, verified figures from the shop's own statements. It helps us approve deserving families much faster.&rdquo;</p>
               <div class="cell-person">${ELAvatar('seeded-manager', 42, 'Anitha Reddy', 'manager')}<div><strong>Anitha Reddy</strong><div class="card-sub">Bank Manager · Deccan MSME Bank</div></div></div>
             </div>
-            <div class="testimonial-card stagger-item" style="--stagger-i:2;">
+            <div class="testimonial-card spotlight-card stagger-item" style="--stagger-i:2;">
               <p style="margin:0;font-size:13.5px;">&ldquo;I did not have to leave my saree shop or fill confusing English forms. Everything was explained calmly so I could decide with confidence.&rdquo;</p>
               <div class="cell-person">${ELAvatar('ananya-textiles', 42, 'Ananya Reddy', 'applicant')}<div><strong>Ananya Reddy</strong><div class="card-sub">Ananya Textiles · Vijayawada</div></div></div>
             </div>

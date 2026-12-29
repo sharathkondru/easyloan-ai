@@ -394,6 +394,33 @@ class TestPhase12DateFiltering(unittest.TestCase):
         hover_line = next(l for l in css.splitlines() if l.strip().startswith(".demo-card:hover {"))
         self.assertNotIn("translateY", hover_line)
 
+    def test_phase11_35_landing_card_gloss_and_textures(self) -> None:
+        hp = self.client.get("/static/phase8_home.js").text
+        css = self.client.get("/static/styles.css").text
+        for cls in (
+            "story-card spotlight-card",
+            "outcome-tile spotlight-card",
+            "testimonial-card spotlight-card",
+            "sample-card spotlight-card",
+        ):
+            self.assertIn(cls, hp)
+        marker = "PHASE 11.35: LANDING CARD GLOSS, AMBIENT LIGHTS & MICRO-DOTS"
+        self.assertIn(marker, css)
+        block = css[css.index(marker):]
+        for selector in (
+            ".ab-dark.spotlight-card::before",
+            ".story-card::after",
+            ".outcome-tile::after",
+            ".ab-card::after",
+            ".testimonial-card::after",
+            ".sample-card::after",
+            ".closing-cta::before",
+            ".closing-cta::after",
+            ".info-card::after",
+        ):
+            self.assertIn(selector, block)
+        self.assertNotIn(".ab-card::before", block)
+
 
 if __name__ == "__main__":
     unittest.main()
