@@ -522,7 +522,7 @@
       .map((l) => `<option value="${l.code}" ${l.code === state.lang ? 'selected' : ''}>${esc(l.native)}</option>`)
       .join('');
     const popItems = langs
-      .map((l) => `<button type="button" role="menuitem" class="lang-pop-item ${l.code === state.lang ? 'active' : ''}" data-quick-lang="${l.code}">${esc(l.native)}</button>`)
+      .map((l) => `<button type="button" role="menuitem" class="lang-pop-item ${l.code === state.lang ? 'active' : ''}" data-quick-lang="${l.code}" data-lang-source="popover">${esc(l.native)}</button>`)
       .join('');
     return `
       <div class="lang-select-wrap" role="group" aria-label="Language switcher">
@@ -559,6 +559,11 @@
       Array.from(afterSel.options).forEach((o) => { o.selected = o.value === nextLang; });
     }
     setTimeout(() => { state.langSpin = false; }, 450);
+    if (opts.source === 'memo') {
+      trackEvent('memo_language_switch', { language: nextLang });
+    } else {
+      trackEvent('language_picker_change', { language: nextLang });
+    }
     if (opts.fromLangsTab) {
       toast(`${meta.native} · ${t('adm_langs_active')}`);
       return;
@@ -1426,7 +1431,7 @@
             <div class="lang-count">${esc(appCount)} ${esc(t('adm_langs_apps_suffix'))}</div>
           </div>
           <div class="lang-monument-foot" style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
-            <button type="button" class="btn btn-sm lang-preview-btn" data-quick-lang="${esc(l.code)}">${esc(t('adm_langs_preview_btn'))} ${esc(l.native)}</button>
+            <button type="button" class="btn btn-sm lang-preview-btn" data-quick-lang="${esc(l.code)}" data-lang-source="admin_preview">${esc(t('adm_langs_preview_btn'))} ${esc(l.native)}</button>
             ${l.code === state.lang ? `<span class="chip chip-green">${esc(t('adm_langs_active'))}</span>` : ''}
           </div>
         </article>`;
@@ -1499,7 +1504,7 @@
 
     const quickLangs = ['en', 'hi', 'te', 'ta', 'ur'].map((code) => {
       const m = window.EASYLOAN_LANGUAGES.find((l) => l.code === code);
-      return `<button type="button" class="${state.lang === code ? 'active' : ''}" data-quick-lang="${code}">${esc(m ? m.native : code)}</button>`;
+      return `<button type="button" class="${state.lang === code ? 'active' : ''}" data-quick-lang="${code}" data-lang-source="memo">${esc(m ? m.native : code)}</button>`;
     }).join('');
 
     const memoText = state.memo
@@ -1877,7 +1882,7 @@
         <div class="demo-head"><strong class="demo-title">${esc(s.title)}</strong><span class="chip ${scoreChipClass(s.expected_score, s.expected_status === 'HOLD')}">${s.expected_score}/100</span></div>
         <div class="demo-sub">${esc(s.filename)} · ${esc(s.expected_offer)}</div>
         <div style="display:flex;gap:8px;margin-top:auto;padding-top:6px;">
-          <a class="btn btn-outline btn-sm" href="${esc(s.download_url)}" download="${esc(s.filename)}">${ELIcon('download', 14)}${esc(t('btn_download'))}</a>
+          <a class="btn btn-outline btn-sm" href="${esc(s.download_url)}" download="${esc(s.filename)}" data-sample-download="${esc(s.filename)}">${ELIcon('download', 14)}${esc(t('btn_download'))}</a>
           <button type="button" class="btn btn-accent btn-sm" data-run-sample="${esc(s.filename)}">${ELIcon('scan-line', 14)}${esc(t('btn_test_sample'))}</button>
         </div>
       </div>`).join('');
@@ -2531,7 +2536,12 @@
   }
 
   function bindEvents() {
-    document.querySelectorAll('[data-nav]').forEach((el) => { el.onclick = () => navigate(el.dataset.nav); });
+    document.querySelectorAll('[data-nav]').forEach((el) => {
+      el.onclick = () => {
+        if (el.dataset.gaCta === 'check_eligibility') trackEvent('check_eligibility_click', { route: state.route });
+        navigate(el.dataset.nav);
+      };
+    });
     document.querySelectorAll('[data-info]').forEach((el) => {
       el.onclick = (e) => {
         e.preventDefault();
@@ -2560,6 +2570,17 @@
     });
     document.querySelectorAll('[data-select-demo]').forEach((el) => { el.onclick = () => selectDemo(el.dataset.selectDemo); });
     document.querySelectorAll('[data-run-sample]').forEach((el) => { el.onclick = () => runSample(el.dataset.runSample); });
+    document.querySelectorAll('[data-sample-download]').forEach((el) => {
+      el.onclick = () => {
+        const slug = gaPackSlug(el.dataset.sampleDownload);
+        trackEvent('sample_pack_download', slug ? { pack_slug: slug } : {});
+      };
+    });
+    document.querySelectorAll('.faq-list details.faq-item').forEach((el, idx) => {
+      el.ontoggle = () => {
+        if (el.open) trackEvent('faq_opened', { faq_index: idx, route: state.route });
+      };
+    });
     document.querySelectorAll('[data-open-drawer]').forEach((el) => { el.onclick = () => openDrawer(el.dataset.openDrawer, false); });
     document.querySelectorAll('[data-admin-inspect-btn]').forEach((el) => {
       el.onclick = (e) => { e.stopPropagation(); openDrawer(el.dataset.adminInspectBtn, true); };
@@ -2574,6 +2595,7 @@
         const period = el.dataset.adminPeriod;
         if (state.adminPeriod === period) return;
         state.adminPeriod = period;
+        trackEvent('queue_filter_used', { filter_type: 'period' });
         const grp = el.closest('.segmented');
         if (grp) {
           grp.querySelectorAll('button').forEach((x) => x.classList.toggle('active', x === el));
@@ -2612,7 +2634,10 @@
     });
     document.querySelectorAll('[data-quick-lang]').forEach((el) => {
       el.onclick = async () => {
-        await applyGlobalLanguage(el.dataset.quickLang, { fromLangsTab: state.subTab === 'languages' });
+        await applyGlobalLanguage(el.dataset.quickLang, {
+          fromLangsTab: state.subTab === 'languages',
+          source: el.dataset.langSource || 'popover',
+        });
       };
     });
     const langSelDirect = document.getElementById('globalLangSelect');
@@ -2793,6 +2818,7 @@
       _aaTimer = setTimeout(() => {
         state.adminAppsSearch = aaSearch.value || '';
         state.adminAppsCursor = null;
+        if (state.adminAppsSearch.trim()) trackEvent('queue_filter_used', { filter_type: 'search' });
         loadAdminApplications();
       }, 260);
     };
@@ -2825,6 +2851,7 @@
         const preset = b.dataset.datePreset;
         const r = datePresetRange(preset);
         setScopeDates(scope, r.from, r.to, preset);
+        trackEvent('queue_filter_used', { filter_type: 'date_preset' });
         runDateScope(scope);
       };
     });
@@ -2842,6 +2869,7 @@
         const df = fEl ? fEl.value : '';
         const dt = tEl ? tEl.value : '';
         setScopeDates(scope, df, dt, (df || dt) ? 'custom' : 'all');
+        trackEvent('queue_filter_used', { filter_type: 'date_range' });
         runDateScope(scope);
       };
       if (fEl) fEl.onchange = onDateChange;
@@ -2932,6 +2960,7 @@
       if (!window.ELPhase7 || !state.ownerAnalytics) return;
       state.whatIfAmt = amt;
       state.whatIfTenure = ten;
+      trackEvent('whatif_slider_used', { tenure_months: Number(ten) });
       const surplus = Number((state.ownerAnalytics.emi_gauge || {}).verified_monthly_surplus || 100000);
       const emi = window.ELPhase7.calcEMI(amt, ten, 14.0);
       const totalInt = Math.max(0, emi * ten - amt);
@@ -2995,6 +3024,7 @@
         const period = b.dataset.mgrPeriod;
         if (state.mgrPeriod === period) return;
         state.mgrPeriod = period;
+        trackEvent('queue_filter_used', { filter_type: 'period' });
         const grp = b.closest('.segmented');
         if (grp) {
           grp.querySelectorAll('button').forEach((x) => x.classList.toggle('active', x === b));
@@ -3011,7 +3041,12 @@
     let _mqTimer = null;
     if (mqSearch) mqSearch.oninput = () => {
       clearTimeout(_mqTimer);
-      _mqTimer = setTimeout(() => { state.mgrQueueSearch = mqSearch.value || ''; state.mgrQueueCursor = null; loadManagerQueue(); }, 260);
+      _mqTimer = setTimeout(() => {
+        state.mgrQueueSearch = mqSearch.value || '';
+        state.mgrQueueCursor = null;
+        if (state.mgrQueueSearch.trim()) trackEvent('queue_filter_used', { filter_type: 'search' });
+        loadManagerQueue();
+      }, 260);
     };
     const mqPrev = document.getElementById('mqPrevBtn');
     if (mqPrev) mqPrev.onclick = () => { state.mgrQueueCursor = state.mgrQueueData.prev_cursor; loadManagerQueue(); };
@@ -3029,6 +3064,123 @@
     if (csvBtn) csvBtn.onclick = downloadAdminCsv;
     document.querySelectorAll('[data-export-csv]').forEach((b) => { b.onclick = downloadAdminCsv; });
   }
+
+  const _GA_ALLOWED_EVENTS = new Set([
+    'demo_login_click',
+    'check_eligibility_click',
+    'sample_pack_download',
+    'sample_pack_test',
+    'document_upload_started',
+    'document_upload_completed',
+    'score_viewed',
+    'memo_language_switch',
+    'whatif_slider_used',
+    'queue_filter_used',
+    'inspect_opened',
+    'decision_clicked',
+    'language_picker_change',
+    'faq_opened',
+    'outbound_link_click',
+  ]);
+  const _GA_ROLES = new Set(['applicant', 'manager', 'admin']);
+  const _GA_LANGS = new Set(['en', 'hi', 'te', 'ta', 'kn', 'ml', 'mr', 'bn', 'gu', 'pa', 'or', 'as', 'ur']);
+  const _GA_BANDS = new Set(['0-39', '40-54', '55-74', '75-100']);
+  const _GA_STATUSES = new Set(['approved', 'conditional', 'held', 'rejected']);
+  const _GA_FILTERS = new Set(['status', 'language', 'score_band', 'mismatch_only', 'date_preset', 'date_range', 'search', 'period']);
+  const _GA_PACKS = new Set(['sri-lakshmi-kirana', 'ananya-textiles', 'city-mobile-accessories', 'ravi-traders', 'quickdeals-wholesale', 'kaveri-agro']);
+  const _GA_DOC_TYPES = new Set(['pdf', 'csv', 'json', 'txt', 'spreadsheet', 'image', 'multi', 'document']);
+  const _GA_DECISIONS = new Set(['approve', 'hold', 'reject']);
+  const _GA_DATASET_LABELS = new Set(['demo', 'synthetic']);
+  const _GA_LINK_TYPES = new Set(['video', 'prd', 'github', 'kaggle']);
+  const _gaEventLastTs = {};
+
+  function gaRole(r) {
+    const s = String(r || '').toLowerCase();
+    if (s === 'business_owner' || s === 'owner' || s === 'applicant') return 'applicant';
+    if (s === 'bank_manager' || s === 'manager') return 'manager';
+    if (s === 'super_admin' || s === 'admin') return 'admin';
+    return null;
+  }
+
+  function gaScoreBand(score) {
+    const n = Number(score);
+    if (!Number.isFinite(n)) return null;
+    if (n >= 75) return '75-100';
+    if (n >= 55) return '55-74';
+    if (n >= 40) return '40-54';
+    return '0-39';
+  }
+
+  function gaStatus(st, held) {
+    const s = String(st || '').toUpperCase();
+    if (held || s === 'HOLD') return 'held';
+    if (s === 'APPROVED') return 'approved';
+    if (s === 'REJECTED' || s === 'DECLINED') return 'rejected';
+    return 'conditional';
+  }
+
+  function gaPackSlug(raw) {
+    const s = String(raw || '').toLowerCase();
+    for (const slug of _GA_PACKS) {
+      if (s.includes(slug) || s.includes(slug.replace(/-/g, '_'))) return slug;
+    }
+    return null;
+  }
+
+  function gaDocType(files) {
+    const list = Array.isArray(files) ? files : (files ? Array.from(files) : []);
+    if (!list.length) return 'document';
+    if (list.length > 1) return 'multi';
+    const fn = String((list[0] && list[0].name) || '').toLowerCase();
+    const ext = fn.includes('.') ? fn.split('.').pop() : '';
+    if (ext === 'pdf') return 'pdf';
+    if (ext === 'csv') return 'csv';
+    if (ext === 'json') return 'json';
+    if (ext === 'txt') return 'txt';
+    if (ext === 'xlsx' || ext === 'xls') return 'spreadsheet';
+    if (ext === 'png' || ext === 'jpg' || ext === 'jpeg') return 'image';
+    return 'document';
+  }
+
+  function _sanitizeGaParams(params) {
+    const src = (params && typeof params === 'object') ? params : {};
+    const out = {};
+    if (src.role && _GA_ROLES.has(String(src.role))) out.role = String(src.role);
+    if (src.route && _GA_ALLOWED_ROUTES.has(String(src.route))) out.route = String(src.route);
+    if (src.subtab && /^[a-z0-9-]{1,32}$/.test(String(src.subtab).toLowerCase())) out.subtab = String(src.subtab).toLowerCase();
+    if (src.language && _GA_LANGS.has(String(src.language).toLowerCase())) out.language = String(src.language).toLowerCase();
+    if (src.score_band && _GA_BANDS.has(String(src.score_band))) out.score_band = String(src.score_band);
+    if (src.status && _GA_STATUSES.has(String(src.status).toLowerCase())) out.status = String(src.status).toLowerCase();
+    if (src.filter_type && _GA_FILTERS.has(String(src.filter_type))) out.filter_type = String(src.filter_type);
+    if (src.pack_slug && _GA_PACKS.has(String(src.pack_slug))) out.pack_slug = String(src.pack_slug);
+    if (src.doc_type && _GA_DOC_TYPES.has(String(src.doc_type))) out.doc_type = String(src.doc_type);
+    if (src.tenure_months != null) {
+      const tm = Number(src.tenure_months);
+      if (tm === 18 || tm === 24 || tm === 36) out.tenure_months = tm;
+    }
+    if (src.decision && _GA_DECISIONS.has(String(src.decision).toLowerCase())) out.decision = String(src.decision).toLowerCase();
+    if (src.dataset_label && _GA_DATASET_LABELS.has(String(src.dataset_label).toLowerCase())) out.dataset_label = String(src.dataset_label).toLowerCase();
+    if (src.faq_index != null) {
+      const fi = Number(src.faq_index);
+      if (Number.isInteger(fi) && fi >= 0 && fi <= 20) out.faq_index = fi;
+    }
+    if (src.link_type && _GA_LINK_TYPES.has(String(src.link_type))) out.link_type = String(src.link_type);
+    return out;
+  }
+
+  function trackEvent(name, params = {}) {
+    if (!_GA_ALLOWED_EVENTS.has(name)) return false;
+    const clean = _sanitizeGaParams(params);
+    const dedupeKey = `${name}::${JSON.stringify(clean)}`;
+    const now = Date.now();
+    if (_gaEventLastTs[dedupeKey] && (now - _gaEventLastTs[dedupeKey]) < 1000) return false;
+    _gaEventLastTs[dedupeKey] = now;
+    if (typeof window.gtag === 'function') {
+      window.gtag('event', name, clean);
+    }
+    return true;
+  }
+  window.ELTrackEvent = trackEvent;
 
   // ==================== ACTIONS ====================
   const _GA_ALLOWED_ROUTES = new Set(['landing', 'login', 'owner', 'manager', 'admin', 'info', '404']);
@@ -3241,6 +3393,8 @@
   async function demoSignIn(role) {
     abortInFlightSwitch();
     clearToasts();
+    const mappedRole = gaRole(role);
+    if (mappedRole) trackEvent('demo_login_click', { role: mappedRole });
     const r = await fetch('/api/auth/demo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ role }) });
     const data = await r.json();
     saveSession(data.token, data.user);
@@ -3252,6 +3406,10 @@
   async function loginSeeded(email) {
     abortInFlightSwitch();
     clearToasts();
+    if (String(email || '').toLowerCase().endsWith('@demo.easyloan.ai')) {
+      const rHint = email.startsWith('admin') ? 'admin' : (email.startsWith('manager') ? 'manager' : 'applicant');
+      trackEvent('demo_login_click', { role: rHint });
+    }
     const r = await fetch('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ identifier: email, password: 'demo1234' }) });
     const data = await r.json();
     if (!r.ok) { toast(data.detail || 'Seeded login failed', true); return; }
@@ -3490,7 +3648,16 @@
     }
     state.activeBusinessData = businessData !== undefined ? businessData : null;
     if (selectedFiles !== undefined) state.selectedFiles = selectedFiles;
-    if (result !== undefined) state.currentResult = result;
+    if (result !== undefined) {
+      state.currentResult = result;
+      if (result) {
+        const sb = gaScoreBand(result.total_score);
+        trackEvent('score_viewed', {
+          ...(sb ? { score_band: sb } : {}),
+          status: gaStatus(result.status, result.held),
+        });
+      }
+    }
     if (analytics !== undefined) {
       state.ownerAnalytics = analytics;
       if (analytics && analytics.emi_gauge) {
@@ -3843,6 +4010,8 @@
     const ownSwitch = callerSeq === null ? abortInFlightSwitch() : { seq: callerSeq, signal: state.switchAbort ? state.switchAbort.signal : undefined };
     const { seq, signal } = ownSwitch;
     const isManualUpload = callerSeq === null;
+    const docType = gaDocType(files);
+    trackEvent('document_upload_started', { doc_type: docType });
     let curPct = 14;
     try {
       if (seq !== state.switchSeq) return;
@@ -3899,6 +4068,7 @@
         state.ownerScoreCache[resolvedId] = freshScore;
         if (freshAnalytics) state.ownerAnalyticsCache[resolvedId] = freshAnalytics;
       }
+      trackEvent('document_upload_completed', { doc_type: docType });
       if (isManualUpload) {
         const ovEl = ensureExtractOverlay();
         ovEl.classList.remove('coins-burst');
@@ -3937,6 +4107,8 @@
   async function runSample(filename) {
     const s = state.samples.find((x) => x.filename === filename);
     if (!s) return;
+    const _gaSlug = gaPackSlug(filename);
+    trackEvent('sample_pack_test', _gaSlug ? { pack_slug: _gaSlug } : {});
     const { seq, signal } = abortInFlightSwitch();
     clearToasts();
     const ident = window.ELIdentityByFilename ? window.ELIdentityByFilename(filename) : null;
@@ -4440,6 +4612,13 @@
         return;
       }
       state.drawerApp = await r.json();
+      const _dEo = state.drawerApp.engine_output || {};
+      const _dBand = gaScoreBand(_dEo.total_score);
+      trackEvent('inspect_opened', {
+        ...(_dBand ? { score_band: _dBand } : {}),
+        status: gaStatus(state.drawerApp.queue_status || _dEo.status, _dEo.held),
+        role: isAdmin ? 'admin' : 'manager',
+      });
       state.drawerMemoCache = state.drawerMemoCache || {};
       const _dmKey = `${state.drawerApp.id}::${state.drawerApp.language || 'en'}`;
       state.drawerMemo = state.drawerMemoCache[_dmKey] || {
@@ -4459,6 +4638,14 @@
     try {
     const reason = (document.getElementById('drawerReason') || {}).value || '';
     if (!reason.trim()) { toast('Please enter a decision reason for the audit log.', true); return; }
+    const _dMap = { APPROVED: 'approve', HOLD: 'hold', REJECTED: 'reject' };
+    const _dCode = _dMap[String(decision || '').toUpperCase()];
+    if (_dCode) {
+      trackEvent('decision_clicked', {
+        decision: _dCode,
+        dataset_label: state.drawerApp.is_synthetic ? 'synthetic' : 'demo',
+      });
+    }
     const r = await fetch(`/api/applications/${encodeURIComponent(state.drawerApp.id)}/decision`, {
       method: 'POST',
       headers: authHeaders({ 'Content-Type': 'application/json', 'Idempotency-Key': `dec-${state.drawerApp.id}-${decision}-${Date.now()}` }),
@@ -4480,27 +4667,53 @@
       applyGlobalLanguage(el.value);
     } else if (el.id === 'adminAppsStatusSel' && e.type === 'change') {
       if ((el.value || '') === state.adminAppsStatus) return;
-      state.adminAppsStatus = el.value || ''; state.adminAppsCursor = null; loadAdminApplications();
+      state.adminAppsStatus = el.value || ''; state.adminAppsCursor = null;
+      trackEvent('queue_filter_used', { filter_type: 'status' });
+      loadAdminApplications();
     } else if (el.id === 'adminAppsLangSel' && e.type === 'change') {
       if ((el.value || '') === state.adminAppsLang) return;
-      state.adminAppsLang = el.value || ''; state.adminAppsCursor = null; loadAdminApplications();
+      state.adminAppsLang = el.value || ''; state.adminAppsCursor = null;
+      trackEvent('queue_filter_used', { filter_type: 'language' });
+      loadAdminApplications();
     } else if (el.id === 'mqStatusSel' && e.type === 'change') {
       if ((el.value || '') === state.mgrQueueStatus) return;
-      state.mgrQueueStatus = el.value || ''; state.mgrQueueCursor = null; loadManagerQueue();
+      state.mgrQueueStatus = el.value || ''; state.mgrQueueCursor = null;
+      trackEvent('queue_filter_used', { filter_type: 'status' });
+      loadManagerQueue();
     } else if (el.id === 'mqLangSel' && e.type === 'change') {
       if ((el.value || '') === state.mgrQueueLang) return;
-      state.mgrQueueLang = el.value || ''; state.mgrQueueCursor = null; loadManagerQueue();
+      state.mgrQueueLang = el.value || ''; state.mgrQueueCursor = null;
+      trackEvent('queue_filter_used', { filter_type: 'language' });
+      loadManagerQueue();
     } else if (el.id === 'mqBandSel' && e.type === 'change') {
       if ((el.value || '') === state.mgrQueueBand) return;
-      state.mgrQueueBand = el.value || ''; state.mgrQueueCursor = null; loadManagerQueue();
+      state.mgrQueueBand = el.value || ''; state.mgrQueueCursor = null;
+      trackEvent('queue_filter_used', { filter_type: 'score_band' });
+      loadManagerQueue();
     } else if (el.id === 'mqMismatchChk' && e.type === 'change') {
       if (!!el.checked === !!state.mgrQueueMismatchOnly) return;
-      state.mgrQueueMismatchOnly = !!el.checked; state.mgrQueueCursor = null; loadManagerQueue();
+      state.mgrQueueMismatchOnly = !!el.checked; state.mgrQueueCursor = null;
+      trackEvent('queue_filter_used', { filter_type: 'mismatch_only' });
+      loadManagerQueue();
     }
   };
   document.addEventListener('change', _handleSelectEvent, true);
   document.addEventListener('input', (e) => {
     if (e.target && e.target.id === 'globalLangSelect') _handleSelectEvent(e);
+  }, true);
+
+  // Track allowlisted outbound links (video / prd / github / kaggle) without sending raw URLs
+  document.addEventListener('click', (e) => {
+    const a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+    if (!a) return;
+    const href = String(a.getAttribute('href') || '').toLowerCase();
+    if (!href) return;
+    let linkType = null;
+    if (href.includes('github.com')) linkType = 'github';
+    else if (href.includes('kaggle.com')) linkType = 'kaggle';
+    else if (href.includes('youtube.com') || href.includes('youtu.be') || href.includes('vimeo.com')) linkType = 'video';
+    else if (href.includes('prd_full') || href.includes('/prd')) linkType = 'prd';
+    if (linkType) trackEvent('outbound_link_click', { link_type: linkType });
   }, true);
 
   // Close avatar, notification & language dropdowns smoothly on any outside click (zero re-render!)

@@ -204,6 +204,7 @@
         const code = b.dataset.pgLang;
         if (code === activeLang) return;
         activeLang = code;
+        if (window.ELTrackEvent) window.ELTrackEvent('memo_language_switch', { language: code });
         const grp = b.closest('.segmented');
         if (grp) grp.querySelectorAll('button').forEach((x) => x.classList.toggle('active', x === b));
         syncView();
@@ -238,7 +239,7 @@
         </div>
         <div class="demo-sub">${esc(s.expected_offer)}</div>
         <div style="display:flex;gap:8px;margin-top:auto;padding-top:8px;">
-          <a class="btn btn-outline btn-sm" href="${esc(s.download_url)}" download="${esc(s.filename)}">${ELIcon('download', 14)}${esc(t('btn_download'))}</a>
+          <a class="btn btn-outline btn-sm" href="${esc(s.download_url)}" download="${esc(s.filename)}" data-sample-download="${esc(s.filename)}">${ELIcon('download', 14)}${esc(t('btn_download'))}</a>
           <button type="button" class="btn btn-accent btn-sm" data-run-sample="${esc(s.filename)}">${ELIcon('scan-line', 14)}${esc(t('btn_test_sample'))}</button>
         </div>
       </div>`).join('');
@@ -274,7 +275,7 @@
           <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
             ${langPickerHTML()}
             <button type="button" class="btn btn-outline btn-sm" data-nav="login">${ELIcon('users', 15)}${esc(t('btn_signin'))}</button>
-            <button type="button" class="btn btn-accent btn-sm" data-nav="login">${ELIcon('store', 15)}${esc(t('btn_try_now'))}</button>
+            <button type="button" class="btn btn-accent btn-sm" data-ga-cta="check_eligibility" data-nav="login">${ELIcon('store', 15)}${esc(t('btn_try_now'))}</button>
           </div>
         </div>
       </header>
@@ -737,7 +738,7 @@
           <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
             ${langPickerHTML()}
             <button type="button" class="btn btn-outline btn-sm" data-nav="login">${ELIcon('users', 15)}${esc(t('btn_signin'))}</button>
-            <button type="button" class="btn btn-accent btn-sm" data-nav="login">${ELIcon('store', 15)}${esc(t('btn_try_now'))}</button>
+            <button type="button" class="btn btn-accent btn-sm" data-ga-cta="check_eligibility" data-nav="login">${ELIcon('store', 15)}${esc(t('btn_try_now'))}</button>
           </div>
         </div>
       </header>

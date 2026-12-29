@@ -606,6 +606,7 @@ class TestPhase12DateFiltering(unittest.TestCase):
 
     def test_phase11_41_tour_zero_overlap_exhaustive(self) -> None:
         import json
+        import json
         import subprocess
 
         css = self.client.get("/static/styles.css").text
@@ -696,6 +697,7 @@ if (failures.length) process.exit(1);
             self.assertEqual(self.client.get(ep, headers=atok).status_code, 200, f"Failed {ep}")
 
     def test_phase11_42_all_portfolio_and_dashboard_cards_have_hints(self) -> None:
+        import json
         import json
         import subprocess
 
@@ -984,6 +986,80 @@ if (missing.length) process.exit(1);
         self.assertIn("window.gtag('event', 'page_view'", js)
 
         # Canonical demo scores untouched
+        expected = {
+            "sri-lakshmi-kirana": (88, False),
+            "ananya-textiles": (68, False),
+            "city-mobile-accessories": (64, False),
+            "ravi-traders": (41, False),
+            "quickdeals-wholesale": (62, True),
+        }
+        for did, (sc, held) in expected.items():
+            res = score_business(get_demo_by_id(did))
+            self.assertEqual(res["total_score"], sc)
+            self.assertEqual(res["held"], held)
+
+    def test_ga4_privacy_safe_engagement_events(self) -> None:
+        """Verify all 15 GA4 engagement events, strict PII stripping, 1s dedupe, and unchanged scores."""
+        import json
+        import subprocess
+        from demo_data import get_demo_by_id
+        from risk_engine import score_business
+
+        js = self.client.get("/static/app.js").text
+        hp = self.client.get("/static/phase8_home.js").text
+        combined = js + "\n" + hp
+        required_events = [
+            "demo_login_click",
+            "check_eligibility_click",
+            "sample_pack_download",
+            "sample_pack_test",
+            "document_upload_started",
+            "document_upload_completed",
+            "score_viewed",
+            "memo_language_switch",
+            "whatif_slider_used",
+            "queue_filter_used",
+            "inspect_opened",
+            "decision_clicked",
+            "language_picker_change",
+            "faq_opened",
+            "outbound_link_click",
+        ]
+        for ev in required_events:
+            self.assertIn(f"'{ev}'", combined, f"Missing GA4 event: {ev}")
+
+        # Run Node sandbox extracting the exact helper block from app.js to prove PII stripping & 1s dedupe
+        start = js.index("  const _GA_ALLOWED_EVENTS = new Set([")
+        end = js.index("  // ==================== ACTIONS ====================", start)
+        snippet = js[start:end] + "\nconst _GA_ALLOWED_ROUTES = new Set(['landing','login','owner','manager','admin','info','404']);\n"
+        node_script = (
+            "const calls = [];\n"
+            "const window = { gtag: (...a) => calls.push(a) };\n"
+            + snippet
+            + "const ok1 = trackEvent('demo_login_click', { role: 'applicant', email: 'secret@gmail.com', name: 'Ravi Kumar', phone: '9876543210', gstin: '36ABCDE1234F1Z5', pan: 'ABCDE1234F', application_id: 'app-999', search_text: 'kirana', filename: 'my_bank.pdf', amount: 1490000 });\n"
+            + "const ok2 = trackEvent('demo_login_click', { role: 'applicant', email: 'other@gmail.com' });\n"
+            + "const bad = trackEvent('evil_custom_event', { role: 'applicant' });\n"
+            + "const ok3 = trackEvent('memo_language_switch', { language: 'te', email: 'x@y.com' });\n"
+            + "const ok4 = trackEvent('queue_filter_used', { filter_type: 'status', search_text: 'secret query' });\n"
+            + "const ok5 = trackEvent('decision_clicked', { decision: 'approve', dataset_label: 'demo', application_id: 'app-123' });\n"
+            + "const ok6 = trackEvent('sample_pack_test', { pack_slug: 'secret_personal_file.pdf' });\n"
+            + "console.log(JSON.stringify({ ok1, ok2, bad, ok3, ok4, ok5, ok6, calls }));\n"
+        )
+        proc = subprocess.run(["node", "-e", node_script], capture_output=True, text=True, check=True)
+        out = json.loads(proc.stdout)
+        self.assertTrue(out["ok1"])
+        self.assertFalse(out["ok2"], "Duplicate event within 1s must be suppressed")
+        self.assertFalse(out["bad"], "Unlisted event name must be rejected")
+        blob = json.dumps(out["calls"]).lower()
+        for pii in ("secret@gmail.com", "ravi kumar", "9876543210", "36abcde1234f1z5", "abcde1234f", "app-999", "my_bank.pdf", "1490000", "secret query", "app-123", "secret_personal_file.pdf", "x@y.com"):
+            self.assertNotIn(pii, blob, f"PII leaked into gtag call: {pii}")
+        self.assertEqual(out["calls"][0], ["event", "demo_login_click", {"role": "applicant"}])
+        self.assertEqual(out["calls"][1], ["event", "memo_language_switch", {"language": "te"}])
+        self.assertEqual(out["calls"][2], ["event", "queue_filter_used", {"filter_type": "status"}])
+        self.assertEqual(out["calls"][3], ["event", "decision_clicked", {"decision": "approve", "dataset_label": "demo"}])
+        self.assertEqual(out["calls"][4], ["event", "sample_pack_test", {}])
+
+        # Canonical demo scores unchanged
         expected = {
             "sri-lakshmi-kirana": (88, False),
             "ananya-textiles": (68, False),
