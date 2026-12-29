@@ -1282,7 +1282,7 @@
     return renderOwnerOverview();
   }
 
-  function renderOwnerOverview() {
+  function buildOwnerOverviewParts() {
     const res = state.currentResult;
     const activeIdent = resolveActiveApplicantIdentity();
     const rec = res && res.loan_recommendation;
@@ -1412,7 +1412,7 @@
         <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><strong>${esc(it.name)}</strong></span>
       </div>`).join('')}</div>` : '';
 
-    return `
+    const topHTML = `
       <div class="page-head">
         <div>
           <h1>${esc(t('nav_overview'))}</h1>
@@ -1421,7 +1421,7 @@
         <button type="button" class="btn btn-accent btn-sm" id="heroUploadCtaTop" data-subtab="samples">${ELIcon('folder-open', 14)}Sample Packs</button>
       </div>
       <!-- Row 1: Dark Welcome Banner (8 cols) + Next Best Action Insight Card (4 cols) -->
-      <div class="grid-12">
+      <div class="grid-12 owner-hero-row">
         <div class="col-8">
           <div class="welcome-banner">
             <div>
@@ -1457,8 +1457,9 @@
       </div>
 
       <!-- Row 2: 4 Pastel KPI Cards -->
-      ${kpiRow}
+      ${kpiRow}`;
 
+    const uploadHTML = `
       <!-- Upload Zone + 5 Hero Demo Switcher -->
       <div class="card" style="padding:16px 20px;">
         <div class="upload-zone" id="uploadZone" role="button" tabindex="0">
@@ -1477,9 +1478,9 @@
           </div>
         </div>
         ${stepperHTML}
-      </div>
+      </div>`;
 
-      <div class="demo-5">${demoCards}</div>
+    const bottomHTML = `
 
       <!-- Row 3: 5-Factor Contribution Donut (4 cols) + 6-Month Inflow vs Outflow Grouped Bars (8 cols) -->
       ${oa && !oa.empty ? `
@@ -1572,6 +1573,41 @@
           <button type="button" class="btn btn-accent" id="ownerSubmitBtn">${ELIcon('clipboard-check', 16)}${esc(t('btn_submit'))}</button>
         </div>
       </div>` : ''}`;
+    return { topHTML, uploadHTML, demoHTML: demoCards, bottomHTML };
+  }
+
+  function renderOwnerOverview() {
+    const parts = buildOwnerOverviewParts();
+    return `
+      <div id="ownerTopSlot">${parts.topHTML}</div>
+      <div id="ownerUploadSlot">${parts.uploadHTML}</div>
+      <div id="ownerDemoSlot" class="demo-5">${parts.demoHTML}</div>
+      <div id="ownerChartsSlot">${parts.bottomHTML}</div>`;
+  }
+
+  function patchOwnerOverviewInPlace() {
+    if (state.route !== 'owner' || state.subTab !== 'overview') return false;
+    const topSlot = document.getElementById('ownerTopSlot');
+    const demoSlot = document.getElementById('ownerDemoSlot');
+    const chartsSlot = document.getElementById('ownerChartsSlot');
+    if (!topSlot || !demoSlot || !chartsSlot) return false;
+    updateOwnerShellIdentity();
+    const parts = buildOwnerOverviewParts();
+    const main = document.getElementById('shellMain');
+    if (main) {
+      main.classList.add('no-replay');
+      main.classList.remove('shell-content-swap');
+    }
+    topSlot.innerHTML = parts.topHTML;
+    chartsSlot.innerHTML = parts.bottomHTML;
+    demoSlot.querySelectorAll('.demo-card[data-select-demo]').forEach((card) => {
+      card.classList.toggle('active', card.dataset.selectDemo === state.activeDemoId);
+      card.classList.remove('is-busy');
+    });
+    bindEvents();
+    if (window.ELPhase6) window.ELPhase6.runPostRenderMotion();
+    requestAnimationFrame(syncDatePresetThumbs);
+    return true;
   }
 
   function renderOwnerApplication() {
@@ -3159,6 +3195,9 @@
   }
 
   function renderMountedOrFull(opts = {}) {
+    if (opts.silent && state.route === 'owner' && state.subTab === 'overview' && patchOwnerOverviewInPlace()) {
+      return;
+    }
     if (state.route === 'owner' && document.getElementById('shellMain')) {
       updateOwnerShellIdentity();
       if (swapShellContentOnly(renderOwnerBody(), opts)) return;

@@ -357,7 +357,7 @@ class TestPhase12DateFiltering(unittest.TestCase):
 
     def test_render_owner_overview_no_activeIdent_tdz(self) -> None:
         js = self.client.get("/static/app.js").text
-        start = js.index("function renderOwnerOverview()")
+        start = js.index("function buildOwnerOverviewParts()")
         end = js.index("function renderOwnerApplication()", start)
         fn_body = js[start:end]
         decl_idx = fn_body.index("const activeIdent = resolveActiveApplicantIdentity();")
@@ -374,6 +374,25 @@ class TestPhase12DateFiltering(unittest.TestCase):
         catch_idx = gs_body.index("catch (_)")
         nav_idx = gs_body.index("await navigate(routeForRole(state.user.role));")
         self.assertGreater(nav_idx, catch_idx)
+
+    def test_phase11_34_demo_cards_stationary_zero_jerk(self) -> None:
+        js = self.client.get("/static/app.js").text
+        css = self.client.get("/static/styles.css").text
+        for token in (
+            "function buildOwnerOverviewParts(",
+            "function patchOwnerOverviewInPlace(",
+            'id="ownerTopSlot"',
+            'id="ownerDemoSlot"',
+            'id="ownerChartsSlot"',
+            "owner-hero-row",
+        ):
+            self.assertIn(token, js)
+        self.assertIn(".owner-hero-row .welcome-banner", css)
+        self.assertIn("height: 226px;", css)
+        self.assertIn("min-height: 146px;", css)
+        self.assertIn(".no-replay .stagger-item", css)
+        hover_line = next(l for l in css.splitlines() if l.strip().startswith(".demo-card:hover {"))
+        self.assertNotIn("translateY", hover_line)
 
 
 if __name__ == "__main__":

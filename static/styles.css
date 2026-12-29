@@ -530,9 +530,9 @@ html, body {
   flex-direction: column;
   gap: 10px;
   box-shadow: var(--shadow-xs);
-  transition: transform 0.14s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, opacity 0.15s ease;
 }
-.demo-card:hover { transform: translateY(-2px); border-color: #CFC9BF; box-shadow: var(--shadow-sm); }
+.demo-card:hover { border-color: #CFC9BF; box-shadow: 0 6px 18px rgba(20, 20, 20, 0.06); }
 .demo-card:focus-visible { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(199, 48, 43, 0.16); }
 .demo-card.active, .demo-card.active:hover { border-color: var(--accent); box-shadow: 0 0 0 1.5px var(--accent), var(--shadow-sm); }
 .demo-card.is-busy { opacity: 0.78; }
@@ -1542,12 +1542,32 @@ td { border-bottom: 1px dashed var(--border); }
   overflow: hidden;
   border-radius: 20px;
   padding: 20px 22px;
+  min-height: 146px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   gap: 14px;
   border: 1px solid rgba(20, 20, 20, 0.05);
   box-shadow: var(--shadow-xs);
+}
+@media (min-width: 961px) {
+  .owner-hero-row .welcome-banner,
+  .owner-hero-row .insight-card {
+    height: 226px;
+    min-height: 226px;
+  }
+  .owner-hero-row .welcome-banner p,
+  .owner-hero-row .insight-card p.card-sub {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+}
+.no-replay .stagger-item,
+.no-replay .gb-bar,
+.no-replay .bar-fg {
+  animation: none !important;
 }
 .pastel-kpi::before {
   content: "";
