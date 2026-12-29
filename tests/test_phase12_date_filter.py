@@ -965,6 +965,37 @@ if (missing.length) process.exit(1);
         self.assertIn("(isDemoUser(state.user) && role !== 'owner')", js)
         self.assertIn("isDemoUser(baseUser) && role !== 'owner'", js)
 
+    def test_ga4_gtag_and_spa_page_view(self) -> None:
+        """GA4 Measurement ID G-ZMKEWXDP1S sits right after <head> and tracks sanitized SPA page_views."""
+        from demo_data import get_demo_by_id
+        from risk_engine import score_business
+
+        html = self.client.get("/").text
+        head_idx = html.index("<head>")
+        after_head = html[head_idx + len("<head>"):head_idx + 400].lstrip()
+        self.assertTrue(
+            after_head.startswith('<script async src="https://www.googletagmanager.com/gtag/js?id=G-ZMKEWXDP1S"></script>'),
+            f"gtag snippet must appear immediately after <head>, got: {after_head[:120]!r}",
+        )
+        self.assertIn("gtag('config', 'G-ZMKEWXDP1S');", after_head)
+
+        js = self.client.get("/static/app.js").text
+        self.assertIn("function trackPageView(", js)
+        self.assertIn("window.gtag('event', 'page_view'", js)
+
+        # Canonical demo scores untouched
+        expected = {
+            "sri-lakshmi-kirana": (88, False),
+            "ananya-textiles": (68, False),
+            "city-mobile-accessories": (64, False),
+            "ravi-traders": (41, False),
+            "quickdeals-wholesale": (62, True),
+        }
+        for did, (sc, held) in expected.items():
+            res = score_business(get_demo_by_id(did))
+            self.assertEqual(res["total_score"], sc)
+            self.assertEqual(res["held"], held)
+
 
 if __name__ == "__main__":
     unittest.main()

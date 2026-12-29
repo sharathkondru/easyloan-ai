@@ -3031,6 +3031,32 @@
   }
 
   // ==================== ACTIONS ====================
+  const _GA_ALLOWED_ROUTES = new Set(['landing', 'login', 'owner', 'manager', 'admin', 'info', '404']);
+  let _lastGaPath = null;
+
+  function trackPageView(route, sub, opts = {}) {
+    const safeRoute = _GA_ALLOWED_ROUTES.has(route) ? route : '404';
+    const rawSub = String(sub || '').trim().toLowerCase();
+    const safeSub = (safeRoute !== 'landing' && safeRoute !== 'login' && safeRoute !== '404' && /^[a-z0-9-]{1,32}$/.test(rawSub))
+      ? rawSub
+      : '';
+    const cleanHash = safeSub ? `#${safeRoute}/${safeSub}` : `#${safeRoute}`;
+    const cleanPath = `/${cleanHash}`;
+    if (opts.initial) {
+      _lastGaPath = cleanPath;
+      return;
+    }
+    if (cleanPath === _lastGaPath) return;
+    _lastGaPath = cleanPath;
+    if (typeof window.gtag === 'function') {
+      window.gtag('event', 'page_view', {
+        page_path: cleanPath,
+        page_title: `EasyLoan AI — ${safeRoute}${safeSub ? ' / ' + safeSub : ''}`,
+        page_location: `${window.location.origin}${cleanPath}`,
+      });
+    }
+  }
+
   function swapInfoPageInPlace(page, pushHistory = true) {
     if (!window.ELPhase8 || !window.ELPhase8.renderInfoHeader || !window.ELPhase8.renderInfoGrid) return false;
     const hPane = document.getElementById('infoHeaderPane');
@@ -3056,6 +3082,7 @@
       if (window.history.pushState) window.history.pushState(null, '', `#${page}`);
       else if (window.history.replaceState) window.history.replaceState(null, '', `#${page}`);
     }
+    trackPageView('info', page);
     return true;
   }
 
@@ -3131,6 +3158,7 @@
           window.history.replaceState(null, '', targetHash);
         }
       }
+      trackPageView(state.route, state.subTab);
       render();
       if (route === 'landing' && anchor) {
         requestAnimationFrame(() => scrollToLandingSection(anchor));
@@ -3179,6 +3207,7 @@
       if (window.history.pushState) window.history.pushState(null, '', nextHash);
       else if (window.history.replaceState) window.history.replaceState(null, '', nextHash);
     }
+    trackPageView(state.route, tab);
     const html = state.route === 'owner' ? renderOwnerBody()
       : (state.route === 'manager' ? renderManagerBody()
       : (state.route === 'admin' ? renderAdminBody() : null));
@@ -4553,6 +4582,7 @@
     if (window.history && window.history.replaceState && targetHash && state.route !== '404') {
       window.history.replaceState(null, '', targetHash);
     }
+    trackPageView(state.route, state.subTab, { initial: true });
     if (window.ELTour && window.ELTour.registerBridge) {
       const TOUR_ROLE_EMAIL = {
         owner: 'owner@demo.easyloan.ai',
