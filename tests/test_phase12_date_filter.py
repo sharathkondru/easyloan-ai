@@ -694,6 +694,51 @@ if (failures.length) process.exit(1);
         for ep in ("/api/admin/overview", "/api/admin/applications", "/api/admin/managers", "/api/admin/owners", "/api/decisions"):
             self.assertEqual(self.client.get(ep, headers=atok).status_code, 200, f"Failed {ep}")
 
+    def test_phase11_42_all_portfolio_and_dashboard_cards_have_hints(self) -> None:
+        import json
+        import subprocess
+
+        node_script = r"""
+const fs = require('fs');
+const vm = require('vm');
+const src = fs.readFileSync('static/hints.js', 'utf8');
+const sandbox = {
+  window: { addEventListener() {} },
+  document: { querySelectorAll: () => [], getElementById: () => null },
+  requestAnimationFrame: (f) => f(),
+};
+vm.runInNewContext(src, sandbox);
+const hints = sandbox.window.ELHints.CARD_HINTS;
+const labels = [
+  'Portfolio Value',
+  'Portfolio Score',
+  'Avg Decision Time',
+  'Held Files',
+  'Portfolio Risk Profile',
+  'Approval Rate by Business Type',
+  'Credit Score',
+  'Safe Loan Amount',
+  'Monthly Surplus',
+  'Doc Readiness',
+  'Document Checklist Readiness',
+  'Application Journey',
+  'Pending Review',
+  'Approved This Month',
+  'Held for Verification',
+  'Total Applications',
+  'Active Users (10K)',
+  'Held (GST Verify)',
+];
+const missing = labels.filter((l) => !hints.some((h) => h.match.test(l)));
+console.log(JSON.stringify({ checked: labels.length, missing }));
+if (missing.length) process.exit(1);
+"""
+        proc = subprocess.run(["node", "-e", node_script], capture_output=True, text=True, check=False)
+        self.assertEqual(proc.returncode, 0, f"Missing hints: {proc.stdout}\n{proc.stderr}")
+        parsed = json.loads(proc.stdout.strip())
+        self.assertEqual(parsed["checked"], 18)
+        self.assertEqual(parsed["missing"], [])
+
 
 if __name__ == "__main__":
     unittest.main()

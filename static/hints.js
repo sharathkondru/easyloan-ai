@@ -27,7 +27,7 @@
       formula: 'Monthly Surplus = Verified Monthly Inflow - Monthly Outflow - Existing EMIs.',
     },
     {
-      match: /doc readiness/i,
+      match: /doc readiness|document checklist/i,
       title: 'Document Readiness (%)',
       what: 'Shows how complete and verified your 7-document Indian MSME KYC & financial checklist is.',
       values: ['PAN, GST Registration & Udyam', '6-month Bank Statement', 'ITR, Address Proof & Shop Licence', 'All ID numbers masked to last 4 digits'],
@@ -50,7 +50,7 @@
       formula: 'Count of applications approved in December 2026 across live and indexed portfolio data.',
     },
     {
-      match: /held for verification|held \(gst verify\)/i,
+      match: /held for verification|held \(gst verify\)|held files/i,
       title: 'Held for GST–Bank Verification',
       what: 'Files paused because declared GST sales and actual bank deposits differ by more than 25%. This is a verification flag, not proof of fraud.',
       values: ['Annualised GST turnover (GSTR-3B)', 'Verified bank & UPI deposits', 'GST-to-bank mismatch %'],
@@ -110,7 +110,14 @@
       formula: 'Green bar shows your verified score; amber bar shows your sector benchmark.',
     },
     {
-      match: /business vs peer radar|portfolio risk factors|risk factor profile/i,
+      match: /portfolio score|average score|avg score/i,
+      title: 'Portfolio Score (0–100)',
+      what: 'The mean credit readiness score across live submitted files and indexed MSME applications in the portfolio.',
+      values: ['Total verified credit score across all applications', 'Total live + indexed application count'],
+      formula: 'Portfolio Score = Sum of all application scores ÷ Total number of applications.',
+    },
+    {
+      match: /business vs peer radar|portfolio risk factors|portfolio risk profile|risk factor profile/i,
       title: '5-Axis Risk Profile Radar',
       what: 'Displays balance across all 5 risk pillars — wider, balanced shapes indicate stronger credit health.',
       values: ['Cashflow, Repayment, Customers, Discipline, Doc Check normalised to 0–100%'],
@@ -159,11 +166,18 @@
       formula: 'Sorted with newest submissions and pinned demo personas first.',
     },
     {
-      match: /timeline/i,
+      match: /timeline|application journey/i,
       title: 'Journey & Audit Timeline',
       what: 'Chronological history of application progress, manager approvals/holds/rejections, and oversight views.',
       values: ['Action status', 'Reason & actor ID', 'Exact IST/UTC timestamp'],
       formula: 'Immutable audit entries deduplicated by minute & idempotency key.',
+    },
+    {
+      match: /credit summary|credit memo|owner explanation/i,
+      title: 'Credit Summary & Explanation',
+      what: 'Plain-language applicant explanation and formal loan officer note prepared strictly from verified score factors.',
+      values: ['Verified 0–100 score & risk band', 'Safe loan amount, tenure & EMI', 'GST–bank verification hold note (if any)'],
+      formula: 'Translated cleanly into the selected Indian language (13 scripts including Urdu RTL) using verified figures only.',
     },
   ];
 
