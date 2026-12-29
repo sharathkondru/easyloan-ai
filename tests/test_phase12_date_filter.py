@@ -355,6 +355,26 @@ class TestPhase12DateFiltering(unittest.TestCase):
         self.assertIn(".info-pane-fade", css)
         self.assertNotIn(".demo-card:hover { transform: translateY(-2px); border-color: var(--text);", css)
 
+    def test_render_owner_overview_no_activeIdent_tdz(self) -> None:
+        js = self.client.get("/static/app.js").text
+        start = js.index("function renderOwnerOverview()")
+        end = js.index("function renderOwnerApplication()", start)
+        fn_body = js[start:end]
+        decl_idx = fn_body.index("const activeIdent = resolveActiveApplicantIdentity();")
+        first_ref_idx = fn_body.index("activeIdent")
+        kpi_idx = fn_body.index("const kpiRow =")
+        self.assertLess(decl_idx, kpi_idx)
+        self.assertEqual(decl_idx + len("const "), first_ref_idx)
+        # Ensure only one declaration of activeIdent inside renderOwnerOverview
+        self.assertEqual(fn_body.count("const activeIdent ="), 1)
+        # Ensure handleGoogleSignIn runs navigate() outside Firebase try/catch
+        gs_start = js.index("async function handleGoogleSignIn()")
+        gs_end = js.index("async function handleForgot(", gs_start)
+        gs_body = js[gs_start:gs_end]
+        catch_idx = gs_body.index("catch (_)")
+        nav_idx = gs_body.index("await navigate(routeForRole(state.user.role));")
+        self.assertGreater(nav_idx, catch_idx)
+
 
 if __name__ == "__main__":
     unittest.main()

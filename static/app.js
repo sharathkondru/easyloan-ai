@@ -1284,6 +1284,7 @@
 
   function renderOwnerOverview() {
     const res = state.currentResult;
+    const activeIdent = resolveActiveApplicantIdentity();
     const rec = res && res.loan_recommendation;
     const chk = res && res.checklist;
     const q = state.search.trim().toLowerCase();
@@ -1411,7 +1412,6 @@
         <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><strong>${esc(it.name)}</strong></span>
       </div>`).join('')}</div>` : '';
 
-    const activeIdent = resolveActiveApplicantIdentity();
     return `
       <div class="page-head">
         <div>
@@ -3055,6 +3055,7 @@
       render();
       return;
     }
+    let authSucceeded = false;
     try {
       state.authNotice = t('google_signing_in');
       render();
@@ -3094,11 +3095,15 @@
           saveSession(rd.token, rd.user);
         }
       }
-      toast(`Welcome, ${state.user.display_name}`);
-      await navigate(routeForRole(state.user.role));
+      authSucceeded = true;
     } catch (_) {
       state.authNotice = t('google_auth_failed');
       render();
+      return;
+    }
+    if (authSucceeded && state.user) {
+      toast(`Welcome, ${state.user.display_name}`);
+      await navigate(routeForRole(state.user.role));
     }
   }
 
